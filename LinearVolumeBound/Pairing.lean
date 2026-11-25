@@ -219,7 +219,9 @@ theorem matchingSum_eq (x y : Fin 4 → ℝ) (k : Fin 4) :
 /-- 「其四个配对角和 $w = x + y$ 之和等于 $S$」（原稿第 280 行）：每个匹配恰含全部八个角各一次。 -/
 theorem matching_angle_sum (x y : Fin 4 → ℝ) (k : Fin 4) :
     ∑ i, (x i + y (i + k)) = ∑ i, x i + ∑ j, y j := by
-  sorry
+  have hy : ∑ i : Fin 4, y (i + k) = ∑ j, y j :=
+    Equiv.sum_comp (Equiv.addRight k) (fun j => y j)
+  rw [Finset.sum_add_distrib, hy]
 
 /-- 推论：只要每个匹配和都不超过某个界，Φ 也不超过它（第 4' 节要用 `≤` 的版本）。 -/
 theorem octaPhi_le_of_matchingSum_le (x y : Fin 4 → ℝ) (c : ℝ)
@@ -315,7 +317,10 @@ theorem pairF_le_neg_lobachevsky {x y t : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ π) 
 /-- 「故 $f(x,y) \le -\Lambda(t) \le A$」（原稿第 282 行）：角和 $x + y = \pi + t$ 时 $f \le A = \Lambda(\pi/6)$。 -/
 theorem pairF_le_lobachevsky_pi_div_six {x y t : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ π) (hy0 : 0 ≤ y)
     (hy1 : y ≤ π) (ht0 : 0 ≤ t) (ht : x + y = π + t) : pairF x y ≤ lobachevsky (π / 6) := by
-  sorry
+  have h1 := pairF_le_neg_lobachevsky hx0 hx1 hy0 hy1 ht0 ht
+  have h2 := abs_lobachevsky_le t
+  have h3 := neg_le_abs (lobachevsky t)
+  linarith
 
 /-- $0 \le w \le \pi$ 时 $-\Lambda(w) \le g(w)$（原稿第 4' 节第 344 行，由倍角公式）。 -/
 theorem neg_lobachevsky_le_gFun {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
@@ -560,7 +565,7 @@ theorem gFun_le_gFun_pi_div_two {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π / 2) : g
     ring
   have hC : 0 < gFun (π / 2) := by
     rw [hgpi]
-    linarith [four_ninths_lt_lobachevsky_pi_div_four]
+    linarith [zero_lt_lobachevsky_pi_div_four]
   -- g' 在 [w₀, π/2] 上不增（g'' < 0），且 g'(π/2) > 0，故 g' 在 [w₀, π/2] 上恒正
   have hanti : AntitoneOn gDeriv (Set.Icc w₀ (π / 2)) := by
     refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc _ _) ?_
@@ -788,11 +793,24 @@ $[0,\pi/2]$ 上由 `gFun_le_gFun_pi_div_two` 与 $g(\pi/2) = 2C \le 2(\Lambda(3\
 $[\pi/2,\pi]$ 上由 `exists_ge_in_three_pi_div_four_five_pi_div_six` 与 `gFun_le_tangent`。 -/
 theorem gFun_le_max_bound {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
     gFun w ≤ 2 * (lobachevsky (3 * π / 8) + lobachevsky (π / 4)) + π / 144 := by
-  sorry
+  have hpi := Real.pi_pos
+  have hL := zero_lt_lobachevsky_three_pi_div_eight
+  rcases le_total w (π / 2) with hw | hw
+  · have h2 := gFun_le_gFun_pi_div_two h0 hw
+    have h3 : gFun (π / 2) = 2 * lobachevsky (π / 4) := by
+      unfold gFun
+      rw [show π / 2 / 2 = π / 4 by ring, lobachevsky_pi_div_two]
+      ring
+    linarith
+  · obtain ⟨v, hv, hgv⟩ := exists_ge_in_three_pi_div_four_five_pi_div_six hw h1
+    have h3 := gFun_le_tangent hv.1 hv.2
+    linarith
 
 /-- $\max_{[0,\pi]} g < 147/100$（原稿第 284 至 293 行）：由 `gFun_le_max_bound` 与 `two_mul_add_pi_div_lt`。 -/
 theorem gFun_lt {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) : gFun w < 147 / 100 := by
-  sorry
+  have h := gFun_le_max_bound h0 h1
+  have h2 := two_mul_add_pi_div_lt
+  linarith
 
 /-! ### 锚点 -/
 
