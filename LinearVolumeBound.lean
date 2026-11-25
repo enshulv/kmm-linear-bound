@@ -1,3 +1,4 @@
 import LinearVolumeBound.Smoke
 import LinearVolumeBound.Lobachevsky
 import LinearVolumeBound.LobachevskyBounds
+import LinearVolumeBound.Pairing
