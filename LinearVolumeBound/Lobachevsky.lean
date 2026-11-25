@@ -350,6 +350,20 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
   · linarith [hup t]
   · exact hup t
 
+/-! ### 符号与单调区间 -/
+
+/-- $0 \le t \le \pi/2$ 时 $\Lambda(t) \ge 0$。原稿第 344 行（$2\Lambda((\pi-w)/2) \ge 0$）与第 5 节都用到。 -/
+theorem lobachevsky_nonneg {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ lobachevsky t := by
+  sorry
+
+/-- Λ 在 $[0, \pi/6]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
+theorem lobachevsky_monotoneOn : MonotoneOn lobachevsky (Set.Icc 0 (π / 6)) := by
+  sorry
+
+/-- Λ 在 $[\pi/6, 5\pi/6]$ 上单调递减（$\Lambda' = -\log(2\sin t) \le 0$）。 -/
+theorem lobachevsky_antitoneOn : AntitoneOn lobachevsky (Set.Icc (π / 6) (5 * π / 6)) := by
+  sorry
+
 /-! ### 唯一性：三条性质确定 Λ -/
 
 /-- 连续、在 0 处为 0、在 $\sin t \ne 0$ 处满足导数公式的函数只有 Λ 一个。
