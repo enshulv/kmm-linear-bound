@@ -16,7 +16,7 @@ public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 $$\Lambda_\rho(t) = \frac12 \sum_{n \ge 1} \frac{\rho^n \sin(2nt)}{n^2},\qquad 0 \le \rho \le 1,$$
 第 233 行说「显然 $\Lambda_1 = \Lambda$」，即
 $$\Lambda(t) = \frac12 \sum_{n \ge 1} \frac{\sin(2nt)}{n^2}.$$
-第 4 节第 276、278 行用它算 $B = \Lambda(\pi/3)$ 与 $C = \Lambda(\pi/4)$ 的级数，第 4' 节第 346 行用它的交错级数。
+第 4 节第 275、278 行用它算 $B = \Lambda(\pi/3)$ 与 $C = \Lambda(\pi/4)$ 的级数，第 4' 节第 346 行用它的交错级数。
 
 原稿第 233 行只说「显然」，没有给证明，所以本文件的证法不受原稿约束。这一处登记在
 `docs/证明分析/推断登记.md`。

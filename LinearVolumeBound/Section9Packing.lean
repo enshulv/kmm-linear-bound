@@ -9,8 +9,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 /-!
 # 第 9 节第二至五步的数值与初等部分（原稿第 702 至 789 行）
 
-几何构造（尖点截面的嵌入、Delaunay 分解、Dirichlet 胞、Matveev 复杂度）属于拓扑几何层，阶段 4 以文献公理接入。
-本文件证明这些步骤里不涉及双曲几何的断言：
+几何部分分两类：文献定理（Futer–Purcell–Schleimer、Hodgson–Kerckhoff、Adams、Jørgensen、DeBlois、Boyer–Rolfsen–Wiest、
+Matveev、Gabai–Meyerhoff–Milley）与作者自己的几何、组合论证（例如尖点截面的嵌入、覆盖半径即外接圆半径、球缺立体角、
+透镜面积、链长、四面体计数、体积结算）。两类尚未在本项目形式化，形式化时分开列清单。
+本文件只证其中不涉及双曲几何的数值部分，具体是这些步骤里的断言：
 - 第二步（第 702 至 714 行）：$a=1/(2\sqrt3)$、$We^{s/2}$ 的值、超晶格的选取、平面覆盖半径、高度带 $[z_-,z_+]$ 的覆盖。
 - 第四步（第 720 至 758 行）：$s<0.292$、核心体积 $E$ 的积分、Poincaré 球模型里的欧氏向量估计、球冠不交、
   链长与例外边数、球冠面积的数值，结论 $k_v\le 107$。
@@ -598,7 +600,8 @@ theorem four_sepS_eq : 4 * sepS = 8 * lenL := by
   unfold sepS lenL
   ring
 
-/-- 「故每条链至多 $8$ 个点，例外边数不超过邻点数 $k_v$ 的 $7/8$」：各连通分量是至多 $8$ 点的链（$c_i$ 点、$c_i-1$ 条边）。 -/
+/-- 「故每条链至多 $8$ 个点，例外边数不超过邻点数 $k_v$ 的 $7/8$」：各连通分量是至多 $8$ 点的链（$c_i$ 点、$c_i-1$ 条边）。$c_i\le 8$ 这一前提（链的结构、每链至多 8 点，原稿第 736 至 742 行）
+是作者自己的组合论证，本定理只证由它推出的边数算术。 -/
 theorem chain_edges_le {m : ℕ} (c : Fin m → ℕ) (hc : ∀ i, 1 ≤ c i ∧ c i ≤ 8) :
     (∑ i, ((c i : ℝ) - 1)) ≤ 7 / 8 * ∑ i, (c i : ℝ) := by
   rw [Finset.mul_sum]
@@ -1190,7 +1193,8 @@ theorem cap_ratio_gt :
     norm_num
   linarith
 
-/-- 「球冠并面积不超过 $4\pi$，故 $k_v(A-7O/8)\le 4\pi$……从而对所有有限网点一致有 $k_v\le 107$」。 -/
+/-- 「球冠并面积不超过 $4\pi$，故 $k_v(A-7O/8)\le 4\pi$……从而对所有有限网点一致有 $k_v\le 107$」。前提 $k(A-7O/8)\le4\pi$ 所依赖的几何（球冠互不相交、并面积、$O$ 的 Gauss–Bonnet 计算，
+原稿第 734 至 744 行）是作者自己的论证，本定理只证由前提推出 $k\le 107$ 的数值部分。 -/
 theorem kv_le {k : ℕ} (h : (k : ℝ) * (capArea - 7 * lensArea / 8) ≤ 4 * π) : k ≤ 107 := by
   have hX : 4 * π / 108 < capArea - 7 * lensArea / 8 := by
     have hpos : 0 < 4 * π := by positivity
@@ -1211,7 +1215,8 @@ theorem kv_le {k : ℕ} (h : (k : ℝ) * (capArea - 7 * lensArea / 8) ≤ 4 * π
 
 /-! ### 第五步（第 760 至 789 行） -/
 
-/-- 「得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$，即 $M=\frac12\sum_vk_v-m+b$」。 -/
+/-- 「得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$，即 $M=\frac12\sum_vk_v-m+b$」。前提是四面体计数的结果（原稿第 760 至 774 行，作者自己的组合论证），
+本定理只做代数消元。 -/
 theorem tetra_count {M b m K : ℝ} (h : 4 * (M - 2 * b) + 3 * (2 * b) = 2 * K - 4 * m + 2 * b) :
     M = 1 / 2 * K - m + b := by
   linarith
@@ -1287,7 +1292,8 @@ private theorem artanh_cubic_bound {z : ℝ} (h0 : 0 ≤ z) (h1 : z < 1) :
   linarith
 
 /-- 「整球体积 $B(L)=\pi(\sinh(2L)-2L)$ 相对 $E$ 尚有余量 $B(L)-E=2\pi\left(z\frac{1+z^2}{1-z^2}-\operatorname{artanh}z\right)
-\ge\frac{10\pi}{3}z^3>\frac{1}{300}$（利用 $z>1/14$、$\pi>3$）」。 -/
+\ge\frac{10\pi}{3}z^3>\frac{1}{300}$（利用 $z>1/14$、$\pi>3$）。$B(L)=\pi(\sinh 2L-2L)$ 是整球体积的几何计算（原稿第 776 行，作者自己的论证）；
+本定理只证它与 $E$ 之差的恒等式与数值界。 -/
 theorem ball_surplus :
     π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE =
         2 * π * (zN * (1 + zN ^ 2) / (1 - zN ^ 2) - Real.artanh zN) ∧
@@ -1372,17 +1378,34 @@ theorem deep_cusp_volume :
   constructor <;> linarith
 
 /-- 「每个尖点至少有 $6$ 个顶层点，计入各点 $>1/300$ 的余量，两种情形下每尖点未用于支付四面体的闲置体积分别大于
-$6/25$ 与 $7/25$」。 -/
+$6/25$ 与 $7/25$」。「每尖点至少有 6 个顶层点」与「$Q$ 的下界」是几何主张（原稿第 706、782 行），不在本定理内；
+本定理只证由 $Q$ 与 $x$ 的数值界推出闲置体积的界。 -/
 theorem idle_volume {Q x : ℝ} (hx : 1 / 300 < x) :
     (11 / 50 < Q → 6 / 25 < Q + 6 * x) ∧ (13 / 50 < Q → 7 / 25 < Q + 6 * x) := by
   constructor <;> intro hQ <;> linarith
 
 /-- 「结算钻孔总代价（每次 $<7/25$）」三种情形：未钻孔剩余 $>6/25>1/5$；钻孔 1 次净剩余 $>2(6/25)-7/25=1/5$；
-钻孔 $j\ge2$ 次净剩余 $>(j+1)(7/25)-j(7/25)=7/25>1/5$。 -/
+钻孔 $j\ge2$ 次净剩余 $>(j+1)(7/25)-j(7/25)=7/25>1/5$。体积结算的几何来源（各核心与深尖点互不相交、体积之和，
+原稿第 789 行）是作者自己的论证，不在本定理内；本定理只证三种情形下的数值不等式。 -/
 theorem settlement {j : ℕ} {idle cost : ℝ} :
     (j = 0 → 6 / 25 < idle → 1 / 5 < idle) ∧
     (j = 1 → 2 * (6 / 25) < idle → cost < 7 / 25 → 1 / 5 < idle - cost) ∧
     (2 ≤ j → (j + 1) * (7 / 25) < idle → cost < j * (7 / 25) → 1 / 5 < idle - cost) := by
   refine ⟨fun _ h1 => by linarith, fun _ h1 h2 => by linarith, fun _ h1 h2 => by linarith⟩
+
+/-- 见证：`norm_sub_le_of_decomp` 的前提可满足（$e=f$ 为同一单位向量、$\vartheta=0$、$b=c=p_0=1/2$）。 -/
+theorem norm_sub_le_of_decomp_witness :
+    ‖EuclideanSpace.single (0 : Fin 3) (1 : ℝ)‖ = 1 ∧ ‖EuclideanSpace.single (0 : Fin 3) (1 : ℝ)‖ = 1 ∧
+      (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ π ∧
+      inner ℝ (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) (EuclideanSpace.single (0 : Fin 3) (1 : ℝ)) =
+        Real.cos 0 ∧
+      (0 : ℝ) < 1 / 2 ∧ (1 / 2 : ℝ) ≤ 1 / 2 ∧ (1 / 2 : ℝ) ≤ 1 / 2 ∧
+      (1 / 2 : ℝ) * Real.cos 0 - Real.sqrt ((1 / 2) ^ 2 - (1 / 2) ^ 2) * Real.sin 0 ≤ 1 / 2 := by
+  have hn : ‖EuclideanSpace.single (0 : Fin 3) (1 : ℝ)‖ = 1 := by
+    simp
+  refine ⟨hn, hn, le_rfl, Real.pi_pos.le, ?_, by norm_num, le_rfl, le_rfl, ?_⟩
+  · rw [real_inner_self_eq_norm_sq, hn, Real.cos_zero]
+    norm_num
+  · norm_num
 
 end LinearVolumeBound

@@ -315,7 +315,9 @@ theorem artanh_half_gt : (531 / 1000 : ℝ) < Real.artanh (1 / 2) := by
   rw [hart]
   linarith
 
-/-- 「$v_3\approx 1.0149>7/25$」：$v_3=3\Lambda(\pi/3)$。 -/
+/-- 「$v_3\approx 1.0149>7/25$」（原稿第 700 行）。$v_3=3\Lambda(\pi/3)$ 是正则理想四面体的体积，这一认定是标准事实
+（出处待查），原稿只写 $v_3\approx1.0149$。本定理由 $\Lambda(\pi/3)>1/3$ 推出；库里另有 $\Lambda(\pi/3)<17/50$，
+故 $1<v_3<51/50$。 -/
 theorem three_lobachevsky_pi_div_three_gt : (7 / 25 : ℝ) < 3 * lobachevsky (π / 3) := by
   have := one_third_lt_lobachevsky_pi_div_three
   linarith
@@ -426,5 +428,22 @@ theorem coreE_bound : 0 < coreE ∧ 103 / (2 * coreE) < 6000 := by
   refine ⟨by linarith, ?_⟩
   rw [div_lt_iff₀ (show (0 : ℝ) < 2 * coreE by linarith)]
   linarith
+
+/-- 见证：`lower_limit_gt` 的前提可满足（$\ell=0$、$z_0=1$）。 -/
+theorem lower_limit_gt_witness :
+    (0 : ℝ) ≤ lenL ∧ Real.sqrt (Real.sqrt 5 - 2) ≤ 1 ∧ (1 : ℝ) ≤ 1 ∧ hkB 1 = 2 * π * 0 := by
+  refine ⟨?_, ?_, le_rfl, ?_⟩
+  · unfold lenL
+    have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4 / 3)
+    linarith
+  · have h5 : Real.sqrt 5 ≤ 3 := by
+      nlinarith [Real.sq_sqrt (show (0 : ℝ) ≤ 5 by norm_num), Real.sqrt_nonneg 5]
+    exact Real.sqrt_le_one.mpr (by linarith)
+  · unfold hkB
+    norm_num
+
+/-- 见证：`delta_v_lt` 的前提可满足（$z_0=16/25$）。 -/
+theorem delta_v_lt_witness : (16 / 25 : ℝ) ≤ 16 / 25 ∧ (16 / 25 : ℝ) ≤ 1 := by
+  norm_num
 
 end LinearVolumeBound

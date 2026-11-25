@@ -16,7 +16,7 @@ $-\Lambda(w)\le g(w)$ 恒成立。每个匹配折后的四数之和仍为 $\pi$ 
 第 346 行：「由交错级数前两项得 $C>4/9$，又由 $\cos(\pi/8)>\sqrt3/2$ 与 $\log\sqrt3>1/2$ 得
 $\Lambda(3\pi/8)\ge(\pi/8)\log(2\cos(\pi/8))>3/16$，配合第 4 节上界即知 $41/10<c_{\mathrm{abs}}<29/5$
 （八角全取 $3\pi/8$ 时等号成立）。」这两个下界与等号情形已在 `LobachevskyBounds.lean`、`Pairing.lean` 证完；
-第 346 行后半（吸收误差、推出 $L(K)<34800V_K$）属于阶段 4 的组装，不在本文件。
+第 346 行后半（吸收误差、推出 $L(K)<34800V_K$）属于定理 1.2 的拼接，不在本文件。
 -/
 
 @[expose] public section
@@ -161,7 +161,8 @@ theorem cAbs_bounds : 41 / 10 < cAbs ∧ cAbs < 29 / 5 := by
   constructor <;> linarith
 
 /-- 「所有非零候选为 $mg(l\pi/m)$（$2\le m\le 4$，$1\le l<m$）。除……$l\le 2$ 情形外，唯一新增候选即
-$4g(3\pi/4)$」：总和 $n\pi$（$n\le 3$）的每个候选值都不超过 $c_{\mathrm{abs}}$。 -/
+$4g(3\pi/4)$」：总和 $n\pi$（$n\le 3$）的每个候选值都不超过 $c_{\mathrm{abs}}$。候选值 $m\,g(l\pi/m)$ 在 $m=0$ 时，Lean 中 `l * π / m` 按约定为 $0$，
+乘以 $m=0$ 后候选值仍为 $0$，结论不受影响。 -/
 theorem candidate_le_cAbs {n m l : ℕ} (hn : n ≤ 3) (h : IsCandidate n m l) :
     (m : ℝ) * gFun (l * π / m) ≤ cAbs := by
   have hC := cAbs_bounds
@@ -208,5 +209,16 @@ theorem octaPhi_le_cAbs {x y : Fin 4 → ℝ} (hxy : Reduced x y) {N : ℕ}
     (hS : totalAngle x y = N * π) :
     octaPhi x y ≤ cAbs := by
   exact octaPhi_le_of_matchingSum_le x y cAbs (fun k => matchingSum_le_cAbs hxy hS k)
+
+/-- 见证：`octaPhi_le_cAbs` 的前提可满足（八角全为 $3\pi/8$，总角 $3\pi$）。 -/
+theorem octaPhi_le_cAbs_witness :
+    Reduced (fun _ => 3 * π / 8) (fun _ => 3 * π / 8) ∧
+      totalAngle (fun _ => 3 * π / 8) (fun _ => 3 * π / 8) = (3 : ℕ) * π := by
+  have hpi := Real.pi_pos
+  refine ⟨⟨fun _ => ⟨show (0 : ℝ) ≤ 3 * π / 8 by linarith, show 3 * π / 8 < π by linarith⟩,
+    fun _ => ⟨show (0 : ℝ) ≤ 3 * π / 8 by linarith, show 3 * π / 8 < π by linarith⟩⟩, ?_⟩
+  simp only [totalAngle, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
 
 end LinearVolumeBound

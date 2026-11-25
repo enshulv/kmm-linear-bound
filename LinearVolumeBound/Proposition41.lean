@@ -705,7 +705,8 @@ theorem octaPhi_lt_prop41 {x y : Fin 4 → ℝ} (hxy : Reduced x y) {n : ℕ}
 $E_{e^{-6}}\le 8A+4/299<41/10$。」 -/
 
 /-- 径向正则化 Lobachevsky 函数 $\Lambda_\rho(t)=\frac12\sum_{n\ge 1}\rho^n\sin(2nt)/n^2$（原稿第 230 行）。
-求和下标从 0 起，第 $n$ 项对应原稿的 $n+1$。 -/
+求和下标从 0 起，第 $n$ 项对应原稿的 $n+1$。$|\rho|\le1$ 时级数绝对收敛；$|\rho|>1$ 时级数一般发散，`tsum` 对不可和的级数按
+Lean 的约定取 $0$（原稿的定义域是 $0\le\rho\le1$；本文件的用例 $\rho=1$、$\rho=1/2$、$\rho=e^{-6}$ 都在可和范围内）。 -/
 noncomputable def lobachevskyRho (ρ t : ℝ) : ℝ :=
   1 / 2 * ∑' n : ℕ, ρ ^ (n + 1) * Real.sin (2 * (n + 1) * t) / ((n : ℝ) + 1) ^ 2
 
@@ -717,11 +718,92 @@ theorem lobachevskyRho_one (t : ℝ) : lobachevskyRho 1 t = lobachevsky t := by
   simp only [one_pow, one_mul, div_eq_mul_inv, mul_inv]
   ring
 
+/-- 锚点：$\Lambda_{1/2}(\pi/4)=\frac12\left(\frac12-\frac{1}{9\cdot8}+\frac{1}{25\cdot32}-\cdots\right)\approx0.2436$，
+钉住 $\Lambda_\rho$ 对 $\rho$ 的依赖（把 $\rho^n$ 写成 $\rho^{2n}$ 时这里约为 $0.124$）。 -/
+theorem lobachevskyRho_half_pi_div_four :
+    6 / 25 < lobachevskyRho (1 / 2) (π / 4) ∧ lobachevskyRho (1 / 2) (π / 4) < 1 / 4 := by
+  set f : ℕ → ℝ := fun n =>
+    (1 / 2 : ℝ) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * (π / 4)) / ((n : ℝ) + 1) ^ 2 with hf
+  have hval : lobachevskyRho (1 / 2) (π / 4) = 1 / 2 * ∑' n, f n := rfl
+  -- 通项：$|a_n|\le\rho^{n+1}/(n+1)^2$
+  have habs : ∀ n : ℕ, ‖f n‖ ≤ (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+    intro n
+    have hp : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (n + 1) := by positivity
+    have hs : |Real.sin (2 * ((n : ℝ) + 1) * (π / 4))| ≤ 1 := Real.abs_sin_le_one _
+    have hd : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
+    simp only [hf]
+    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_nonneg hp,
+      abs_of_nonneg hd.le]
+    gcongr
+    nlinarith [mul_le_mul_of_nonneg_left hs hp]
+  have hgeo : Summable (fun n : ℕ => (1 / 2 : ℝ) ^ (n + 1)) := by
+    refine ((summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (1 / 2 : ℝ) < 1)).mul_left (1 / 2)).congr fun n => ?_
+    ring
+  have hb : ∀ n : ℕ, ‖f n‖ ≤ (1 / 2 : ℝ) ^ (n + 1) := by
+    intro n
+    have hp : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (n + 1) := by positivity
+    refine (habs n).trans (div_le_self hp ?_)
+    have hn0 : (0 : ℝ) ≤ n := Nat.cast_nonneg n
+    nlinarith
+  have hsum : Summable f := (Summable.of_nonneg_of_le (fun n => norm_nonneg _) hb hgeo).of_norm
+  have hsplit := hsum.sum_add_tsum_nat_add 4
+  -- 前四项：$\sin(\pi/2)=1$，$\sin\pi=0$，$\sin(3\pi/2)=-1$，$\sin2\pi=0$
+  have s0 : Real.sin (2 * (((0 : ℕ) : ℝ) + 1) * (π / 4)) = 1 := by
+    rw [show 2 * (((0 : ℕ) : ℝ) + 1) * (π / 4) = π / 2 by push_cast; ring, Real.sin_pi_div_two]
+  have s1 : Real.sin (2 * (((1 : ℕ) : ℝ) + 1) * (π / 4)) = 0 := by
+    rw [show 2 * (((1 : ℕ) : ℝ) + 1) * (π / 4) = π by push_cast; ring, Real.sin_pi]
+  have s2 : Real.sin (2 * (((2 : ℕ) : ℝ) + 1) * (π / 4)) = -1 := by
+    rw [show 2 * (((2 : ℕ) : ℝ) + 1) * (π / 4) = π / 2 + π by push_cast; ring, Real.sin_add_pi,
+      Real.sin_pi_div_two]
+  have s3 : Real.sin (2 * (((3 : ℕ) : ℝ) + 1) * (π / 4)) = 0 := by
+    rw [show 2 * (((3 : ℕ) : ℝ) + 1) * (π / 4) = 2 * π by push_cast; ring, Real.sin_two_pi]
+  have hfirst : ∑ i ∈ Finset.range 4, f i = 1 / 2 - 1 / 72 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, hf, s0, s1, s2, s3]
+    norm_num
+  -- 第 5 项起：$|a_n|\le\rho^{n+1}/25$（$n\ge4$），几何求和得 $1/400$
+  have htail_bound : ∀ i : ℕ, ‖f (i + 4)‖ ≤ (1 / 2 : ℝ) ^ (i + 4 + 1) / 25 := by
+    intro i
+    refine (habs (i + 4)).trans ?_
+    have h5 : (5 : ℝ) ≤ ((i + 4 : ℕ) : ℝ) + 1 := by
+      push_cast
+      linarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ (i : ℝ))]
+    have h25 : (25 : ℝ) ≤ (((i + 4 : ℕ) : ℝ) + 1) ^ 2 := by nlinarith [h5]
+    have hp : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ (i + 4 + 1) := by positivity
+    gcongr
+  have hgeo_tail : Summable (fun i : ℕ => (1 / 2 : ℝ) ^ (i + 4 + 1) / 25) := by
+    refine ((summable_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (1 / 2 : ℝ) < 1)).mul_left ((1 / 2 : ℝ) ^ 5 / 25)).congr fun i => ?_
+    ring
+  have hnorm_tail : Summable (fun i : ℕ => ‖f (i + 4)‖) :=
+    Summable.of_nonneg_of_le (fun i => norm_nonneg _) htail_bound hgeo_tail
+  have hT : ∑' i : ℕ, (1 / 2 : ℝ) ^ (i + 4 + 1) / 25 = 1 / 400 := by
+    have e : ∀ i : ℕ, (1 / 2 : ℝ) ^ (i + 4 + 1) / 25 = ((1 / 2 : ℝ) ^ 5 / 25) * (1 / 2 : ℝ) ^ i :=
+      fun i => by ring
+    rw [tsum_congr e, tsum_mul_left,
+      tsum_geometric_of_lt_one (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) < 1)]
+    norm_num
+  have htail : |∑' i, f (i + 4)| ≤ 1 / 400 := by
+    rw [← Real.norm_eq_abs]
+    refine (norm_tsum_le_tsum_norm hnorm_tail).trans ?_
+    rw [← hT]
+    exact Summable.tsum_le_tsum htail_bound hnorm_tail hgeo_tail
+  have hS : ∑' n, f n = 1 / 2 - 1 / 72 + ∑' i, f (i + 4) := by
+    rw [← hsplit, hfirst]
+  have hTabs := abs_le.1 htail
+  rw [hval, hS]
+  constructor <;> linarith [hTabs.1, hTabs.2]
+
 /-- $E_\rho=\sum_i\Lambda_\rho(x_i)+\sum_j\Lambda_\rho(y_j)-\frac12\sum_{i,j}\Lambda(x_i+y_j)$（原稿式 (3.3) 之后，
 第 254 行）。 -/
 noncomputable def eRho (ρ : ℝ) (x y : Fin 4 → ℝ) : ℝ :=
   ∑ i, lobachevskyRho ρ (x i) + ∑ j, lobachevskyRho ρ (y j) -
     1 / 2 * ∑ i, ∑ j, lobachevsky (x i + y j)
+
+/-- 锚点：「$\Phi=E_1$」（原稿第 260 行），由 `lobachevskyRho_one`。 -/
+theorem eRho_one (x y : Fin 4 → ℝ) : eRho 1 x y = octaPhi x y := by
+  unfold eRho octaPhi
+  simp only [lobachevskyRho_one]
 
 /-- 「$\rho=e^{-6}<1/300$」。 -/
 theorem exp_neg_six_lt : Real.exp (-6) < 1 / 300 := by

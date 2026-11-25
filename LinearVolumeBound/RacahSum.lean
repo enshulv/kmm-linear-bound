@@ -3,7 +3,7 @@ module
 public import LinearVolumeBound.SectionFourPrime
 
 /-!
-# 第 3 节：Racah 和与逐项取模的单项估计（原稿第 157 至 196 行，第 346 行前半）
+# 第 3 节：Racah 和与逐项取模的单项估计（原稿第 157 至 196 行，第 346 行末句）
 
 短版路线（原稿第 75、346 行）：对 Racah 和 (3.1) 逐项取模，每项的大小由 $h\log|t_k|=\Phi+O_a(h\log r)$
 控制（式 (3.2)），再用第 4' 节的 $\Phi\le c_{\mathrm{abs}}$，得到对称量子 $6j$-符号的上界
@@ -21,6 +21,9 @@ $|\{6j\}|\le C_ar^{b_a}e^{c_{\mathrm{abs}}/h}$。交替分支（第 197 行以�
 - 自然数减法 `k - T i`、`Q j - k` 在 `0` 截断。和式只取 $k_-\le k\le k_+$，这时 $k\ge T_i$、$k\le Q_j$，截断不发生。
 - `Real.log 0 = 0`：$h\log|t_k|$ 只在 $t_k\ne0$ 时有意义；`racahTerm_ne_zero` 证明求和范围内 $t_k\ne0$。
 - 除以 0 得 0：$[m]=\sin(mh)/\sin h$ 要求 $\sin h\ne0$，`sin_h_ne_zero` 给出。
+- `qHalf c j - tHalf c i`：`tHalf_le_qHalf` 保证 $T_i\le Q_j$，不截断。
+- `Admissible` 与 `kMax` 里的 `r - 2`、`2 * r - 4`：$r\ge3$ 时不截断。
+- `tHalf`、`qHalf` 的自然数除以 2：各色为偶数（`Admissible` 保证）时整除。
 
 ## 四面体的记号
 
@@ -70,39 +73,112 @@ def Admissible (r : ℕ) (c : Fin 6 → ℕ) : Prop :=
   Tri (c 0) (c 1) (c 2) ∧ Tri (c 0) (c 4) (c 5) ∧ Tri (c 1) (c 3) (c 5) ∧ Tri (c 2) (c 3) (c 4) ∧
   (∀ i, faceSum c i ≤ 2 * r - 4)
 
-/-- 「每条棱在四个面和三个四棱组中各出现两次，故 $\sum_iT_i=\sum_jQ_j$」。 -/
-theorem sum_tHalf_eq_sum_qHalf {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) :
-    ∑ i, tHalf c i = ∑ j, qHalf c j := by
-  have he : ∀ e, c e % 2 = 0 := fun e => Nat.even_iff.mp (hc.1 e).1
-  have h0 := he 0
-  have h1 := he 1
-  have h2 := he 2
-  have h3 := he 3
-  have h4 := he 4
-  have h5 := he 5
-  simp [tHalf, qHalf, faceSum, Fin.sum_univ_four, Fin.sum_univ_three]
-  omega
+/-- 四个面各自的三条棱（与 `faceSum` 同一套编号）。 -/
+def faceEdges : Fin 4 → Finset (Fin 6) := ![{0, 1, 2}, {0, 4, 5}, {1, 3, 5}, {2, 3, 4}]
 
-/-- 「每个 $Q_j-T_i$ 均可表为某面的三色半和减去其中一棱颜色，从而满足 $0\le Q_j-T_i\le r-2$」。 -/
-theorem tHalf_le_qHalf {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (i : Fin 4) (j : Fin 3) :
-    tHalf c i ≤ qHalf c j ∧ qHalf c j - tHalf c i ≤ r - 2 := by
-  obtain ⟨hev, t0, t1, t2, t3, hsum⟩ := hc
+/-- 三个四棱组：删去第 $j$ 组对棱后剩下的四条棱（与 `qHalf` 同一套编号）。 -/
+def quadEdges : Fin 3 → Finset (Fin 6) := ![{1, 2, 4, 5}, {0, 2, 3, 5}, {0, 1, 3, 4}]
+
+/-- `faceSum` 是面上三棱颜色之和。 -/
+theorem faceSum_eq_sum (c : Fin 6 → ℕ) (i : Fin 4) : faceSum c i = ∑ e ∈ faceEdges i, c e := by
+  fin_cases i <;> simp [faceSum, faceEdges, Finset.sum_insert] <;> omega
+
+/-- `qHalf` 是四棱组颜色之和的一半。 -/
+theorem qHalf_eq_sum (c : Fin 6 → ℕ) (j : Fin 3) : qHalf c j = (∑ e ∈ quadEdges j, c e) / 2 := by
+  fin_cases j <;> simp [qHalf, quadEdges, Finset.sum_insert] <;> omega
+
+/-- 「每条棱在四个面和三个四棱组中各出现两次」。 -/
+theorem card_faces_containing (e : Fin 6) :
+    (Finset.univ.filter (fun i => e ∈ faceEdges i)).card = 2 ∧
+      (Finset.univ.filter (fun j => e ∈ quadEdges j)).card = 2 := by
+  fin_cases e <;> decide
+
+/-- 面上任一棱的颜色不超过该面的半和（由三角不等式）。 -/
+theorem le_tHalf_of_mem {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) {m : Fin 4} {e : Fin 6}
+    (he : e ∈ faceEdges m) : c e ≤ tHalf c m := by
+  obtain ⟨_, t0, t1, t2, t3, _⟩ := hc
+  simp only [Tri] at t0 t1 t2 t3
   obtain ⟨p0, p1, p2⟩ := t0
   obtain ⟨q0, q1, q2⟩ := t1
   obtain ⟨s0, s1, s2⟩ := t2
   obtain ⟨u0, u1, u2⟩ := t3
-  have he : ∀ e, c e % 2 = 0 := fun e => Nat.even_iff.mp (hev e).1
-  have f0 := hsum 0
-  have f1 := hsum 1
-  have f2 := hsum 2
-  have f3 := hsum 3
+  fin_cases m <;> fin_cases e <;> simp [faceEdges, tHalf, faceSum] at he ⊢ <;> omega
+
+/-- 「每个 $Q_j-T_i$ 均可表为某面的三色半和减去其中一棱颜色」：存在面 $m$ 与其上一棱 $e$，使 $Q_j-T_i=T_m-c_e$，
+写成自然数里不截断的形式 $Q_j+c_e=T_i+T_m$。 -/
+theorem qHalf_sub_tHalf_repr {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (i : Fin 4) (j : Fin 3) :
+    ∃ m : Fin 4, ∃ e ∈ faceEdges m, qHalf c j + c e = tHalf c i + tHalf c m := by
+  have he : ∀ e, c e % 2 = 0 := fun e => Nat.even_iff.mp (hc.1 e).1
   have e0 := he 0
   have e1 := he 1
   have e2 := he 2
   have e3 := he 3
   have e4 := he 4
   have e5 := he 5
-  fin_cases i <;> fin_cases j <;> simp [tHalf, qHalf, faceSum] at f0 f1 f2 f3 ⊢ <;> omega
+  fin_cases i <;> fin_cases j
+  · exact ⟨1, 0, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨2, 1, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨3, 2, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨0, 0, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨3, 4, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨2, 5, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨3, 3, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨0, 1, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨1, 5, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨2, 3, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨1, 4, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+  · exact ⟨0, 2, by simp [faceEdges], by simp [qHalf, tHalf, faceSum]; omega⟩
+
+/-- 双重计数：每个棱恰属于 $k$ 个子集时，$\sum_i\sum_{e\in S_i}c_e=k\sum_ec_e$。 -/
+private theorem s3a_sum_mul_card {ι : Type*} [Fintype ι] (S : ι → Finset (Fin 6)) (c : Fin 6 → ℕ)
+    (k : ℕ) (hk : ∀ e : Fin 6, (Finset.univ.filter (fun i => e ∈ S i)).card = k) :
+    ∑ i, ∑ e ∈ S i, c e = k * ∑ e, c e := by
+  calc ∑ i, ∑ e ∈ S i, c e = ∑ i, ∑ e, (if e ∈ S i then c e else 0) := by
+        refine Finset.sum_congr rfl fun i _ => ?_
+        rw [Finset.sum_ite_mem, Finset.univ_inter]
+    _ = ∑ e, ∑ i, (if e ∈ S i then c e else 0) := Finset.sum_comm
+    _ = ∑ e, k * c e := by
+        refine Finset.sum_congr rfl fun e _ => ?_
+        rw [← hk e, ← Finset.sum_filter, Finset.sum_const, smul_eq_mul]
+    _ = k * ∑ e, c e := by rw [Finset.mul_sum]
+
+/-- 「每条棱在四个面和三个四棱组中各出现两次，故 $\sum_iT_i=\sum_jQ_j$」。 -/
+theorem sum_tHalf_eq_sum_qHalf {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) :
+    ∑ i, tHalf c i = ∑ j, qHalf c j := by
+  have hev : ∀ e, Even (c e) := fun e => (hc.1 e).1
+  have hT : ∀ i, 2 * tHalf c i = faceSum c i := by
+    intro i
+    have h2 : Even (faceSum c i) := by
+      rw [faceSum_eq_sum]
+      exact Finset.even_sum _ fun e _ => hev e
+    unfold tHalf
+    exact Nat.mul_div_cancel' (even_iff_two_dvd.mp h2)
+  have hQ : ∀ j, 2 * qHalf c j = ∑ e ∈ quadEdges j, c e := by
+    intro j
+    have h2 : Even (∑ e ∈ quadEdges j, c e) := Finset.even_sum _ fun e _ => hev e
+    rw [qHalf_eq_sum]
+    exact Nat.mul_div_cancel' (even_iff_two_dvd.mp h2)
+  have hF : ∑ i, faceSum c i = 2 * ∑ e, c e := by
+    simp only [faceSum_eq_sum]
+    exact s3a_sum_mul_card faceEdges c 2 (fun e => (card_faces_containing e).1)
+  have hQs : ∑ j, ∑ e ∈ quadEdges j, c e = 2 * ∑ e, c e :=
+    s3a_sum_mul_card quadEdges c 2 (fun e => (card_faces_containing e).2)
+  have key : 2 * ∑ i, tHalf c i = 2 * ∑ j, qHalf c j := by
+    rw [Finset.mul_sum, Finset.mul_sum]
+    simp only [hT, hQ]
+    rw [hF, hQs]
+  exact Nat.eq_of_mul_eq_mul_left (by norm_num) key
+
+/-- 「每个 $Q_j-T_i$ 均可表为某面的三色半和减去其中一棱颜色，从而满足 $0\le Q_j-T_i\le r-2$」。 -/
+theorem tHalf_le_qHalf {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (i : Fin 4) (j : Fin 3) :
+    tHalf c i ≤ qHalf c j ∧ qHalf c j - tHalf c i ≤ r - 2 := by
+  obtain ⟨m, e, he, hrep⟩ := qHalf_sub_tHalf_repr hc i j
+  have hce : c e ≤ tHalf c m := le_tHalf_of_mem hc he
+  have hTm : tHalf c m ≤ r - 2 := by
+    have := hc.2.2.2.2.2 m
+    unfold tHalf
+    omega
+  constructor <;> omega
 
 /-- $T_i\le r-2$（面和 $\le 2r-4$；用于 $T_i+1<r$）。 -/
 theorem tHalf_le {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (i : Fin 4) : tHalf c i ≤ r - 2 := by
@@ -163,6 +239,18 @@ theorem qInt_r_eq_zero (a r : ℕ) (hr : r ≠ 0) : qInt (stepH a r) r = 0 := by
   unfold qInt
   rw [harg, Real.sin_nat_mul_pi, zero_div]
 
+/-- 「当 $k\ge r-1$ 时分子出现因子 $[r]=0$」：这些项为零。 -/
+theorem racahInner_eq_zero_of_le (a : ℕ) {r : ℕ} (hr : r ≠ 0) (c : Fin 6 → ℕ) {k : ℕ}
+    (hk : r - 1 ≤ k) : racahInner (stepH a r) c k = 0 := by
+  have hz : qFact (stepH a r) (k + 1) = 0 := by
+    unfold qFact
+    apply Finset.prod_eq_zero (i := r)
+    · rw [Finset.mem_Icc]
+      omega
+    · exact qInt_r_eq_zero a r hr
+  unfold racahInner
+  rw [hz, mul_zero, zero_div]
+
 /-- $r$ 为奇数、与 $a$ 互素、$1\le m<r$ 时 $r\nmid 2am$。 -/
 private theorem s3b_not_dvd_two_mul {a r m : ℕ} (hr : Odd r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
     (hm : m < r) : ¬ r ∣ 2 * a * m := by
@@ -183,7 +271,7 @@ private theorem s3b_abs_sin_shift (k : ℤ) (w : ℝ) (h0 : 0 ≤ w - k * π) (h
   have hone : |(-1 : ℝ) ^ k| = 1 := by simp
   rw [hs, abs_mul, hone, one_mul, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h0 h1)]
 
-/-- 「非零采样值满足 $|\sin(mh)|\ge\sin(\pi/r)$」（第 185 行）：$1\le m<r$ 时。 -/
+/-- 「非零采样值满足 $|\sin(mh)|\ge\sin(\pi/r)$」（第 189 行）：$1\le m<r$ 时。 -/
 theorem abs_sin_ge {a r m : ℕ} (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
     (hm : m < r) : Real.sin (π / r) ≤ |Real.sin (m * stepH a r)| := by
   have hr0 : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
@@ -407,14 +495,14 @@ theorem racahTerm_ne_zero {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r
   rw [abs_racahTerm ha hr hr3 hcop hc hk0 hk1]
   exact mul_pos (mul_pos hu (Real.sqrt_pos.mpr (div_pos hX hY))) (div_pos hF1 (mul_pos hP hQ))
 
-/-! ### 第 183 至 187 行：黎曼和渐近
+/-! ### 第 183 至 189 行：黎曼和渐近
 
-原文（第 185 行）：「将 $[0,nh]$ 划分为长为 $h$ 的子区间，$h\log F(n)$ 即对应的右端点黎曼和。邻近 $\pi\mathbb Z$ 的网格区间
+原文（第 189 行）：「将 $[0,nh]$ 划分为长为 $h$ 的子区间，$h\log F(n)$ 即对应的右端点黎曼和。邻近 $\pi\mathbb Z$ 的网格区间
 仅 $O_a(1)$ 个，其上对数奇点的积分绝对值为 $O(h(1+|\log h|))$；因 $r$ 为奇数且与 $a$ 互素，非零采样值满足
 $|\sin(mh)|\ge\sin(\pi/r)$，对数绝对值不超过 $O_a(\log r)$。其余部分可拆为有限个单调段，各段求积误差不超过步长与
 总变差之积，仍为 $O_a(h\log r)$。指标平移 $1$ 个单位产生的误差同样吸收在 $O_a(h\log r)$ 中。」
 
-下面四条把这段的每个零件写成陈述，`riemann_sum_estimate` 由它们拼出。 -/
+下面把这段的每个零件写成陈述，`riemann_sum_estimate` 由它们拼出。 -/
 
 /-- 「非零采样值……对数绝对值不超过 $O_a(\log r)$」：$1\le m<r$ 时 $|\log|2\sin(mh)||\le\log r$
 （由 `abs_sin_ge` 与 $\sin(\pi/r)\ge 2/r$）。 -/
@@ -745,6 +833,62 @@ theorem abs_right_sub_integral_le_of_antitoneOn {φ : ℝ → ℝ} {u h : ℝ} (
   rw [abs_of_nonpos (by linarith : φ (u + h) - φ u ≤ 0), mul_neg, ← neg_sub, mul_sub, abs_le]
   constructor <;> linarith
 
+/-- 「各段求积误差不超过步长与总变差之积」的跨峰格形式：$\varphi$ 在 $[u,p]$ 上增、在 $[p,u+h]$ 上减时，
+$|h\varphi(u+h)-\int_u^{u+h}\varphi|\le h\bigl(|\varphi(p)-\varphi(u)|+|\varphi(u+h)-\varphi(p)|\bigr)$，
+右边括号是 $\varphi$ 在这一格上的总变差。 -/
+theorem abs_right_sub_integral_le_of_peak {φ : ℝ → ℝ} {u h p : ℝ} (hup : u ≤ p) (hpv : p ≤ u + h)
+    (hφ₁ : MonotoneOn φ (Set.Icc u p)) (hφ₂ : AntitoneOn φ (Set.Icc p (u + h))) :
+    |h * φ (u + h) - ∫ w in u..u + h, φ w| ≤ h * (|φ p - φ u| + |φ (u + h) - φ p|) := by
+  have hH : u ≤ u + h := le_trans hup hpv
+  have hh : 0 ≤ h := by linarith
+  have m1 : MonotoneOn φ (Set.uIcc u p) := by rw [Set.uIcc_of_le hup]; exact hφ₁
+  have m2 : AntitoneOn φ (Set.uIcc p (u + h)) := by rw [Set.uIcc_of_le hpv]; exact hφ₂
+  have hint : IntervalIntegrable φ MeasureTheory.volume u (u + h) :=
+    m1.intervalIntegrable.trans m2.intervalIntegrable
+  -- 格上每点的值夹在 min(φ(u), φ(u+h)) 与 φ(p) 之间
+  have hval : ∀ w ∈ Set.Icc u (u + h), min (φ u) (φ (u + h)) ≤ φ w ∧ φ w ≤ φ p := by
+    intro w hw
+    rcases le_total w p with hwp | hwp
+    · have h1 : φ u ≤ φ w := hφ₁ ⟨le_refl u, hup⟩ ⟨hw.1, hwp⟩ hw.1
+      have h2 : φ w ≤ φ p := hφ₁ ⟨hw.1, hwp⟩ ⟨hup, le_refl p⟩ hwp
+      exact ⟨le_trans (min_le_left _ _) h1, h2⟩
+    · have h1 : φ (u + h) ≤ φ w := hφ₂ ⟨hwp, hw.2⟩ ⟨hpv, le_refl _⟩ hw.2
+      have h2 : φ w ≤ φ p := hφ₂ ⟨le_refl p, hpv⟩ ⟨hwp, hw.2⟩ hwp
+      exact ⟨le_trans (min_le_right _ _) h1, h2⟩
+  have hHp : φ (u + h) ≤ φ p := hφ₂ ⟨le_refl p, hpv⟩ ⟨hpv, le_refl _⟩ hpv
+  have hdiff : ∀ w ∈ Set.Icc u (u + h), |φ (u + h) - φ w| ≤ |φ p - φ u| + |φ (u + h) - φ p| := by
+    intro w hw
+    obtain ⟨hw1, hw2⟩ := hval w hw
+    have t1 : φ p - φ u ≤ |φ p - φ u| + |φ (u + h) - φ p| := by
+      have := le_abs_self (φ p - φ u)
+      have := abs_nonneg (φ (u + h) - φ p)
+      linarith
+    have t2 : φ p - φ (u + h) ≤ |φ p - φ u| + |φ (u + h) - φ p| := by
+      have := neg_le_abs (φ (u + h) - φ p)
+      have := abs_nonneg (φ p - φ u)
+      linarith
+    have hmin : φ p - min (φ u) (φ (u + h)) ≤ |φ p - φ u| + |φ (u + h) - φ p| := by
+      rcases min_choice (φ u) (φ (u + h)) with e | e
+      · rw [e]; exact t1
+      · rw [e]; exact t2
+    have hmin' := min_le_right (φ u) (φ (u + h))
+    rw [abs_le]
+    constructor <;> linarith
+  have hkey : ∫ w in u..u + h, (φ (u + h) - φ w) = h * φ (u + h) - ∫ w in u..u + h, φ w := by
+    rw [intervalIntegral.integral_sub intervalIntegrable_const hint, intervalIntegral.integral_const,
+      smul_eq_mul, show u + h - u = h by ring]
+  have hnorm : |∫ w in u..u + h, (φ (u + h) - φ w)| ≤ (|φ p - φ u| + |φ (u + h) - φ p|) * h := by
+    have hb := intervalIntegral.norm_integral_le_of_norm_le_const (a := u) (b := u + h)
+      (C := |φ p - φ u| + |φ (u + h) - φ p|) (f := fun w => φ (u + h) - φ w) ?_
+    · rw [Real.norm_eq_abs, show u + h - u = h by ring, abs_of_nonneg hh] at hb
+      exact hb
+    · intro w hw
+      rw [Set.uIoc_of_le hH] at hw
+      rw [Real.norm_eq_abs]
+      exact hdiff w ⟨hw.1.le, hw.2⟩
+  rw [← hkey, mul_comm h]
+  exact hnorm
+
 /-- 「可拆为有限个单调段」：$\varphi(w)=\log|2\sin w|$ 在 $(k\pi,k\pi+\pi/2]$ 上增。 -/
 theorem log_abs_two_sin_monotoneOn (k : ℤ) :
     MonotoneOn (fun w => Real.log |2 * Real.sin w|) (Set.Ioc (k * π) (k * π + π / 2)) := by
@@ -892,7 +1036,10 @@ private theorem s3b_abel_bound (c v : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (n :
     rw [mul_add]
     linarith
 
-/-- 好格指示：$\lfloor\theta k\rfloor<\theta k$ 且 $\theta(k+1)<\lfloor\theta k\rfloor+1$ 时为 $1$，否则为 $0$。 -/
+/-- 好格指示：$\lfloor\theta k\rfloor<\theta k$ 且 $\theta(k+1)<\lfloor\theta k\rfloor+1$ 时为 $1$，否则为 $0$。
+取 $0$ 的格（坏格）是闭格含 $\pi/2$ 的某个整数倍的格子，分两类：闭格含 $\pi$ 的整数倍的，即原稿的「邻近 $\pi\mathbb Z$」，
+由 `s3b_bad_bound` 估计奇点；其余是跨峰格（闭格含 $q\pi+\pi/2$、不含 $\pi$ 的整数倍），由 `s3b_peak_bound` 经
+`abs_right_sub_integral_le_of_peak` 按步长乘总变差估计。 -/
 private noncomputable def s3bGood (θ : ℝ) (k : ℕ) : ℝ :=
   if ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) < θ * (k : ℝ) ∧ θ * ((k : ℝ) + 1) < ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) + 1
   then 1 else 0
@@ -1115,7 +1262,7 @@ private theorem s3b_c_diff (θ : ℝ) (hθ : 0 < θ) (k : ℕ) :
     rw [hfl]
     simp
 
-/-- 坏格的单格界：$|E_k|\le(1+|C_1|(1+1/\log3))\,h\log r$（$h\le1$，$k+1<r$）。 -/
+/-- 单格界，只用于奇点格（闭格含 $\pi$ 的整数倍，原稿的「邻近 $\pi\mathbb Z$ 的网格区间」）：$|E_k|\le(1+|C_1|(1+1/\log3))\,h\log r$（$h\le1$，$k+1<r$）。 -/
 private theorem s3b_bad_bound {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r)
     (hcop : Nat.Coprime a r) (hh1 : stepH a r ≤ 1) (k : ℕ) (hk : k + 1 < r) (C1 : ℝ)
     (hC1 : ∀ u h : ℝ, 0 < h → h ≤ 1 →
@@ -1179,6 +1326,121 @@ private theorem s3b_bad_bound {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 �
   linarith [abs_sub (stepH a r * Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)|)
     (∫ w in ((k : ℝ) * stepH a r)..((k : ℝ) * stepH a r + stepH a r), Real.log |2 * Real.sin w|)]
 
+/-- 坏格（`s3bGood` 为 $0$）的闭格含 $\pi/2$ 的某个整数倍。 -/
+private theorem s3b_bad_mult {h : ℝ} (hh : 0 < h) (k : ℕ) (hk : s3bGood (2 / π * h) k = 0) :
+    ∃ j : ℤ, (j : ℝ) * (π / 2) ∈ Set.Icc ((k : ℝ) * h) (((k : ℝ) + 1) * h) := by
+  have hpi := pi_pos
+  have hcast : ∀ x : ℝ, 2 / π * h * x * (π / 2) = h * x := fun x => by
+    field_simp
+  unfold s3bGood at hk
+  split_ifs at hk with hc
+  · norm_num at hk
+  · by_cases hA : ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) < 2 / π * h * (k : ℝ)
+    · have hB : ¬ (2 / π * h * ((k : ℝ) + 1) < ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) + 1) :=
+        fun hB => hc ⟨hA, hB⟩
+      push_neg at hB
+      have hlt : 2 / π * h * (k : ℝ) < ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) + 1 :=
+        Int.lt_floor_add_one _
+      refine ⟨⌊2 / π * h * (k : ℝ)⌋ + 1, ?_⟩
+      rw [Set.mem_Icc]
+      push_cast
+      constructor
+      · have h1 : 2 / π * h * (k : ℝ) * (π / 2) ≤ (((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) + 1) * (π / 2) :=
+          mul_le_mul_of_nonneg_right hlt.le (by positivity)
+        rw [hcast] at h1
+        linarith
+      · have h2 : (((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) + 1) * (π / 2) ≤
+            2 / π * h * ((k : ℝ) + 1) * (π / 2) :=
+          mul_le_mul_of_nonneg_right hB (by positivity)
+        rw [hcast] at h2
+        linarith
+    · push_neg at hA
+      have hm : ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) = 2 / π * h * (k : ℝ) :=
+        le_antisymm (Int.floor_le _) hA
+      refine ⟨⌊2 / π * h * (k : ℝ)⌋, ?_⟩
+      rw [Set.mem_Icc, hm, hcast]
+      constructor <;> nlinarith
+
+/-- 跨峰格的单格误差：闭格 $[kh,(k+1)h]$ 含峰 $q\pi+\pi/2$、不含 $\pi$ 的整数倍时，
+$|h\varphi((k+1)h)-\int_{kh}^{(k+1)h}\varphi|\le4h\log r$，其中 $\varphi=\log|2\sin\cdot|$，$h=$ `stepH a r`。 -/
+private theorem s3b_peak_bound {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r)
+    (hcop : Nat.Coprime a r) (k : ℕ) (hk : k + 1 < r) (q : ℤ)
+    (hp : (q : ℝ) * π + π / 2 ∈ Set.Icc ((k : ℝ) * stepH a r) (((k : ℝ) + 1) * stepH a r))
+    (hsing : ∀ j : ℤ, (j : ℝ) * π ∉ Set.Icc ((k : ℝ) * stepH a r) (((k : ℝ) + 1) * stepH a r)) :
+    abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+        - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) ≤
+      4 * stepH a r * Real.log r := by
+  have hpi := pi_pos
+  have ha' : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
+  have hr' : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
+  have hh0 : 0 < stepH a r := by
+    unfold stepH
+    exact div_pos (mul_pos (mul_pos two_pos hpi) ha') hr'
+  have hr3' : (3 : ℝ) ≤ r := by exact_mod_cast hr3
+  have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have hlogr : Real.log 3 ≤ Real.log r := Real.log_le_log (by norm_num) hr3'
+  have hlogr0 : 0 ≤ Real.log r := by linarith
+  have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hlog2r : Real.log 2 ≤ Real.log r := Real.log_le_log two_pos (by linarith)
+  -- k = 0 时闭格含 0 = 0·π，与不含 π 的整数倍矛盾
+  have hk1 : 1 ≤ k := by
+    rcases Nat.eq_zero_or_pos k with h0 | h0
+    · exfalso
+      apply hsing 0
+      subst h0
+      simp [Set.mem_Icc, hh0.le]
+    · exact h0
+  obtain ⟨hpl, hpu⟩ := hp
+  have hUH : (k : ℝ) * stepH a r + stepH a r = ((k : ℝ) + 1) * stepH a r := by ring
+  -- 峰在闭格内且格内无 π 的整数倍，故 qπ < kh 且 (k+1)h < (q+1)π
+  have hu_gt : (q : ℝ) * π < (k : ℝ) * stepH a r := by
+    by_contra hc
+    push_neg at hc
+    exact hsing q ⟨hc, by linarith⟩
+  have hH_lt : ((k : ℝ) + 1) * stepH a r < ((q : ℝ) + 1) * π := by
+    by_contra hc
+    push_neg at hc
+    exact hsing (q + 1) ⟨by push_cast; linarith, by push_cast; linarith⟩
+  have hsin1 : |Real.sin ((q : ℝ) * π + π / 2)| = 1 := by
+    have h1 := s3b_abs_sin_sub_int q ((q : ℝ) * π + π / 2)
+    rw [show (q : ℝ) * π + π / 2 - (q : ℝ) * π = π / 2 by ring, Real.sin_pi_div_two, abs_one] at h1
+    exact h1
+  have hφp : Real.log |2 * Real.sin ((q : ℝ) * π + π / 2)| = Real.log 2 := by
+    rw [abs_mul, abs_two, hsin1, mul_one]
+  have hlogu : abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|) ≤ Real.log r :=
+    abs_log_sample_le hr hr3 hcop hk1 (by omega)
+  have hlogv : abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)|) ≤ Real.log r := by
+    have h1 := abs_log_sample_le hr hr3 hcop (m := k + 1) (by omega) hk
+    push_cast at h1
+    rw [hUH]
+    exact h1
+  have hφ₁ : MonotoneOn (fun w => Real.log |2 * Real.sin w|)
+      (Set.Icc ((k : ℝ) * stepH a r) ((q : ℝ) * π + π / 2)) :=
+    (log_abs_two_sin_monotoneOn q).mono fun x hx => ⟨lt_of_lt_of_le hu_gt hx.1, hx.2⟩
+  have hφ₂ : AntitoneOn (fun w => Real.log |2 * Real.sin w|)
+      (Set.Icc ((q : ℝ) * π + π / 2) ((k : ℝ) * stepH a r + stepH a r)) :=
+    (log_abs_two_sin_antitoneOn q).mono fun x hx => ⟨hx.1, by linarith [hx.2]⟩
+  have hup : (k : ℝ) * stepH a r ≤ (q : ℝ) * π + π / 2 := hpl
+  have hpv : (q : ℝ) * π + π / 2 ≤ (k : ℝ) * stepH a r + stepH a r := by linarith [hpu, hUH]
+  have hmain := abs_right_sub_integral_le_of_peak (φ := fun w => Real.log |2 * Real.sin w|) hup hpv
+    hφ₁ hφ₂
+  beta_reduce at hmain
+  rw [hφp] at hmain
+  rw [← hUH]
+  have hd1 : abs (Real.log 2 - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|) ≤ 2 * Real.log r := by
+    calc _ ≤ abs (Real.log 2) + abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|) := abs_sub _ _
+      _ ≤ 2 * Real.log r := by rw [abs_of_nonneg hlog2]; linarith
+  have hd2 : abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)| - Real.log 2) ≤
+      2 * Real.log r := by
+    calc _ ≤ abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)|) + abs (Real.log 2) :=
+          abs_sub _ _
+      _ ≤ 2 * Real.log r := by rw [abs_of_nonneg hlog2]; linarith
+  have hfin : stepH a r * (abs (Real.log 2 - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|) +
+      abs (Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)| - Real.log 2)) ≤
+      stepH a r * (4 * Real.log r) :=
+    mul_le_mul_of_nonneg_left (by linarith [hd1, hd2]) hh0.le
+  linarith [hmain, hfin]
+
 /-- 「对所有 $0\le n<r$，有一致估计 $h\log F(n)=-\Lambda(nh)+O_a(h\log r)$」：对每个 $a\ge1$，存在常数 $C$，
 使得对所有与 $a$ 互素的奇数 $r\ge3$ 与 $0\le n<r$，$|h\log F(n)+\Lambda(nh)|\le Ch\log r$。 -/
 theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
@@ -1192,7 +1454,7 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
   have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
   have hinv3 : 0 < 1 / Real.log 3 := one_div_pos.mpr hlog3
   have ha1 : (1 : ℝ) ≤ a := by exact_mod_cast ha
-  obtain ⟨K0, hK0def⟩ : ∃ K0 : ℝ, K0 = 1 + |C1| * (1 + 1 / Real.log 3) := ⟨_, rfl⟩
+  obtain ⟨K0, hK0def⟩ : ∃ K0 : ℝ, K0 = 1 + |C1| * (1 + 1 / Real.log 3) + 4 := ⟨_, rfl⟩
   have hK0 : 0 ≤ K0 := by rw [hK0def]; nlinarith [abs_nonneg C1]
   obtain ⟨Kc, hKcdef⟩ : ∃ Kc : ℝ, Kc = 2 * π * a * (1 + 2 * lobachevsky (π / 6) / Real.log 3) :=
     ⟨_, rfl⟩
@@ -1223,11 +1485,33 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
       intro k hk
       rw [Finset.mem_range] at hk
       rcases s3b_good_zero_one (2 / π * stepH a r) k with hg0 | hg1
-      · have hb := s3b_bad_bound ha hr hr3 hcop hh1 k (by omega) C1 hC1
-        rw [← hK0def] at hb
-        rw [hg0]
+      · rw [hg0]
         simp only [sub_zero, zero_mul, mul_zero, add_zero, mul_one]
-        exact hb
+        have hstep : 0 ≤ stepH a r * Real.log r := mul_nonneg hh0.le hlogr0
+        have hc0 : 0 ≤ |C1| * (1 + 1 / Real.log 3) := mul_nonneg (abs_nonneg C1) (by linarith)
+        by_cases hsing : ∃ j : ℤ,
+            (j : ℝ) * π ∈ Set.Icc ((k : ℝ) * stepH a r) (((k : ℝ) + 1) * stepH a r)
+        · -- 闭格含 π 的整数倍（奇点格）：s3b_bad_bound
+          have hb := s3b_bad_bound ha hr hr3 hcop hh1 k (by omega) C1 hC1
+          rw [hK0def]
+          nlinarith [hb, hstep, hc0]
+        · -- 闭格不含 π 的整数倍（跨峰格）：s3b_peak_bound
+          push_neg at hsing
+          obtain ⟨j, hj⟩ := s3b_bad_mult hh0 k hg0
+          rcases Int.even_or_odd j with ⟨q, hq⟩ | ⟨q, hq⟩
+          · exfalso
+            apply hsing q
+            have e : (q : ℝ) * π = (j : ℝ) * (π / 2) := by rw [hq]; push_cast; ring
+            rw [e]
+            exact hj
+          · have hp : (q : ℝ) * π + π / 2 ∈
+                Set.Icc ((k : ℝ) * stepH a r) (((k : ℝ) + 1) * stepH a r) := by
+              have e : (q : ℝ) * π + π / 2 = (j : ℝ) * (π / 2) := by rw [hq]; push_cast; ring
+              rw [e]
+              exact hj
+            have hpk := s3b_peak_bound ha hr hr3 hcop k (by omega) q hp hsing
+            rw [hK0def]
+            nlinarith [hpk, hstep, mul_nonneg hc0 hstep]
       · obtain ⟨hc1, hc2⟩ := s3b_cell_good hh0 k hg1
         rw [hg1, one_mul, hc2]
         simp only [sub_self, mul_zero, zero_add]
@@ -1274,6 +1558,7 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
       rw [abs_mul]
       rcases s3b_good_zero_one (2 / π * stepH a r) k with h0 | h0 <;> rw [h0] <;>
         simp [s3b_sign_abs]
+    -- k=0 时 v_0 = log 0 取约定值 0；v_0 只乘 c_0 = 0，取值不进结论。
     have hv : ∀ k ≤ n, |v k| ≤ Real.log r := by
       intro k hk
       rw [hvdef]
@@ -1316,7 +1601,9 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
     have hK3 : 0 ≤ Kc * stepH a r * Real.log r :=
       mul_nonneg (mul_nonneg hKc hh0.le) hlogr0
     linarith
-  · -- 粗情形：h ≥ 1，此时 r < 2πa
+  · -- 粗情形：h ≥ 1（h = 1 两支都可走），此时 r ≤ 2πa。原稿第 83 行只要 r 充分大（此时 h≤1），第 189 行未给 h>1 的做法；
+    -- 本陈述对一切奇数 r≥3 成立，此处为推断：r<2πa 只有有限个，用 |Λ|≤Λ(π/6)（原稿第 272 行）把这些情形并入常数，
+    -- 与原稿第 151、199 行把有限个较小阶数并入常数的惯例一致。
     have hcr : ∀ k ∈ Finset.range n,
         abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
           - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) ≤
@@ -1378,7 +1665,7 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
             mul_nonneg hK (mul_nonneg hh0.le hlogr0)
           nlinarith [h5, h6]
 
-/-! ### 第 191 至 193 行：化成 Φ（式 (3.2)） -/
+/-! ### 第 191 至 195 行：化成 Φ（式 (3.2)） -/
 
 /-- 未折叠的八个角：$x_i=h(k-T_i)$。 -/
 noncomputable def xAng (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) (i : Fin 4) : ℝ := h * ((k : ℝ) - tHalf c i)
@@ -1394,6 +1681,16 @@ theorem sum_angles_eq_zero {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (
     exact_mod_cast sum_tHalf_eq_sum_qHalf hc
   simp [xAng, yAng, Fin.sum_univ_four, Fin.sum_univ_three] at hR ⊢
   linear_combination (-h) * hR
+
+/-- 「对 $j\le3$ 有 $x_i+y_j\equiv h(Q_j-T_i)$」：未折叠的角相加恰好相等。 -/
+theorem xAng_add_yAng (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) (i : Fin 4) (j : Fin 3) :
+    xAng h c k i + yAng h c k j.castSucc = h * ((qHalf c j : ℝ) - tHalf c i) := by
+  fin_cases i <;> fin_cases j <;> simp [xAng, yAng] <;> ring
+
+/-- 「且 $x_i+y_4\equiv-hT_i$」：未折叠的角相加恰好相等。 -/
+theorem xAng_add_yAng_last (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) (i : Fin 4) :
+    xAng h c k i + yAng h c k 3 = -(h * tHalf c i) := by
+  fin_cases i <;> simp [xAng, yAng] <;> ring
 
 /-- 模 $\pi$ 归约到 $[0,\pi)$。 -/
 noncomputable def reducePi (t : ℝ) : ℝ := toIcoMod Real.pi_pos 0 t
@@ -1462,6 +1759,23 @@ theorem totalAngle_reducePi {x y : Fin 4 → ℝ} (h : ∑ i, x i + ∑ j, y j =
   have hc : ((M.toNat : ℕ) : ℝ) = (M : ℝ) := by exact_mod_cast Int.toNat_of_nonneg hM0
   rw [hS, hc]
 
+/-- 「对 $j\le3$ 有 $x_i+y_j\equiv h(Q_j-T_i)\pmod\pi$」（折叠后的角）。 -/
+theorem reducePi_xAng_add_yAng (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) (i : Fin 4) (j : Fin 3) :
+    ∃ n : ℤ, reducePi (xAng h c k i) + reducePi (yAng h c k j.castSucc) =
+      h * ((qHalf c j : ℝ) - tHalf c i) - n * π := by
+  refine ⟨toIcoDiv Real.pi_pos 0 (xAng h c k i) + toIcoDiv Real.pi_pos 0 (yAng h c k j.castSucc), ?_⟩
+  rw [s3a_reducePi_eq, s3a_reducePi_eq, ← xAng_add_yAng h c k i j]
+  push_cast
+  ring
+
+/-- 「且 $x_i+y_4\equiv-hT_i\pmod\pi$」（折叠后的角）。 -/
+theorem reducePi_xAng_add_yAng_last (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) (i : Fin 4) :
+    ∃ n : ℤ, reducePi (xAng h c k i) + reducePi (yAng h c k 3) = -(h * tHalf c i) - n * π := by
+  refine ⟨toIcoDiv Real.pi_pos 0 (xAng h c k i) + toIcoDiv Real.pi_pos 0 (yAng h c k 3), ?_⟩
+  rw [s3a_reducePi_eq, s3a_reducePi_eq, ← xAng_add_yAng_last h c k i]
+  push_cast
+  ring
+
 /-- 步长 $h=2\pi a/r$ 为正（$a\ge1$，$r\ge3$）。 -/
 theorem s3a_stepH_pos {a r : ℕ} (ha : 1 ≤ a) (hr3 : 3 ≤ r) : 0 < stepH a r := by
   unfold stepH
@@ -1478,7 +1792,9 @@ theorem s3a_log_ge_one {r : ℕ} (hr3 : 3 ≤ r) : 1 ≤ Real.log r := by
   exact h3.le.trans (Real.log_le_log (by norm_num) hr')
 
 /-- 指标平移一格的界，对一切步长 $h$ 统一：$|\Lambda(s)-\Lambda(t)|\le K h\log r$，$s=t+h$，
-$K=2|C_s|+2\Lambda(\pi/6)$。$h\le1$ 时由 `abs_lobachevsky_shift_le`（$C_s$ 为其常数）；$h>1$ 时由 $|\Lambda|\le\Lambda(\pi/6)$。 -/
+$K=2|C_s|+2\Lambda(\pi/6)$。$h\le1$ 时由 `abs_lobachevsky_shift_le`（$C_s$ 为其常数）；$h>1$ 时由 $|\Lambda|\le\Lambda(\pi/6)$。
+原稿第 83 行只要 $r$ 充分大（此时 $h\le1$），第 189 行未给 $h>1$ 的做法；本陈述对一切奇数 $r\ge3$ 成立，此处为推断：
+$r<2\pi a$ 只有有限个，用 $|\Lambda|\le\Lambda(\pi/6)$（原稿第 272 行）把这些情形并入常数，与原稿第 151、199 行把有限个较小阶数并入常数的惯例一致。 -/
 theorem s3a_shift {Cs : ℝ}
     (hS : ∀ t h : ℝ, 0 < h → h ≤ 1 →
       |lobachevsky (t + h) - lobachevsky t| ≤ Cs * h * (1 + |Real.log h|))
@@ -1720,7 +2036,19 @@ theorem log_racahTerm_estimate (a : ℕ) (ha : 1 ≤ a) :
   rw [abs_le]
   constructor <;> linarith
 
-/-! ### 第 346 行前半：逐项取模的单项估计 -/
+/-- 式 (3.2)（第 193 至 195 行）的字面形式：Φ 取模 $\pi$ 归约后的八个角 $x_i$、$y_j$。 -/
+theorem log_racahTerm_estimate_reduced (a : ℕ) (ha : 1 ≤ a) :
+    ∃ C : ℝ, ∀ r : ℕ, Odd r → 3 ≤ r → Nat.Coprime a r → ∀ c : Fin 6 → ℕ, Admissible r c →
+      ∀ k : ℕ, kMin c ≤ k → k ≤ kMax r c →
+        |stepH a r * Real.log |racahTerm (stepH a r) c k| -
+            octaPhi (fun i => reducePi (xAng (stepH a r) c k i))
+              (fun j => reducePi (yAng (stepH a r) c k j))| ≤ C * stepH a r * Real.log r := by
+  obtain ⟨C, hC⟩ := log_racahTerm_estimate a ha
+  refine ⟨C, fun r hr hr3 hcop c hc k hk0 hk1 => ?_⟩
+  rw [(octaPhi_reducePi (xAng (stepH a r) c k) (yAng (stepH a r) c k)).1]
+  exact hC r hr hr3 hcop c hc k hk0 hk1
+
+/-! ### 第 346 行末句：逐项取模的单项估计 -/
 
 /-- 单项：$|t_k|\le r^Ce^{c_{\mathrm{abs}}/h}$（由式 (3.2) 与第 4' 节 `octaPhi_le_cAbs`）。 -/
 theorem abs_racahTerm_le (a : ℕ) (ha : 1 ≤ a) :
@@ -1754,7 +2082,7 @@ theorem abs_racahTerm_le (a : ℕ) (ha : 1 ≤ a) :
         rw [Real.exp_add, Real.rpow_def_of_pos hrpos, mul_comm C]
     _ = (r : ℝ) ^ C * Real.exp (cAbs / stepH a r) := mul_comm _ _
 
-/-- 求和项数至多 $r$（$r\ge1$；$r=0$、$c\equiv0$ 时基数为 $1$，所以要这个前提。陈述最初漏了它，阶段 3 实现时发现）。 -/
+/-- 求和项数至多 $r$（$r\ge1$；$r=0$、$c\equiv0$ 时基数为 $1$，所以要这个前提）。 -/
 theorem card_range_le {r : ℕ} {c : Fin 6 → ℕ} (hr1 : 1 ≤ r) :
     (Finset.Icc (kMin c) (kMax r c)).card ≤ r := by
   rw [Nat.card_Icc]
@@ -1791,6 +2119,174 @@ theorem sixjAbs_le (a : ℕ) (ha : 1 ≤ a) :
     _ = 1 * (r : ℝ) ^ (C + 1) * Real.exp (cAbs / stepH a r) := by
         rw [Real.rpow_add hrpos, Real.rpow_one]
         ring
+
+/-! ### 定义的锚点 -/
+
+/-- 锚点：$h=2\pi a/r$ 在 $a=1$、$r=4$ 时为 $\pi/2$（钉住 `stepH` 的因子 $2$）。 -/
+theorem stepH_one_four : stepH 1 4 = π / 2 := by
+  unfold stepH
+  push_cast
+  ring
+
+/-- 锚点：$h=\pi/3$ 时 $[2]=1$、$[3]=0$、$[2]!=1$。 -/
+theorem qInt_qFact_pi_div_three :
+    qInt (π / 3) 2 = 1 ∧ qInt (π / 3) 3 = 0 ∧ qFact (π / 3) 2 = 1 := by
+  have hs : Real.sin (π / 3) ≠ 0 := by
+    rw [Real.sin_pi_div_three]
+    positivity
+  have h1 : qInt (π / 3) 1 = 1 := by
+    unfold qInt
+    rw [Nat.cast_one, one_mul, div_self hs]
+  have h2 : qInt (π / 3) 2 = 1 := by
+    unfold qInt
+    have e : ((2 : ℕ) : ℝ) * (π / 3) = π - π / 3 := by
+      push_cast
+      ring
+    rw [e, Real.sin_pi_sub, div_self hs]
+  have h3 : qInt (π / 3) 3 = 0 := by
+    unfold qInt
+    have e : ((3 : ℕ) : ℝ) * (π / 3) = π := by
+      push_cast
+      ring
+    rw [e, Real.sin_pi, zero_div]
+  refine ⟨h2, h3, ?_⟩
+  unfold qFact
+  rw [show Finset.Icc 1 2 = {1, 2} by decide, Finset.prod_pair (by norm_num), h1, h2, one_mul]
+
+/-- 锚点：$F(2)=|2\sin(\pi/6)|\cdot|2\sin(\pi/3)|=\sqrt3$（$h=\pi/6$）。 -/
+theorem fProd_pi_div_six_two : fProd (π / 6) 2 = Real.sqrt 3 := by
+  unfold fProd
+  rw [show Finset.Icc 1 2 = {1, 2} by decide, Finset.prod_pair (by norm_num)]
+  have e1 : ((1 : ℕ) : ℝ) * (π / 6) = π / 6 := by
+    push_cast
+    ring
+  have e2 : ((2 : ℕ) : ℝ) * (π / 6) = π / 3 := by
+    push_cast
+    ring
+  rw [e1, e2, Real.sin_pi_div_six, Real.sin_pi_div_three]
+  have h1 : |2 * (1 / 2 : ℝ)| = 1 := by norm_num
+  have h2 : |2 * (Real.sqrt 3 / 2)| = Real.sqrt 3 := by
+    rw [abs_of_nonneg (by positivity)]
+    ring
+  rw [h1, h2, one_mul]
+
+/-- 锚点：一组六棱颜色不全相同的可容许着色（$r=11$），钉住面、对棱组与求和范围的编号：
+$T=(5,8,8,9)$，$Q=(11,9,10)$，$k_-=k_+=9$。 -/
+theorem coloring_anchor :
+    Admissible 11 ![2, 4, 4, 6, 8, 6] ∧
+      (∀ i, tHalf ![2, 4, 4, 6, 8, 6] i = ![5, 8, 8, 9] i) ∧
+      (∀ j, qHalf ![2, 4, 4, 6, 8, 6] j = ![11, 9, 10] j) ∧
+      kMin ![2, 4, 4, 6, 8, 6] = 9 ∧ kMax 11 ![2, 4, 4, 6, 8, 6] = 9 := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · unfold Admissible Tri
+    decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+/-- 锚点：$a=4$、$r=7$、六棱全取 $2$ 时 $k_-=3$、$k_+=4$，和式有两项且异号（钉住 $(-1)^k$），
+`sixjAbs` 恰为这两项之和的绝对值（钉住求和范围）。数值上两项约为 $-0.1099$ 与 $0.1981$。 -/
+theorem sixjAbs_anchor :
+    kMin (fun _ => 2) = 3 ∧ kMax 7 (fun _ => 2) = 4 ∧
+      racahTerm (stepH 4 7) (fun _ => 2) 3 * racahTerm (stepH 4 7) (fun _ => 2) 4 < 0 ∧
+      sixjAbs 4 7 (fun _ => 2) =
+        |racahTerm (stepH 4 7) (fun _ => 2) 3 + racahTerm (stepH 4 7) (fun _ => 2) 4| := by
+  have hkmin : kMin (fun _ => 2) = 3 := by decide
+  have hkmax : kMax 7 (fun _ => 2) = 4 := by decide
+  have hodd : Odd 7 := by decide
+  have hcop : Nat.Coprime 4 7 := by decide
+  have hadm : Admissible 7 (fun _ => 2) := by
+    unfold Admissible Tri
+    decide
+  have hT3 : racahTerm (stepH 4 7) (fun _ => 2) 3 ≠ 0 :=
+    racahTerm_ne_zero (by norm_num) hodd (by norm_num) hcop hadm (by rw [hkmin])
+      (by rw [hkmax]; norm_num)
+  have hs : Real.sin (stepH 4 7) ≠ 0 := sin_h_ne_zero (by norm_num) hodd (by norm_num) hcop
+  have hh : stepH 4 7 = 8 * π / 7 := by
+    unfold stepH
+    push_cast
+    ring
+  -- sin h < 0：h = π + π/7；sin(5h) < 0：5h = -2π/7 + 3·(2π)
+  have hsinh : Real.sin (stepH 4 7) < 0 := by
+    rw [hh, show 8 * π / 7 = π / 7 + π by ring, Real.sin_add_pi]
+    have : 0 < Real.sin (π / 7) := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
+    linarith
+  have hsin5 : Real.sin (5 * stepH 4 7) < 0 := by
+    rw [hh, show 5 * (8 * π / 7) = -(2 * π / 7) + ((3 : ℕ) : ℝ) * (2 * π) by push_cast; ring,
+      Real.sin_add_nat_mul_two_pi, Real.sin_neg]
+    have : 0 < Real.sin (2 * π / 7) := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [pi_pos])
+    linarith
+  have hq5 : 0 < qInt (stepH 4 7) 5 := by
+    unfold qInt
+    push_cast
+    exact div_pos_of_neg_of_neg hsin5 hsinh
+  have hT : ∀ i, tHalf (fun _ => 2) i = 3 := by decide
+  have hQ : ∀ j, qHalf (fun _ => 2) j = 4 := by decide
+  have hq0 : qFact (stepH 4 7) 0 = 1 := by
+    unfold qFact
+    simp
+  have hq1 : qFact (stepH 4 7) 1 = 1 := by
+    unfold qFact
+    rw [Finset.Icc_self, Finset.prod_singleton]
+    unfold qInt
+    rw [Nat.cast_one, one_mul, div_self hs]
+  have hF5 : qFact (stepH 4 7) 5 = qFact (stepH 4 7) 4 * qInt (stepH 4 7) 5 := by
+    unfold qFact
+    exact Finset.prod_Icc_succ_top (by norm_num) (fun m => qInt (stepH 4 7) m)
+  have hI3 : racahInner (stepH 4 7) (fun _ => 2) 3 = -qFact (stepH 4 7) 4 := by
+    unfold racahInner
+    simp [hT, hQ, hq0, hq1]
+    ring
+  have hI4 : racahInner (stepH 4 7) (fun _ => 2) 4 = qFact (stepH 4 7) 5 := by
+    unfold racahInner
+    simp [hT, hQ, hq0, hq1]
+    ring
+  have hD : racahD (stepH 4 7) (fun _ => 2) ≠ 0 := by
+    intro h0
+    apply hT3
+    unfold racahTerm
+    rw [h0, zero_mul]
+  have hI3ne : racahInner (stepH 4 7) (fun _ => 2) 3 ≠ 0 := by
+    intro h0
+    apply hT3
+    unfold racahTerm
+    rw [h0, mul_zero]
+  have hq4 : qFact (stepH 4 7) 4 ≠ 0 := by
+    intro h0
+    apply hI3ne
+    rw [hI3, h0, neg_zero]
+  have key : racahTerm (stepH 4 7) (fun _ => 2) 3 * racahTerm (stepH 4 7) (fun _ => 2) 4 =
+      -(racahD (stepH 4 7) (fun _ => 2) ^ 2 * qFact (stepH 4 7) 4 ^ 2 * qInt (stepH 4 7) 5) := by
+    unfold racahTerm
+    rw [hI3, hI4, hF5]
+    ring
+  have hpos : 0 < racahD (stepH 4 7) (fun _ => 2) ^ 2 * qFact (stepH 4 7) 4 ^ 2 * qInt (stepH 4 7) 5 := by
+    have h1 : 0 < racahD (stepH 4 7) (fun _ => 2) ^ 2 :=
+      lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hD))
+    have h2 : 0 < qFact (stepH 4 7) 4 ^ 2 :=
+      lt_of_le_of_ne (sq_nonneg _) (Ne.symm (pow_ne_zero 2 hq4))
+    exact mul_pos (mul_pos h1 h2) hq5
+  refine ⟨hkmin, hkmax, ?_, ?_⟩
+  · rw [key]
+    exact neg_lt_zero.mpr hpos
+  · unfold sixjAbs
+    rw [hkmin, hkmax, show Finset.Icc 3 4 = {3, 4} by decide, Finset.sum_pair (by norm_num)]
+
+/-- `sixjAbs` 是模，非负。 -/
+theorem sixjAbs_nonneg (a r : ℕ) (c : Fin 6 → ℕ) : 0 ≤ sixjAbs a r c := by
+  unfold sixjAbs
+  exact abs_nonneg _
+
+/-- 见证：`log_racahTerm_estimate` 的全部前提可以同时满足，而且是两项和的非退化例。 -/
+theorem racah_premises_witness :
+    Odd 7 ∧ 3 ≤ 7 ∧ Nat.Coprime 4 7 ∧ Admissible 7 (fun _ => 2) ∧
+      kMin (fun _ => 2) ≤ 4 ∧ 4 ≤ kMax 7 (fun _ => 2) := by
+  refine ⟨by decide, by norm_num, by decide, ?_, ?_, ?_⟩
+  · unfold Admissible Tri
+    decide
+  · decide
+  · decide
 
 /-- 见证：可容许着色存在（全为 0），且求和范围非空（$k_-=k_+=0$）。 -/
 theorem admissible_zero_witness : Admissible 3 (fun _ => 0) ∧ kMin (fun _ => 0) ≤ kMax 3 (fun _ => 0) := by
