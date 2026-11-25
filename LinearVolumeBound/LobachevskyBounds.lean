@@ -27,8 +27,8 @@ $C > 4/9$、$\Lambda(3\pi/8) > 3/16$。
 - **$\Lambda(3\pi/8)$ 的下界**（第 346 行）：「由 $\cos(\pi/8) > \sqrt3/2$ 与 $\log\sqrt3 > 1/2$ 得
   $\Lambda(3\pi/8) \ge (\pi/8)\log(2\cos(\pi/8)) > 3/16$」。
 
-这六个界同时是 Λ 的绝对数值锚点，把 Λ 在三个点上的值钉到约 1% 以内；定义写对最终靠被积函数与原稿
-逐字一致加唯一性定理，见 `docs/决策/阶段与审查.md`〈数值锚点的保证范围〉。
+这六个界同时是 Λ 的绝对数值锚点，把 Λ 在三个点上的值钉到约 1% 以内；定义写对的依据有三条：被积函数与原稿逐字一致；唯一性定理；Λ 的 Fourier 展开（`hasSum_lobachevsky`）。
+见 `.agents/notes/implemented/形式化/Fourier展开关闭缩放窗口.md`。
 
 另一套不走 Fourier 级数的证法在 `LinearVolumeBound/Alt/LobachevskyBoundsElementary.lean`，只作交叉验证。
 -/

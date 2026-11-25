@@ -590,7 +590,7 @@ theorem gFun_le_gFun_pi_div_two {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π / 2) : g
       have h := hanti ⟨hu.1.le, hu.2.le⟩ ⟨hw0p.le, le_rfl⟩ hu.2.le
       exact le_of_lt (lt_of_lt_of_le gDeriv_pi_div_two_pos h)
   -- 原稿第 290 行未给做法，此处为推断：$[0,w_0]$ 上 $g''>0$，$g$ 在其上凸，凸函数在区间上不超过端点的最大值；
-  -- $[w_0,\pi/2]$ 上 $g'>0$，$g$ 单调不减。只用原稿给出的第 2、3 条与 $g(0)=0$。
+  -- $[w_0,\pi/2]$ 上 $g'>0$，$g$ 单调不减。证明体还用了 $g(0)=0$ 与 $g(\pi/2)>0$（第 566 行的 `hC`）。
   have hconv : ConvexOn ℝ (Set.Icc 0 w₀) gFun := by
     refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Icc 0 w₀) continuous_gFun.continuousOn
       (f' := gDeriv) (f'' := fun u => 1 / 2 * Real.cot (u / 2) - Real.tan (u / 2)) ?_ ?_ ?_
