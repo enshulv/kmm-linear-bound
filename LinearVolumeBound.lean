@@ -6,6 +6,9 @@ import LinearVolumeBound.Pairing
 import LinearVolumeBound.CurvatureComparison
 import LinearVolumeBound.Proposition41
 import LinearVolumeBound.SectionFourPrime
+import LinearVolumeBound.Section8Numeric
+import LinearVolumeBound.Section9Drilling
+import LinearVolumeBound.Section9Packing
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary
 import LinearVolumeBound.Alt.PairingElementary
