@@ -616,17 +616,36 @@ theorem s4d_toy2_lt_iff (i j : Fin 4) :
       have h2 := s4d_latA_bounds.1
       linarith
 
+open Classical in
 theorem s4d_toy2_excEdge (v : toyData₂.NetPt) : toyData₂.excEdgeCount v = 1 := by
-  sorry
+  unfold KnotData.excEdgeCount excEdgeCountOf
+  have hset : ∀ e : Fin 4 × Fin 4, (e.1 ≠ e.2 ∧ toyDist₂ e.1 e.2 < sepS) ↔
+      e ∈ ({((0 : Fin 4), (1 : Fin 4)), ((1 : Fin 4), (0 : Fin 4))} : Finset (Fin 4 × Fin 4)) := by
+    rintro ⟨i, j⟩
+    rw [s4d_toy2_lt_iff]
+    simp
+  have hcard : ({((0 : Fin 4), (1 : Fin 4)), ((1 : Fin 4), (0 : Fin 4))} : Finset (Fin 4 × Fin 4)).card = 2 := by
+    decide
+  have h2 : (Finset.univ.filter fun e : toyData₂.Nbr v × toyData₂.Nbr v =>
+      e.1 ≠ e.2 ∧ toyData₂.nbrDist e.1 e.2 < sepS) =
+      ({((0 : Fin 4), (1 : Fin 4)), ((1 : Fin 4), (0 : Fin 4))} : Finset (Fin 4 × Fin 4)) := by
+    ext e
+    rw [Finset.mem_filter]
+    exact (and_iff_right (Finset.mem_univ _)).trans (hset e)
+  rw [h2]
+  exact (by decide : ({((0 : Fin 4), (1 : Fin 4)), ((1 : Fin 4), (0 : Fin 4))} : Finset (Fin 4 × Fin 4)).card / 2 = 1)
 
 /-- 锚点：每个网点恰有一对例外邻点。 -/
 theorem toyData₂_excEdgeCount (v : Fin 19) : toyData₂.excEdgeCount v = 1 := by
   exact s4d_toy2_excEdge v
 
 open Classical in
-theorem s4d_toy2_card : ∀ c : Fin 3,
-    (Finset.univ.filter fun v : Fin 19 => toyData₂.topCusp v = some c).card = 6 := by
-  sorry
+theorem s4d_toy2_card (c : toyData₂.Cusp) :
+    (Finset.univ.filter fun v : toyData₂.NetPt => toyData₂.topCusp v = some c).card = 6 := by
+  let : DecidableEq toyData₂.Cusp := inferInstanceAs (DecidableEq (Fin 3))
+  rw [Finset.filter_congr_decidable]
+  revert c
+  decide
 
 theorem s4d_cosh_two_ge' : 3 ≤ Real.cosh 2 := s4d_cosh_two_ge
 
@@ -754,11 +773,50 @@ theorem s4d_hk_integrable (a b : ℝ) (ha : 16 / 25 ≤ a) (hb : b ≤ 1) (hab :
   rw [Set.uIcc_of_le hab] at hz
   exact (hkN_hkD_pos (le_trans ha hz.1) (le_trans hz.2 hb)).2.ne'
 
+theorem s4d_toy_drilled : (0 : ℝ) < 1 / 10 ∧ (1 / 10 : ℝ) < lenL := by
+  refine ⟨by norm_num, ?_⟩
+  have h := s4d_log43_gt
+  have hL : lenL = 1 / 2 * Real.log (4 / 3) := rfl
+  rw [hL]
+  linarith
+
 /-- 第 $i$ 次钻孔的体积增量在玩具模型里不超过 $\frac k4\int_{z_0}^1N/D$：$z_0\in(16/25,4/5)$，积分 $\ge 17/100$。 -/
 theorem s4d_toy2_drill_inc (z₀ : ℝ) (hz0 : Real.sqrt (Real.sqrt 5 - 2) ≤ z₀) (hz1 : z₀ ≤ 1)
     (hB : hkB z₀ = 2 * π * (1 / 10)) :
     (1 / 10 : ℝ) ≤ tubeK / 4 * ∫ z in z₀..1, hkN z / hkD z := by
-  sorry
+  have hlo : 16 / 25 < z₀ := lower_limit_gt s4d_toy_drilled.2.le hz0 hz1 hB
+  obtain ⟨hsq16, hanti⟩ := hkB_strictAntiOn
+  have hhi : z₀ < 4 / 5 := by
+    by_contra hcon
+    have hge : 4 / 5 ≤ z₀ := not_lt.mp hcon
+    have hmono : hkB z₀ ≤ hkB (4 / 5) :=
+      hanti.antitoneOn ⟨by linarith, by norm_num⟩ ⟨hz0, hz1⟩ hge
+    have := s4d_hkB_four_fifths_lt
+    linarith
+  have hsplit := intervalIntegral.integral_add_adjacent_intervals
+    (s4d_hk_integrable z₀ (4 / 5) hlo.le (by norm_num) hhi.le)
+    (s4d_hk_integrable (4 / 5) 1 (by norm_num) le_rfl (by norm_num))
+  have hfirst : 0 ≤ ∫ z in z₀..4 / 5, hkN z / hkD z := by
+    apply intervalIntegral.integral_nonneg hhi.le
+    intro z hz
+    have hp := hkN_hkD_pos (le_trans hlo.le hz.1) (by linarith [hz.2])
+    exact (div_pos hp.1 hp.2).le
+  have hsecond : (17 / 100 : ℝ) ≤ ∫ z in (4 / 5 : ℝ)..1, hkN z / hkD z := by
+    have hconst : ∫ _z in (4 / 5 : ℝ)..1, (17 / 20 : ℝ) = (1 - 4 / 5) * (17 / 20) := by
+      rw [intervalIntegral.integral_const, smul_eq_mul]
+    have hmono : ∫ _z in (4 / 5 : ℝ)..1, (17 / 20 : ℝ) ≤ ∫ z in (4 / 5 : ℝ)..1, hkN z / hkD z := by
+      apply intervalIntegral.integral_mono_on (by norm_num) intervalIntegrable_const
+        (s4d_hk_integrable (4 / 5) 1 (by norm_num) le_rfl (by norm_num))
+      intro z hz
+      have hp := hkN_hkD_pos (by linarith [hz.1]) hz.2
+      rw [le_div_iff₀ hp.2]
+      exact s4d_hk_ineq z hz.1 hz.2
+    rw [hconst] at hmono
+    linarith
+  have hk : tubeK = 33957 / 10000 := rfl
+  rw [← hsplit, hk]
+  norm_num at hsecond
+  nlinarith
 
 theorem s4d_toy2_drill (i : ℕ) (hi : i < 2) (z₀ : ℝ) (h0 : Real.sqrt (Real.sqrt 5 - 2) ≤ z₀)
     (h1 : z₀ ≤ 1) (hB : hkB z₀ = 2 * π * toyData₂.len i) :
@@ -892,9 +950,9 @@ theorem s4d_toy2_disjoint : ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π *
   linarith [hEq, h1, h2, hlπ]
 
 open Classical in
-theorem s4d_toy1_top (c : Unit) :
+theorem s4d_toy1_top (c : toyData.Cusp) :
     toyData.topCount c = 3 * (⌊toyData.latH c / latA⌋).toNat ∧
-      (Finset.univ.filter fun v : Fin 6 => toyData.topCusp v = some c).card = toyData.topCount c := by
+      (Finset.univ.filter fun v : toyData.NetPt => toyData.topCusp v = some c).card = toyData.topCount c := by
   have hfl : ⌊(27 / 10 * latA) / latA⌋ = 2 := by
     rw [mul_div_assoc, div_self s4d_latA_pos.ne', mul_one]
     rw [Int.floor_eq_iff]
@@ -903,13 +961,13 @@ theorem s4d_toy1_top (c : Unit) :
   · show 6 = 3 * (⌊27 / 10 * latA / latA⌋).toNat
     rw [hfl]
     norm_num
-  · cases c
-    simp [toyData]
+  · rw [Finset.filter_true_of_mem (p := fun v : toyData.NetPt => toyData.topCusp v = some c) (fun _ _ => rfl)]
+    exact Finset.card_univ.trans (Fintype.card_fin 6)
 
 open Classical in
-theorem s4d_toy2_topCount (c : Fin 3) :
+theorem s4d_toy2_topCount (c : toyData₂.Cusp) :
     toyData₂.topCount c = 3 * (⌊toyData₂.latH c / latA⌋).toNat ∧
-      (Finset.univ.filter fun v : Fin 19 => toyData₂.topCusp v = some c).card = toyData₂.topCount c := by
+      (Finset.univ.filter fun v : toyData₂.NetPt => toyData₂.topCusp v = some c).card = toyData₂.topCount c := by
   have hfl : ⌊(28 / 10 * latA) / latA⌋ = 2 := by
     rw [mul_div_assoc, div_self s4d_latA_pos.ne', mul_one]
     rw [Int.floor_eq_iff]
@@ -918,8 +976,8 @@ theorem s4d_toy2_topCount (c : Fin 3) :
   · show 6 = 3 * (⌊28 / 10 * latA / latA⌋).toNat
     rw [hfl]
     norm_num
-  · rw [s4d_toy2_card c]
-    rfl
+  · rw [show toyData₂.topCount c = 6 from rfl]
+    exact s4d_toy2_card c
 
 theorem s4d_toy2_reduced (c : Fin 3) :
     |toyData₂.latTau c| ≤ toyData₂.waist / 2 ∧
@@ -972,13 +1030,6 @@ theorem s4d_sinh_lenL_half_le : Real.sinh (lenL / 2) ≤ latA / 4 := by
   have hs : 0 ≤ Real.sinh (lenL / 2) := Real.sinh_nonneg_iff.2 (by linarith [s4d_lenL_pos])
   have hc : 1 ≤ Real.cosh (lenL / 2) := Real.one_le_cosh _
   nlinarith [mul_nonneg hs (sub_nonneg.2 hc)]
-
-theorem s4d_toy_drilled : (0 : ℝ) < 1 / 10 ∧ (1 / 10 : ℝ) < lenL := by
-  refine ⟨by norm_num, ?_⟩
-  have h := s4d_log43_gt
-  have hL : lenL = 1 / 2 * Real.log (4 / 3) := rfl
-  rw [hL]
-  linarith
 
 theorem s4d_toy1_nbr_dist (h₁ h₂ : Fin 4) (hne : h₁ ≠ h₂) : lenL ≤ toyDist h₁ h₂ := by
   have h := not_lt.1 (s4d_toy1_dist_not_lt h₁ h₂ hne)
@@ -1033,7 +1084,98 @@ theorem s4d_unred_toy2 (a r N : ℕ) :
 
 /-- 两个前提结构相容：玩具模型同时满足文献定理与作者论证的全部字段。 -/
 theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData := by
-  sorry
+  refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
+            sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
+            geom := { margulis_log_three := fun _ _ g => Empty.elim g,
+                      margulis_0292 := fun _ _ g => Empty.elim g,
+                      tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      adams := fun i hi h => s4d_toy1_adams i hi h,
+                      deBlois := fun _ _ => trivial,
+                      boyer_rolfsen_wiest := fun _ _ => trivial,
+                      matveev := fun _ _ => le_rfl } },
+          { sec2 := { stateSum_bound := fun c a _ _ r₀ _ _ _ => s4d_toy1_stateSum c a r₀,
+                      trivial_color_deletes_B := fun _ _ => ⟨0, fun _ _ _ _ _ _ => rfl⟩,
+                      unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy1 a r N⟩ },
+            geom := { knot_hyperbolic := trivial,
+                      drill_hyperbolic := fun i hi _ => absurd hi (Nat.not_lt_zero i),
+                      link_components := rfl,
+                      drilled_length := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      cusps_succ := fun _ _ => rfl,
+                      final_systole := trivial,
+                      b1_ge_cusps := fun i hi _ => (by
+                        have h : i ≤ 0 := hi
+                        show i + 1 ≤ 1
+                        omega),
+                      lift_noncommuting := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      kernel_infinite_volume := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      displacement_rewrite := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      model_placement := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      tube_ge_of_pairs := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      drill_volume_increment := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      jorgensen_embedding := trivial,
+                      margulis_embedding := fun _ => trivial,
+                      embeds_mono := fun _ _ _ _ _ => trivial,
+                      top_separated := fun _ => trivial,
+                      card_cusp := (by simp [toyData]),
+                      reduced_basis := s4d_toy1_reduced',
+                      top_count := s4d_toy1_top,
+                      planar_cover := fun c _ => ⟨toyData.waist / 3 / 4, le_rfl,
+                        (by rw [s4d_toy1_waist]; linarith [s4d_latA_bounds.1]),
+                        (by show (0 : ℝ) ≤ _; positivity)⟩,
+                      net_separated := trivial,
+                      band_covered := fun _ => trivial,
+                      net_covers := fun _ => trivial,
+                      delaunay_small := fun _ _ _ => trivial,
+                      irreducible_orientable := trivial,
+                      support_balls := fun _ _ => trivial,
+                      short_elements := fun _ _ _ => trivial,
+                      core_ge_integral := fun _ v => (by
+                        show _ ≤ ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
+                        linarith [s4d_cap_integral_nonneg]),
+                      top_core_full := fun _ _ _ => rfl,
+                      nbr_card := fun _ => Fintype.card_fin 4,
+                      nbr_norm := fun _ v h => (by
+                        show 0 < ‖toyPos h‖ ∧ ‖toyPos h‖ ≤ Real.tanh sepS
+                        have hn := s4d_norm_toyPos h
+                        rw [s4d_tanh_sepS]
+                        exact ⟨by linarith, by linarith⟩),
+                      nbr_dist_ge := fun _ _ h₁ h₂ hne => s4d_toy1_nbr_dist h₁ h₂ hne,
+                      support_diameter := fun _ v h₁ h₂ _ _ => s4d_diam1 h₁ h₂,
+                      poincare_distance := fun _ h₁ h₂ => s4d_poincare1 h₁ h₂,
+                      chain_structure := fun _ v => ⟨(by
+                        rw [s4d_toy1_excEdge v]
+                        show 0 = ∑ _i : Fin 4, (1 - 1)
+                        simp), (by
+                        show ∑ _i : Fin 4, 1 = 4
+                        simp), fun _ => le_rfl⟩,
+                      chain_length := fun _ v i => (by
+                        show (((1 : ℕ) : ℝ) - 1) * lenL < 4 * sepS
+                        norm_num
+                        exact s4d_sepS_pos),
+                      lens_overlap := fun _ _ _ => (by
+                        show (0 : ℝ) ≤ lensArea
+                        linarith [s4d_cap_bounds.2.2.1]),
+                      cap_union := fun v _ _ => (by
+                        rw [s4d_toy1_excEdge v]
+                        show ((4 : ℕ) : ℝ) * capArea - ((0 : ℕ) : ℝ) * lensArea ≤ 4 * π
+                        push_cast
+                        linarith [s4d_cap_bounds.2.1, Real.pi_gt_d2]),
+                      corner_count := (by
+                        rw [s4d_toy1_topNum]
+                        show 4 * (((12 : ℕ) : ℝ) - 2 * ((6 : ℕ) : ℝ)) + 3 * (2 * ((6 : ℕ) : ℝ)) =
+                          2 * ∑ _v : Fin 6, ((4 : ℕ) : ℝ) - 4 * (Fintype.card (Fin 6) : ℝ) + 2 * ((6 : ℕ) : ℝ)
+                        simp
+                        norm_num),
+                      collapse_true_vertices := (by
+                        rw [s4d_toy1_topNum]
+                        norm_num [toyData]),
+                      collapse_is_spine := trivial,
+                      deep_cusp_vol := fun c => (by rw [s4d_toy1_waist]; exact le_rfl),
+                      deep_disjoint := fun _ _ => trivial,
+                      volume_disjoint := fun _ => (by
+                        show ∑ _v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
+                          ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10
+                        exact s4d_toy1_disjoint') } } ⟩
 
 /-- 主定理的见证：存在同时满足两个前提结构的数据。 -/
 theorem exists_premises : ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by
@@ -1043,6 +1185,109 @@ theorem exists_premises : ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgum
 
 /-- 两个前提结构相容的非退化见证：`toyData₂` 同时满足全部字段。 -/
 theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumentsUnverified toyData₂ := by
-  sorry
+  refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
+            sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
+            geom := { margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
+                      margulis_0292 := fun G _ => s4d_toy2_margulis G _ (by linarith [s4d_one_le_log3]),
+                      tube_area := fun _ _ _ => s4d_toy2_tube,
+                      adams := fun i hi h => s4d_toy2_adams i hi h,
+                      deBlois := fun _ _ => trivial,
+                      boyer_rolfsen_wiest := fun _ _ => trivial,
+                      matveev := fun _ _ => le_rfl } },
+          { sec2 := { stateSum_bound := fun c a _ _ r₀ _ _ _ => s4d_toy2_stateSum c a r₀,
+                      trivial_color_deletes_B := fun _ _ => ⟨0, fun _ _ _ _ _ _ => rfl⟩,
+                      unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy2 a r N⟩ },
+            geom := { knot_hyperbolic := trivial,
+                      drill_hyperbolic := fun _ _ _ => trivial,
+                      link_components := rfl,
+                      drilled_length := fun _ _ => s4d_toy_drilled,
+                      cusps_succ := fun _ _ => rfl,
+                      final_systole := trivial,
+                      b1_ge_cusps := fun i hi _ => (by
+                        have h : i ≤ 2 := hi
+                        show i + 1 ≤ 3
+                        omega),
+                      lift_noncommuting := fun _ _ _ n hn => s4d_toy2_lift n hn,
+                      kernel_infinite_volume := fun _ _ _ n hn _ => (by
+                        change n ≠ 0
+                        omega),
+                      displacement_rewrite := fun _ _ _ _ _ => ⟨(by simp [toyData₂]), (by simp [toyData₂])⟩,
+                      model_placement := fun _ _ _ n hn => s4d_toy2_model n hn,
+                      tube_ge_of_pairs := fun _ _ ρ h => (h ()).le,
+                      drill_volume_increment := fun i hi _ z₀ h0 h1 hB => s4d_toy2_drill i hi z₀ h0 h1 hB,
+                      jorgensen_embedding := (by
+                        show (1 : ℝ) ≤ 2 / Real.sqrt 3
+                        rw [le_div_iff₀ (by positivity)]
+                        linarith [s4d_sqrt3_bounds.2]),
+                      margulis_embedding := fun _ => le_rfl,
+                      embeds_mono := fun _ _ hw _ hle => hle.trans hw,
+                      top_separated := fun _ => trivial,
+                      card_cusp := (by simp [toyData₂]),
+                      reduced_basis := s4d_toy2_reduced,
+                      top_count := s4d_toy2_topCount,
+                      planar_cover := fun c _ => ⟨toyData₂.waist / 3 / 4, le_rfl,
+                        (by rw [s4d_toy2_waist]; linarith [s4d_latA_bounds.1]),
+                        (by show (0 : ℝ) ≤ _; positivity)⟩,
+                      net_separated := trivial,
+                      band_covered := fun _ => trivial,
+                      net_covers := fun _ => trivial,
+                      delaunay_small := fun _ _ _ => trivial,
+                      irreducible_orientable := trivial,
+                      support_balls := fun _ _ => trivial,
+                      short_elements := fun _ _ _ => trivial,
+                      core_ge_integral := fun _ v => (by
+                        show _ ≤ ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
+                        linarith [s4d_cap_integral_nonneg]),
+                      top_core_full := fun _ _ _ => rfl,
+                      nbr_card := fun _ => Fintype.card_fin 4,
+                      nbr_norm := fun _ v h => (by
+                        show 0 < ‖toyPos₂ h‖ ∧ ‖toyPos₂ h‖ ≤ Real.tanh sepS
+                        have hn := s4d_norm_toyPos₂ h
+                        rw [s4d_tanh_sepS]
+                        exact ⟨by linarith, by linarith⟩),
+                      nbr_dist_ge := fun _ _ h₁ h₂ hne => s4d_toy2_nbr_dist h₁ h₂ hne,
+                      support_diameter := fun _ v h₁ h₂ _ _ => s4d_diam2 h₁ h₂,
+                      poincare_distance := fun _ h₁ h₂ => s4d_poincare2 h₁ h₂,
+                      chain_structure := fun _ v => ⟨(by
+                        rw [s4d_toy2_excEdge v]
+                        show 1 = ∑ i : Fin 3, ((![2, 1, 1] : Fin 3 → ℕ) i - 1)
+                        rw [Fin.sum_univ_three]
+                        rfl), (by
+                        show ∑ i : Fin 3, (![2, 1, 1] : Fin 3 → ℕ) i = 4
+                        rw [Fin.sum_univ_three]
+                        rfl), (by
+                        show ∀ i : Fin 3, 1 ≤ (![2, 1, 1] : Fin 3 → ℕ) i
+                        decide)⟩,
+                      chain_length := fun _ v i => (by
+                        have hle : ∀ j : Fin 3, (![2, 1, 1] : Fin 3 → ℕ) j ≤ 2 := by decide
+                        have hc : ((toyData₂.chainSize v i : ℕ) : ℝ) ≤ 2 := by exact_mod_cast hle i
+                        have hL := s4d_lenL_pos
+                        rw [lenL_eq_half_sepS] at hL ⊢
+                        nlinarith),
+                      lens_overlap := fun _ _ _ => (by
+                        show (0 : ℝ) ≤ lensArea
+                        linarith [s4d_cap_bounds.2.2.1]),
+                      cap_union := fun v _ _ => (by
+                        rw [s4d_toy2_excEdge v]
+                        show ((4 : ℕ) : ℝ) * capArea - ((1 : ℕ) : ℝ) * lensArea ≤ 4 * π
+                        push_cast
+                        linarith [s4d_cap_bounds.2.1, s4d_cap_bounds.2.2.1, Real.pi_gt_d2]),
+                      corner_count := (by
+                        rw [toyData₂_topNum]
+                        show 4 * (((37 : ℕ) : ℝ) - 2 * ((18 : ℕ) : ℝ)) + 3 * (2 * ((18 : ℕ) : ℝ)) =
+                          2 * ∑ _v : Fin 19, ((4 : ℕ) : ℝ) - 4 * (Fintype.card (Fin 19) : ℝ) + 2 * ((18 : ℕ) : ℝ)
+                        simp
+                        norm_num),
+                      collapse_true_vertices := (by
+                        rw [toyData₂_topNum]
+                        norm_num [toyData₂]),
+                      collapse_is_spine := trivial,
+                      deep_cusp_vol := fun c => (by rw [s4d_toy2_waist]; exact le_rfl),
+                      deep_disjoint := fun _ _ => trivial,
+                      volume_disjoint := fun _ => (by
+                        rw [toyData₂_volK.2]
+                        show ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
+                          ∑ _c : Fin 3, Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) ≤ 51 / 5
+                        exact s4d_toy2_disjoint) } } ⟩
 
 end LinearVolumeBound
