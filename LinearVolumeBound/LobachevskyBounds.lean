@@ -415,8 +415,8 @@ theorem one_sub_one_ninth_le_two_mul_lobachevsky_pi_div_four :
 
 /-- 「得 $C > 4/9$」（第 346 行）。 -/
 theorem four_ninths_lt_lobachevsky_pi_div_four : 4 / 9 < lobachevsky (π / 4) := by
-  -- 原稿第 346 行未给做法，此处为推断：「前两项」只给出 $2C \ge 1 - 1/3^2$（非严格），
-  -- 严格性取截在第 4 项 $-1/7^2$ 处的部分和作下界：它比前两项多 $1/5^2 - 1/7^2 > 0$。
+  -- 交错级数的标准严格估计：项的绝对值严格递减，所以余项 $2C - (1 - 1/3^2) > 0$。
+  -- 这里把余项的第一对写出来：截在 $-1/7^2$ 处的部分和是下界，比前两项多 $1/5^2 - 1/7^2 > 0$。
   have h := alt_lower_aux
   norm_num at h
   linarith
