@@ -14,3 +14,9 @@ rev = "v4.36.0"
 
 [[lean_lib]]
 name = "LinearVolumeBound"
+
+# 审计工具与它的自测样本，不在默认构建目标里。用法见 scripts/RunAudit.lean。
+[[lean_lib]]
+name = "Audit"
+srcDir = "scripts"
+globs = ["Audit.+"]
