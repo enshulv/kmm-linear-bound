@@ -450,7 +450,7 @@ theorem s4d_cosh_four_ge : 26 ≤ Real.cosh 4 := by
     nlinarith
   linarith
 
-/-- 锚点：`toyData` 的 $\sinh(d/2)$ 恒等式的特例用不到。 -/
+/-- $\tanh 2\le1$（玩具模型的数值辅助）。 -/
 theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
 
 /-! ### 非退化见证 `toyData₂`
@@ -740,7 +740,7 @@ theorem s4d_toy2_model (n : ℕ) (hn : 1 ≤ n) :
   · rw [hc]
     linarith
 
-/-- 玩具模型 `toyData₂` 的 $\mathrm{arcsinh}$ 距离 $\sinh(d/2)=\cdots$ 的反向：$\sinh(\mathrm{lenL}/2)=\mathrm{latA}/2$。 -/
+/-- $B(4/5)<\pi/5$：玩具模型 `toyData₂` 里用来把 $z_0$ 夹在 $4/5$ 以下（$B$ 在递减支上严格递减）。 -/
 theorem s4d_hkB_four_fifths_lt : hkB (4 / 5) < π / 5 := by
   unfold hkB
   have hk : tubeK = 33957 / 10000 := rfl
