@@ -275,7 +275,7 @@ theorem s4d_toy1_bound (a r : ℕ) (hr : 1 ≤ r) : ‖toyU 0 a r‖ ≤ 2 * (r 
 theorem s4d_toy2_bound (a r : ℕ) (hr : 1 ≤ r) : ‖toyU 2 a r‖ ≤ 2 * (r : ℝ) ^ (2 : ℝ) :=
   s4d_toyU_le_two 2 a r hr (Or.inr rfl)
 
-/-- 玩具模型的 $\Gamma$-值：$\sum_k|c_k|$ 与支撑（$P_N=t^0$）。 -/
+/-- 玩具模型 $P_N=t^0$（与 $N$ 无关）的支撑与系数和：对所有 $N\ge1$，支撑满足 $|k|\le D_0N^2$，系数的模之和不超过 $A_0^N$。 -/
 theorem s4d_gar : ∃ A₀ D₀ : ℝ, 1 ≤ A₀ ∧ 0 < D₀ ∧ ∀ N : ℕ, 1 ≤ N →
     (∀ k ∈ (Finsupp.single (0 : ℤ) (1 : ℂ)).support, |(k : ℝ)| ≤ D₀ * (N : ℝ) ^ 2) ∧
       (Finsupp.single (0 : ℤ) (1 : ℂ)).sum (fun _ c => ‖c‖) ≤ A₀ ^ N := by
@@ -291,7 +291,7 @@ theorem s4d_one_le_log3 : 1 ≤ Real.log 3 := by
   rw [Real.le_log_iff_exp_le (by norm_num)]
   linarith [Real.exp_one_lt_d9]
 
-/-- 锚点（上方向）：玩具模型 $j_N\equiv1$，$L(K)\le0$。 -/
+/-- 玩具模型的 $\|j_N\|=1$。 -/
 theorem s4d_toy1_jN (N : ℕ) : ‖toyData.jN N‖ = 1 := by
   simp [KnotData.jN, jNOf, laurentEval, toyData]
 
@@ -389,7 +389,7 @@ theorem s4d_deep_three : 3 * (Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2
     mul_le_mul_of_nonneg_left key (by norm_num)
   linarith
 
-/-- 第 9 节的玩具：$\sinh(\mathrm{lenL}/2)$ 与 `latA` 的关系（用于 `lenL` 的界）。 -/
+/-- 玩具模型的 $\mathrm{lenL}\le3/20$：由 $\mathrm{lenL}=\mathrm{sepS}/2$ 与 $\mathrm{sepS}<0.292$ 推出。 -/
 theorem s4d_lenL_le : lenL ≤ 3 / 20 := by
   rw [lenL_eq_half_sepS]
   linarith [sepS_lt_0292]
@@ -646,8 +646,6 @@ theorem s4d_toy2_card (c : toyData₂.Cusp) :
   rw [Finset.filter_congr_decidable]
   revert c
   decide
-
-theorem s4d_cosh_two_ge' : 3 ≤ Real.cosh 2 := s4d_cosh_two_ge
 
 theorem s4d_sSq_ge (n : ℕ) (hn : 1 ≤ n) : 1 / 3 ≤ sSq n (1 / 10) π 2 (π / 2) := by
   rw [(sSq_zero_pi_div_two n (1 / 10) π 2).2]
@@ -929,11 +927,6 @@ theorem s4d_poincare2 (h₁ h₂ : Fin 4) :
   unfold toyDist₂
   exact s4d_sinh_arsinh_half _
 
-theorem s4d_toy1_disjoint' : ∑ v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
-    ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10 := by
-  have h := s4d_toy1_disjoint
-  simpa using h
-
 theorem s4d_toy2_disjoint : ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
     ∑ _c : Fin 3, Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) ≤ 51 / 5 := by
   have h1 := s4d_core_le
@@ -990,10 +983,6 @@ theorem s4d_toy2_reduced (c : Fin 3) :
   · rw [abs_zero]
     linarith
   · nlinarith
-
-theorem s4d_toy1_reduced' (c : Unit) :
-    |toyData.latTau c| ≤ toyData.waist / 2 ∧ Real.sqrt 3 * toyData.waist / 2 ≤ toyData.latH c :=
-  s4d_toy1_reduced c
 
 /-- 锚点：`toyData` 的邻点 $\tanh s\,e_1$ 与 $-\tanh s\,e_1$ 夹角为 $\pi$，与 $\tanh s\,e_2$ 夹角为 $\pi/2$。 -/
 theorem toyData_nbrAngle :
@@ -1117,7 +1106,7 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                       embeds_mono := fun _ _ _ _ _ => trivial,
                       top_separated := fun _ => trivial,
                       card_cusp := (by simp [toyData]),
-                      reduced_basis := s4d_toy1_reduced',
+                      reduced_basis := s4d_toy1_reduced,
                       top_count := s4d_toy1_top,
                       planar_cover := fun c _ => ⟨toyData.waist / 3 / 4, le_rfl,
                         (by rw [s4d_toy1_waist]; linarith [s4d_latA_bounds.1]),
@@ -1175,7 +1164,7 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                       volume_disjoint := fun _ => (by
                         show ∑ _v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
                           ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10
-                        exact s4d_toy1_disjoint') } } ⟩
+                        simpa using s4d_toy1_disjoint) } } ⟩
 
 /-- 主定理的见证：存在同时满足两个前提结构的数据。 -/
 theorem exists_premises : ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by

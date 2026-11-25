@@ -3,6 +3,7 @@ module
 public import LinearVolumeBound.Section8Numeric
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import Mathlib.Analysis.SpecialFunctions.Arcosh
 
 /-!
 # 双曲面模型里的螺旋运动与半转（原稿第 601 至 610 行、第 656 行）
@@ -17,9 +18,11 @@ public import Mathlib.LinearAlgebra.Matrix.Notation
 - 公垂中点 $x$ 取作原点 `hypOrigin`。第一条轴过 $(\cosh r,\sinh r,0,0)$、方向为实轴；
   螺旋元 $X=T^{-1}ST$，$T$ 是沿公垂方向平移 $-r$，$S$ 是沿第 2 坐标轴平移 $n\ell$ 并在 $(e_1,e_3)$ 平面转 $n\theta$。
   这个取向使 $Xx$ 的空间坐标恰为原稿的 $(A,C+iB)$。
-- `halfTurn p` 把 $(x_1,w)$ 映到 $(-x_1,e^{2ip}\bar w)$，它把第一条轴映到过 $(\cosh r,-\sinh r,0,0)$、方向为 $e^{2ip}$
-  的第二条轴，所以 $Y=\rho X\rho^{-1}$，$Yx=\rho(Xx)$。它的转轴是过 $x$、方向为 $e^{ip}$ 的直线（两轴方向的角平分线），
-  不是公垂线本身。原稿第 607 行写「绕公垂半转」，与它给出的坐标 $(-A,e^{2ip}(C-iB))$ 不符；
+- `halfTurn p` 把 $(x_1,w)$ 映到 $(-x_1,e^{2ip}\bar w)$。$Y=\rho X\rho^{-1}$ 时 $Yx=\rho(Xx)$（`conj_helix_hypOrigin`），
+  $Yx$ 的坐标见 `halfTurn_helixPt_eq`，两者都已机器验证。
+  「它把第一条轴映到过 $(\cosh r,-\sinh r,0,0)$、方向为 $e^{2ip}$ 的第二条轴」与「它的转轴是过 $x$、方向为 $e^{ip}$ 的直线
+  （两轴方向的角平分线），不是公垂线本身」这两句是手算，未机器验证。
+  原稿第 607 行写「绕公垂半转」，与它给出的坐标 $(-A,e^{2ip}(C-iB))$ 不符；
   这是已登记的检验发现候选（`docs/证明分析/推断登记.md`〈三〉第 607 行），本文件照原稿给出的坐标陈述。
 -/
 
@@ -274,16 +277,15 @@ theorem halfTurn_helixPt_eq (n : ℕ) (ℓ θ r p : ℝ) :
   funext i
   fin_cases i <;> simp <;> ring
 
-/-- 半转后的 $S^2$ 恒等式：对满足 $\langle v,v\rangle=-1$ 的 $v=(T,A,C,B)$，
-$\tfrac12(-\langle v,\rho v\rangle-1)=A^2+(C\sin p-B\cos p)^2$。 -/
-private lemma s4a_halfTurn_sSq_vec (T A C B p : ℝ)
-    (h : lorentzInner ![T, A, C, B] ![T, A, C, B] = -1) :
-    (-lorentzInner ![T, A, C, B] (halfTurn p *ᵥ ![T, A, C, B]) - 1) / 2 =
-      A ^ 2 + (C * Real.sin p - B * Real.cos p) ^ 2 := by
-  rw [s4a_halfTurn_apply_vec, s4a_lorentzInner_vec]
-  rw [s4a_lorentzInner_vec] at h
-  rw [Real.cos_two_mul, Real.sin_two_mul]
-  linear_combination (-(C ^ 2)) * Real.sin_sq_add_cos_sq p - (1 / 2 : ℝ) * h
+/-- 半转保持 Minkowski 内积：$\rho$ 的空间部分在 $(x_2,x_3)$ 上是正交矩阵，$x_1$ 反号。 -/
+private lemma s4f_halfTurn_lorentzInner (p : ℝ) (u v : Fin 4 → ℝ) :
+    lorentzInner (halfTurn p *ᵥ u) (halfTurn p *ᵥ v) = lorentzInner u v := by
+  simp [lorentzInner, halfTurn, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  linear_combination (u 2 * v 2 + u 3 * v 3) * Real.sin_sq_add_cos_sq (2 * p)
+
+/-- 半转不改时间坐标。 -/
+private lemma s4f_halfTurn_zero (p : ℝ) (u : Fin 4 → ℝ) : (halfTurn p *ᵥ u) 0 = u 0 := by
+  simp [halfTurn, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- 「空间坐标差的欧氏范数即为 $2\sinh(d/2)$」：双曲面上两点时间坐标相等、$\cosh d=-\langle u,v\rangle$ 时，
 空间坐标差的平方和等于 $4\sinh^2(d/2)$。 -/
@@ -297,13 +299,48 @@ theorem spatial_dist_sq_eq {u v : Fin 4 → ℝ} {d : ℝ} (hu : lorentzInner u 
   unfold lorentzInner at hu hv hd
   linear_combination hu + hv - 2 * hd + 2 * hc + (u 0 - v 0) * h0
 
-/-- 式 (8.1) 的等式部分：$\sinh^2(d(Xx,Yx)/2)=(\cosh d-1)/2=A^2+(C\sin p-B\cos p)^2$。 -/
+/-- 双曲面上两点 $u,v$ 时间坐标相等时，$-\langle u,v\rangle=1+\tfrac12\sum_{i=1}^{3}(u_i-v_i)^2$。 -/
+private lemma s4f_neg_inner_eq {u v : Fin 4 → ℝ} (hu : lorentzInner u u = -1)
+    (hv : lorentzInner v v = -1) (h0 : u 0 = v 0) :
+    -lorentzInner u v = 1 + ((u 1 - v 1) ^ 2 + (u 2 - v 2) ^ 2 + (u 3 - v 3) ^ 2) / 2 := by
+  unfold lorentzInner at hu hv ⊢
+  linear_combination (-1 / 2 : ℝ) * hu + (-1 / 2 : ℝ) * hv + (-(u 0 - v 0) / 2) * h0
+
+/-- 双曲面上两点 $u,v$ 时间坐标相等、空间坐标差的平方和为 $4S$ 时，$\tfrac12(-\langle u,v\rangle-1)=S$。 -/
+private lemma s4f_sSq_of_inner {u v : Fin 4 → ℝ} {S : ℝ} (hu : lorentzInner u u = -1)
+    (hv : lorentzInner v v = -1) (h0 : u 0 = v 0)
+    (hS : (u 1 - v 1) ^ 2 + (u 2 - v 2) ^ 2 + (u 3 - v 3) ^ 2 = 4 * S) :
+    (-lorentzInner u v - 1) / 2 = S := by
+  have hsum := s4f_neg_inner_eq hu hv h0
+  have hge : 1 ≤ -lorentzInner u v := by
+    have : 0 ≤ (u 1 - v 1) ^ 2 + (u 2 - v 2) ^ 2 + (u 3 - v 3) ^ 2 := by positivity
+    linarith
+  obtain ⟨d, hd⟩ : ∃ d : ℝ, Real.cosh d = -lorentzInner u v :=
+    ⟨Real.arcosh _, Real.cosh_arcosh hge⟩
+  have hsp := spatial_dist_sq_eq hu hv h0 hd
+  have hc : Real.cosh d = 1 + 2 * Real.sinh (d / 2) ^ 2 := by
+    have h := Real.cosh_two_mul (d / 2)
+    rw [show 2 * (d / 2) = d by ring] at h
+    linear_combination h + Real.cosh_sq (d / 2)
+  have h4 : (2 * Real.sinh (d / 2)) ^ 2 = 4 * Real.sinh (d / 2) ^ 2 := by ring
+  have hsq : Real.sinh (d / 2) ^ 2 = S := by linarith
+  linarith
+
+/-- 式 (8.1) 的等式部分：$\tfrac12(-\langle Xx,\rho Xx\rangle-1)=A^2+(C\sin p-B\cos p)^2$。 -/
 theorem helix_halfTurn_sSq (n : ℕ) (ℓ θ r p : ℝ) :
     (-lorentzInner (helixPt n ℓ θ r) (halfTurn p *ᵥ helixPt n ℓ θ r) - 1) / 2 = sSq n ℓ θ r p := by
-  have hself := lorentzInner_helixPt_self n ℓ θ r
-  rw [helixPt_eq] at hself ⊢
+  have hu := lorentzInner_helixPt_self n ℓ θ r
+  have hv : lorentzInner (halfTurn p *ᵥ helixPt n ℓ θ r) (halfTurn p *ᵥ helixPt n ℓ θ r) = -1 := by
+    rw [s4f_halfTurn_lorentzInner, hu]
   unfold sSq
-  exact s4a_halfTurn_sSq_vec _ _ _ _ p hself
+  refine s4f_sSq_of_inner hu hv ?_ ?_
+  · rw [s4f_halfTurn_zero]
+  · rw [halfTurn_helixPt_eq, helixPt_eq, Real.cos_two_mul, Real.sin_two_mul]
+    simp
+    linear_combination
+      (4 * (coordC n ℓ r * Real.sin p - coordB n θ r * Real.cos p) ^ 2
+        - 8 * coordC n ℓ r * Real.sin p * (coordC n ℓ r * Real.sin p - coordB n θ r * Real.cos p)
+        + 4 * coordC n ℓ r ^ 2 * (Real.sin p ^ 2 + Real.cos p ^ 2 - 1)) * Real.sin_sq_add_cos_sq p
 
 /-- $X\cdot X^{-1}=1$。 -/
 theorem helix_mul_helixInv (n : ℕ) (ℓ θ r : ℝ) : helix n ℓ θ r * helixInv n ℓ θ r = 1 := by
@@ -343,15 +380,22 @@ theorem helixInvPt_eq (n : ℕ) (ℓ θ r : ℝ) :
 /-- 「距离不变」：$\sinh^2(d(X^{-1}x,Y^{-1}x)/2)$ 同样等于 $A^2+(C\sin p-B\cos p)^2$。 -/
 theorem helixInv_halfTurn_sSq (n : ℕ) (ℓ θ r p : ℝ) :
     (-lorentzInner (helixInvPt n ℓ θ r) (halfTurn p *ᵥ helixInvPt n ℓ θ r) - 1) / 2 = sSq n ℓ θ r p := by
-  have hself : lorentzInner (helixInvPt n ℓ θ r) (helixInvPt n ℓ θ r) = -1 := by
+  have hu : lorentzInner (helixInvPt n ℓ θ r) (helixInvPt n ℓ θ r) = -1 := by
     have h := lorentzInner_helixPt_self n ℓ θ r
     rw [helixPt_eq, s4a_lorentzInner_vec] at h
     rw [helixInvPt_eq, s4a_lorentzInner_vec]
     linear_combination h
-  rw [helixInvPt_eq] at hself ⊢
+  have hv : lorentzInner (halfTurn p *ᵥ helixInvPt n ℓ θ r) (halfTurn p *ᵥ helixInvPt n ℓ θ r) = -1 := by
+    rw [s4f_halfTurn_lorentzInner, hu]
   unfold sSq
-  rw [s4a_halfTurn_sSq_vec _ _ _ _ p hself]
-  ring
+  refine s4f_sSq_of_inner hu hv ?_ ?_
+  · rw [s4f_halfTurn_zero]
+  · rw [helixInvPt_eq, s4a_halfTurn_apply_vec, Real.cos_two_mul, Real.sin_two_mul]
+    simp
+    linear_combination
+      (4 * (coordC n ℓ r * Real.sin p - coordB n θ r * Real.cos p) ^ 2
+        - 8 * coordC n ℓ r * Real.sin p * (coordC n ℓ r * Real.sin p - coordB n θ r * Real.cos p)
+        + 4 * coordC n ℓ r ^ 2 * (Real.sin p ^ 2 + Real.cos p ^ 2 - 1)) * Real.sin_sq_add_cos_sq p
 
 /-! ### 第 656 行附注的位移上界 -/
 

@@ -611,8 +611,7 @@ theorem norm_gN_le {P : ℕ → ℤ →₀ ℂ} {A₀ D₀ H : ℝ} {N : ℕ} (h
   calc ‖Complex.exp (-((H : ℂ) * N * (1 + z)))‖ *
         ‖laurentEval (P N) (Complex.exp (2 * π * Complex.I / (N * (1 + z))))‖
       ≤ 1 * ((P N).sum (fun _ c => ‖c‖) * Real.exp (4 * π * D₀ * N)) :=
-        mul_le_mul hE (le_trans hL le_rfl) (norm_nonneg _) zero_le_one |>.trans_eq' rfl |> fun h => by
-          exact mul_le_mul hE hL (norm_nonneg _) zero_le_one
+        mul_le_mul hE hL (norm_nonneg _) zero_le_one
     _ ≤ 1 * (A₀ ^ N * Real.exp (4 * π * D₀ * N)) := by
         rw [one_mul, one_mul]
         exact mul_le_mul_of_nonneg_right hsum (Real.exp_pos _).le
@@ -625,8 +624,14 @@ theorem s4b_mem_nodeIdx {N : ℕ} {x : Bool × ℕ} (hx : x ∈ nodeIdx N) : 1 �
   have := (Finset.mem_product.1 hx).2
   simpa [Finset.mem_Icc] using this
 
-/-- 辅助：$|u_j^\pm|<1/a$（$a\ge1$、$1\le j\le N$）。 -/
-theorem s4b_abs_nodeU_lt {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × ℕ} (hx : x ∈ nodeIdx N) :
+/-- 辅助：节点下标集有 $2N$ 个元素。 -/
+theorem s4b_card_nodeIdx (N : ℕ) : (nodeIdx N).card = 2 * N := by
+  unfold nodeIdx
+  rw [Finset.card_product, Finset.card_univ, Fintype.card_bool, Nat.card_Icc]
+  omega
+
+/-- 「由于 $|u_j^\pm|<1/a$」。 -/
+theorem abs_nodeU_lt {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × ℕ} (hx : x ∈ nodeIdx N) :
     |nodeU a N x.1 x.2| < 1 / a := by
   obtain ⟨s, j⟩ := x
   obtain ⟨hj1, hjN⟩ := s4b_mem_nodeIdx hx
@@ -641,13 +646,13 @@ theorem s4b_abs_nodeU_lt {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × 
   cases s
   · have e : nodeU a N false j = -(((j : ℝ) - 1 / 2) / (a * N)) := by
       unfold nodeU
-      simp only [Bool.false_eq_true, ite_false]
+      simp only [Bool.false_eq_true, if_false]
       ring
     rw [e, abs_neg, abs_of_pos hq]
     exact hlt
   · have e : nodeU a N true j = ((j : ℝ) - 1 / 2) / (a * N) := by
       unfold nodeU
-      simp only [ite_true]
+      simp only [if_true]
       ring
     rw [e, abs_of_pos hq]
     exact hlt
@@ -850,7 +855,7 @@ theorem norm_gN_node_le (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author
   have hexpY := exponent_cancel (hConst c D.T) ha1 hN1 hx
   have hN0 : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
   have hrR : (rNode a N s j : ℝ) = 2 * (a : ℝ) * N * (1 + nodeU a N s j) := rNode_eq ha1 hN1 hx
-  have hu : |nodeU a N s j| < 1 / a := s4b_abs_nodeU_lt ha1 hN1 hx
+  have hu : |nodeU a N s j| < 1 / a := abs_nodeU_lt ha1 hN1 hx
   have hau : |(a : ℝ) * nodeU a N s j| < 1 := by
     rw [abs_mul, abs_of_pos ha0]
     calc (a : ℝ) * |nodeU a N s j| < a * (1 / a) := mul_lt_mul_of_pos_left hu ha0
@@ -908,41 +913,11 @@ theorem norm_gN_node_le (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author
 
 /-! ### 第 139 至 142 行：插值误差 -/
 
-/-- 「由于 $|u_j^\pm|<1/a$」。 -/
-theorem abs_nodeU_lt {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × ℕ} (hx : x ∈ nodeIdx N) :
-    |nodeU a N x.1 x.2| < 1 / a := by
-  obtain ⟨s, j⟩ := x
-  obtain ⟨hj1, hjN⟩ := s4b_mem_nodeIdx hx
-  have ha' : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
-  have hN' : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-  have hj1' : (1 : ℝ) ≤ j := by exact_mod_cast hj1
-  have hjN' : (j : ℝ) ≤ N := by exact_mod_cast hjN
-  have hq : 0 < ((j : ℝ) - 1 / 2) / (a * N) := div_pos (by linarith) (by positivity)
-  have hlt : ((j : ℝ) - 1 / 2) / (a * N) < 1 / a := by
-    rw [div_lt_div_iff₀ (by positivity) ha']
-    nlinarith
-  cases s
-  · have e : nodeU a N false j = -(((j : ℝ) - 1 / 2) / (a * N)) := by
-      unfold nodeU
-      simp only [Bool.false_eq_true, if_false]
-      ring
-    rw [e, abs_neg, abs_of_pos hq]
-    exact hlt
-  · have e : nodeU a N true j = ((j : ℝ) - 1 / 2) / (a * N) := by
-      unfold nodeU
-      simp only [if_true]
-      ring
-    rw [e, abs_of_pos hq]
-    exact hlt
-
 /-- 「在圆周 $|z|=1/2$ 上有 $|\Omega(0)/\Omega(z)|\le(2/(a-2))^{2N}$」（$a\ge3$）。 -/
 theorem omega_ratio_le {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {z : ℂ} (hz : ‖z‖ = 1 / 2) :
     ‖omegaC a N 0 / omegaC a N z‖ ≤ (2 / ((a : ℝ) - 2)) ^ (2 * N) := by
   have ha' : (3 : ℝ) ≤ a := by exact_mod_cast ha
-  have hcard : (nodeIdx N).card = 2 * N := by
-    unfold nodeIdx
-    rw [Finset.card_product, Finset.card_univ, Fintype.card_bool, Nat.card_Icc]
-    omega
+  have hcard := s4b_card_nodeIdx N
   have hu : ∀ x ∈ nodeIdx N, |nodeU a N x.1 x.2| ≤ 1 / a := fun x hx =>
     (abs_nodeU_lt (by omega) hN hx).le
   have hpos : (0 : ℝ) < 1 / 2 - 1 / (a : ℝ) := by
@@ -976,12 +951,6 @@ theorem omega_ratio_le {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {z : ℂ} (hz :
         rw [← div_pow]
         congr 1
         field_simp
-
-/-- 辅助：节点下标集有 $2N$ 个元素。 -/
-theorem s4b_card_nodeIdx (N : ℕ) : (nodeIdx N).card = 2 * N := by
-  unfold nodeIdx
-  rw [Finset.card_product, Finset.card_univ, Fintype.card_bool, Nat.card_Icc]
-  omega
 
 /-- 辅助：$aN\,u_j^\pm=\pm(j-1/2)$（$a,N\ge1$）。 -/
 theorem s4b_nodeU_mul {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) (s : Bool) (j : ℕ) :
@@ -1619,10 +1588,7 @@ theorem norm_center_le {G : ℂ → ℂ} {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ 
     (hnode : ∀ x ∈ nodeIdx N, ‖G (nodeU a N x.1 x.2)‖ ≤ C'' * (N : ℝ) ^ p) :
     ‖G 0‖ ≤ 1 + 4 * C'' * (N : ℝ) ^ (p + 2) := by
   have hN0 : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
-  have hcard : (nodeIdx N).card = 2 * N := by
-    unfold nodeIdx
-    rw [Finset.card_product, Finset.card_univ, Fintype.card_bool, Nat.card_Icc]
-    omega
+  have hcard := s4b_card_nodeIdx N
   have hw : ∀ x ∈ nodeIdx N, ‖(centerWeight a N x : ℂ)‖ ≤ 2 * (N : ℝ) := by
     intro x hx
     obtain ⟨σ, j⟩ := x

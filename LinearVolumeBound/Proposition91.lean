@@ -11,6 +11,8 @@ public import LinearVolumeBound.KnotPremises
 `HyperboloidModel.lean` 的模型计算与第 8、9 节已证的数值定理推出。陈述顺序照原稿：
 引理 8.1（第 595 至 652 行），第 9 节第一步至第五步（第 674 至 789 行）。
 
+`link_components`、`nbr_card`、`reduced_basis` 的 $|\tau|\le W/2$ 在本文件的拼接里没有被用到，只起说明作用。
+
 钻孔次数 $j$ 是数据 `drillCount`，所以原稿第 700 行「$j$ 必有限」在本模型里以数据的形式预设；
 `drill_count_bound` 陈述的是原稿同一句给出的定量内容 $j\le V_K/(v_3-7/25)$。
 -/
@@ -44,13 +46,6 @@ omit lit au in
 /-- 腰长不小于 $3a$。 -/
 private theorem s4c_waist_ge : 3 * latA ≤ D.waist := by
   rcases s4c_waist_cases D with h | h <;> rw [h] <;> linarith [s4c_latA_pos]
-
-omit lit au in
-/-- $e^{s/2}=2/\sqrt3$（由 $L=s/2$ 与 `exp_lenL`）。 -/
-private theorem s4c_exp_half_sepS : Real.exp (sepS / 2) = 2 / Real.sqrt 3 := by
-  have h := exp_lenL
-  rw [lenL_eq_half_sepS] at h
-  exact h
 
 omit lit au in
 /-- $L>0$。 -/
@@ -99,118 +94,28 @@ private theorem s4c_card_mul_lt_sum {ι : Type} [Fintype ι] [Nonempty ι] (f : 
   simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using this
 
 omit lit au in
-/-- 单位向量的内积为 $1$。 -/
-private theorem s4c_unit_smul {v : EuclideanSpace ℝ (Fin 3)} (hv : 0 < ‖v‖) :
-    inner ℝ (‖v‖⁻¹ • v) (‖v‖⁻¹ • v) = 1 := by
-  rw [real_inner_self_eq_norm_sq, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hv.ne', one_pow]
-
-omit lit au in
-/-- Gram 型 Cauchy–Schwarz：单位向量 $e,f$ 夹角余弦 $\kappa$，$\langle w,f\rangle=c$、$\langle w,e\rangle=A$、
-$\|w\|^2=W$ 时，$(A-c\kappa)^2\le(W-c^2)(1-\kappa^2)$。 -/
-private theorem s4c_gram {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
-    (e f w : V) (κ c A W : ℝ) (he : inner ℝ e e = 1) (hf : inner ℝ f f = 1)
-    (hef : inner ℝ e f = κ) (hwf : inner ℝ w f = c) (hwe : inner ℝ w e = A)
-    (hww : inner ℝ w w = W) : (A - c * κ) ^ 2 ≤ (W - c ^ 2) * (1 - κ ^ 2) := by
-  have hfe : inner ℝ f e = κ := (real_inner_comm e f).trans hef
-  have hfw : inner ℝ f w = c := (real_inner_comm w f).trans hwf
-  have huv : inner ℝ (w - c • f) (e - κ • f) = A - c * κ := by
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      hwe, hwf, hfe, hf]
-    ring
-  have huu : inner ℝ (w - c • f) (w - c • f) = W - c ^ 2 := by
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      hww, hwf, hfw, hf]
-    ring
-  have hvv : inner ℝ (e - κ • f) (e - κ • f) = 1 - κ ^ 2 := by
-    simp only [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right,
-      he, hef, hfe, hf]
-    ring
-  have cs := real_inner_mul_inner_self_le (w - c • f) (e - κ • f)
-  rw [huv, huu, hvv] at cs
-  nlinarith [cs]
-
-omit lit au in
-/-- 实数代数核：$0<b\le c\le p_0$，$A\le b$，$(A-c\kappa)^2\le(p_0^2-c^2)(1-\kappa^2)$ 时，
-$b^2+c^2-2bc\kappa\le2p_0^2(1-\kappa)$。分两支：$b\ge c\kappa$ 时在 $b=c$ 处取最大；$b<c\kappa$ 时由 Cauchy–Schwarz 的约束。 -/
-private theorem s4c_quad (b c A κ p0 : ℝ) (hb : 0 < b) (hbc : b ≤ c) (hc : c ≤ p0) (hA : A ≤ b)
-    (hκ1 : κ ≤ 1) (hκ2 : -1 ≤ κ)
-    (h : (A - c * κ) ^ 2 ≤ (p0 ^ 2 - c ^ 2) * (1 - κ ^ 2)) :
-    b ^ 2 + c ^ 2 - 2 * b * c * κ ≤ 2 * p0 ^ 2 * (1 - κ) := by
-  have hc0 : 0 ≤ c := le_trans hb.le hbc
-  have hp2 : c ^ 2 ≤ p0 ^ 2 := by nlinarith
-  have hk : 0 ≤ 1 - κ := by linarith
-  rcases le_or_gt (c * κ) b with h1 | h1
-  · have hcb : 0 ≤ c + b - 2 * c * κ := by nlinarith
-    have h1' : b ^ 2 + c ^ 2 - 2 * b * c * κ ≤ 2 * c ^ 2 * (1 - κ) := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hbc) hcb]
-    have h2' : 2 * c ^ 2 * (1 - κ) ≤ 2 * p0 ^ 2 * (1 - κ) := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hp2) hk]
-    linarith
-  · have hpos : 0 ≤ c * κ - b := by linarith
-    have hsame : (c * κ - b) ^ 2 ≤ (A - c * κ) ^ 2 := by
-      nlinarith [mul_nonneg (sub_nonneg.2 hA) (show (0 : ℝ) ≤ 2 * c * κ - A - b by linarith)]
-    have hsin : (b - c * κ) ^ 2 ≤ (p0 ^ 2 - c ^ 2) * (1 - κ ^ 2) := by
-      have e : (b - c * κ) ^ 2 = (c * κ - b) ^ 2 := by ring
-      linarith
-    have hpk : p0 ^ 2 * (1 - κ ^ 2) ≤ 2 * p0 ^ 2 * (1 - κ) := by
-      nlinarith [mul_nonneg (sq_nonneg p0) (sq_nonneg (1 - κ))]
-    nlinarith [hsin, hpk]
-
-omit lit au in
 /-- 支撑向量给出的弦界：$\|x\|\le\|y\|\le p_0$，$w$ 满足 $\|w\|\le p_0$、$\langle w,\hat y\rangle=\|y\|$、
 $\langle w,\hat x\rangle\le\|x\|$ 时，$\|x-y\|\le2p_0\sin(\vartheta/2)$，$\vartheta$ 为 $x,y$ 的夹角。 -/
 private theorem s4c_chord_bound {x y w : EuclideanSpace ℝ (Fin 3)} {p0 : ℝ}
     (hx0 : 0 < ‖x‖) (hxy : ‖x‖ ≤ ‖y‖) (hy : ‖y‖ ≤ p0) (hw : ‖w‖ ≤ p0)
     (hwy : inner ℝ w (‖y‖⁻¹ • y) = ‖y‖) (hwx : inner ℝ w (‖x‖⁻¹ • x) ≤ ‖x‖) :
     ‖x - y‖ ≤ 2 * p0 * Real.sin (InnerProductGeometry.angle x y / 2) := by
-  have hc0 : 0 < ‖y‖ := lt_of_lt_of_le hx0 hxy
-  have hp0 : 0 ≤ p0 := le_trans hc0.le hy
-  have hx0' : ‖x‖ ≠ 0 := hx0.ne'
-  have hc0' : ‖y‖ ≠ 0 := hc0.ne'
+  have hy0 : 0 < ‖y‖ := lt_of_lt_of_le hx0 hxy
+  have he : ‖‖x‖⁻¹ • x‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hx0.ne']
+  have hf : ‖‖y‖⁻¹ • y‖ = 1 := by
+    rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hy0.ne']
   have hef : inner ℝ (‖x‖⁻¹ • x) (‖y‖⁻¹ • y) = Real.cos (InnerProductGeometry.angle x y) := by
     rw [real_inner_smul_left, real_inner_smul_right,
       ← InnerProductGeometry.cos_angle_mul_norm_mul_norm x y]
     field_simp
-  have hgram := s4c_gram (‖x‖⁻¹ • x) (‖y‖⁻¹ • y) w (Real.cos (InnerProductGeometry.angle x y))
-    ‖y‖ (inner ℝ w (‖x‖⁻¹ • x)) (inner ℝ w w) (s4c_unit_smul hx0) (s4c_unit_smul hc0) hef hwy
-    rfl rfl
-  have hW : inner ℝ w w ≤ p0 ^ 2 := by
-    rw [real_inner_self_eq_norm_sq]
-    nlinarith [norm_nonneg w]
-  have hκ1 : Real.cos (InnerProductGeometry.angle x y) ≤ 1 := Real.cos_le_one _
-  have hκ2 : -1 ≤ Real.cos (InnerProductGeometry.angle x y) := Real.neg_one_le_cos _
-  have hsq : (inner ℝ w (‖x‖⁻¹ • x) - ‖y‖ * Real.cos (InnerProductGeometry.angle x y)) ^ 2
-      ≤ (p0 ^ 2 - ‖y‖ ^ 2) * (1 - Real.cos (InnerProductGeometry.angle x y) ^ 2) := by
-    have h1 : 0 ≤ 1 - Real.cos (InnerProductGeometry.angle x y) ^ 2 := by nlinarith
-    have h2 := mul_le_mul_of_nonneg_right
-      (show inner ℝ w w - ‖y‖ ^ 2 ≤ p0 ^ 2 - ‖y‖ ^ 2 by linarith) h1
-    linarith [hgram]
-  have hF := s4c_quad ‖x‖ ‖y‖ (inner ℝ w (‖x‖⁻¹ • x)) (Real.cos (InnerProductGeometry.angle x y)) p0
-    hx0 hxy hy hwx hκ1 hκ2 hsq
-  have hn : ‖x - y‖ ^ 2 = ‖x‖ ^ 2 + ‖y‖ ^ 2 - 2 * ‖x‖ * ‖y‖ * Real.cos (InnerProductGeometry.angle x y) := by
-    rw [norm_sub_sq_real, ← InnerProductGeometry.cos_angle_mul_norm_mul_norm x y]
-    ring
-  have hθ0 := InnerProductGeometry.angle_nonneg x y
-  have hθπ := InnerProductGeometry.angle_le_pi x y
-  have hs0 : 0 ≤ Real.sin (InnerProductGeometry.angle x y / 2) :=
-    Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith [Real.pi_pos])
-  have hcos2 : Real.cos (InnerProductGeometry.angle x y) = 2 * Real.cos (InnerProductGeometry.angle x y / 2) ^ 2 - 1 := by
-    have h := Real.cos_two_mul (InnerProductGeometry.angle x y / 2)
-    rw [show 2 * (InnerProductGeometry.angle x y / 2) = InnerProductGeometry.angle x y by ring] at h
-    exact h
-  have hsin2 : Real.sin (InnerProductGeometry.angle x y / 2) ^ 2 = (1 - Real.cos (InnerProductGeometry.angle x y)) / 2 := by
-    have h := Real.sin_sq_add_cos_sq (InnerProductGeometry.angle x y / 2)
-    linarith
-  have hY : (2 * p0 * Real.sin (InnerProductGeometry.angle x y / 2)) ^ 2
-      = 2 * p0 ^ 2 * (1 - Real.cos (InnerProductGeometry.angle x y)) := by
-    have h : (2 * p0 * Real.sin (InnerProductGeometry.angle x y / 2)) ^ 2
-        = 4 * p0 ^ 2 * Real.sin (InnerProductGeometry.angle x y / 2) ^ 2 := by ring
-    rw [h, hsin2]
-    ring
-  have hXY : ‖x - y‖ ^ 2 ≤ (2 * p0 * Real.sin (InnerProductGeometry.angle x y / 2)) ^ 2 := by
-    rw [hY, hn]
-    linarith [hF]
-  nlinarith [norm_nonneg (x - y), mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 2) hp0) hs0]
+  have hb := b_ge_of_decomp he hf (InnerProductGeometry.angle_nonneg x y)
+    (InnerProductGeometry.angle_le_pi x y) hef hw hwy hwx hy
+  have h := norm_sub_le_of_decomp he hf (InnerProductGeometry.angle_nonneg x y)
+    (InnerProductGeometry.angle_le_pi x y) hef hx0 hxy hy hb
+  have ex : ‖x‖ • (‖x‖⁻¹ • x) = x := by rw [smul_smul, mul_inv_cancel₀ hx0.ne', one_smul]
+  have ey : ‖y‖ • (‖y‖⁻¹ • y) = y := by rw [smul_smul, mul_inv_cancel₀ hy0.ne', one_smul]
+  rwa [ex, ey] at h
 
 /-! ### 引理 8.1（第 595 至 652 行），对每次钻孔的测地线 -/
 
@@ -301,13 +206,9 @@ theorem inverse_branch_exists {ℓ : ℝ} (h0 : 0 ≤ ℓ) (h1 : ℓ ≤ lenL) :
     unfold hkB
     norm_num
   have hL : 2 * π * ℓ ≤ 2 * π * lenL := mul_le_mul_of_nonneg_left h1 (by positivity)
-  have hval := tubeH1_values_gt.2.1
-  have hkey : 4 * tubeK / 15 ≤ tubeK * (16 / 25) * (369 / 881) := by
-    unfold tubeK
-    norm_num
+  obtain ⟨g1, g2, g3⟩ := hkB_sixteen_twentyfifths_gt
   have h16 : hkB (16 / 25) ≤ hkB (Real.sqrt (Real.sqrt 5 - 2)) :=
     hanti.antitoneOn ⟨le_rfl, hlow1⟩ ⟨hlt.le, by norm_num⟩ hlt.le
-  rw [hkB_sixteen_twentyfifths_eq] at h16
   have hmem : 2 * π * ℓ ∈ Set.Icc (hkB 1) (hkB (Real.sqrt (Real.sqrt 5 - 2))) := by
     constructor
     · rw [hkB1]
@@ -374,32 +275,20 @@ theorem b1_ge_three : 3 ≤ D.cusps D.drillCount → 3 ≤ D.KlB1 D.groupP := by
 
 /-- 原稿第 704 行：「因 $We^{s/2}$ 在两种情形下分别为 $1$ 与 $16/15\le2/\sqrt3$」：所选腰长扩张 $s/2$ 后仍可同时嵌入。 -/
 theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
-  have hs3 : (0 : ℝ) < Real.sqrt 3 := by positivity
-  have hsq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  obtain ⟨e1, e2, hle⟩ := width_exp_values
   rcases le_or_gt (D.cusps D.drillCount) 2 with h | h
   · have hW : D.waist = 3 * latA := by
       unfold KnotData.waist waistOf
       rw [if_pos h]
-    have e : 3 * latA * (2 / Real.sqrt 3) = 1 := by
-      rw [latA_eq]
-      field_simp
-      nlinarith [hsq]
-    rw [hW, s4c_exp_half_sepS, e]
+    rw [hW, e1]
     exact au.jorgensen_embedding
   · have hW : D.waist = 16 * latA / 5 := by
       unfold KnotData.waist waistOf
       rw [if_neg (by omega)]
-    have e : 16 * latA / 5 * (2 / Real.sqrt 3) = 16 / 15 := by
-      rw [latA_eq]
-      field_simp
-      nlinarith [hsq]
-    have hle : (16 : ℝ) / 15 ≤ 2 / Real.sqrt 3 := by
-      rw [le_div_iff₀ hs3]
-      nlinarith [hsq, hs3]
     have h3 : 3 ≤ D.cusps D.drillCount := by omega
     have hM : MargulisAt D D.groupP (Real.log 3) :=
       lit.margulis_log_three D.groupP (Or.inr (b1_ge_three D lit au h3))
-    rw [hW, s4c_exp_half_sepS, e]
+    rw [hW, e2]
     exact au.embeds_mono (2 / Real.sqrt 3) (16 / 15) (au.margulis_embedding hM) (by norm_num) hle
 
 /-- 原稿第 704 行：「所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
