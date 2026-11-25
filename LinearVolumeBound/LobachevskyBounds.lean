@@ -5,6 +5,7 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 public import Mathlib.Analysis.Complex.ExponentialBounds
 public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.SumIntegralComparisons
 
 /-!
 # Λ 在三个点上的有理界（照原稿第 4、4' 节的论证）
@@ -194,40 +195,63 @@ theorem sqrt_three_div_four_mul_two_terms_le :
 theorem bTerm_lt (j : ℕ) : bTerm j < 2 / (3 * (j : ℝ) + 1) ^ 3 := by
   exact bTerm_lt_aux j
 
-/-- 本模块内部：$2/(a+3)^3 \le 1/(3a^2) - 1/(3(a+3)^2)$（$a > 0$），即 $f(x)=2/(3x+1)^3$ 在 $x$ 处的值不超过
-$\int_{x-1}^{x} f$ 的显式原函数差，供 `partial_tail_le` 的望远镜求和用。 -/
-private lemma tail_step_aux (a : ℝ) (ha : 0 < a) :
-    2 / (a + 3) ^ 3 ≤ 1 / (3 * a ^ 2) - 1 / (3 * (a + 3) ^ 2) := by
-  have key : 1 / (3 * a ^ 2) - 1 / (3 * (a + 3) ^ 2) = (2 * a + 3) / (a ^ 2 * (a + 3) ^ 2) := by
+/-- 本模块内部：$f(x) = 2/(3x+1)^3$ 在 $[3, 3+N]$ 上不增（$x \ge 3$ 时 $3x+1 > 0$，分母随 $x$ 增大）。 -/
+private lemma tail_fun_antitone_aux (N : ℕ) :
+    AntitoneOn (fun x : ℝ => 2 / (3 * x + 1) ^ 3) (Set.Icc 3 (3 + (N : ℝ))) := by
+  intro x hx y _ hxy
+  have hx0 : 0 < 3 * x + 1 := by linarith [hx.1]
+  have hxy' : 3 * x + 1 ≤ 3 * y + 1 := by linarith
+  exact div_le_div_of_nonneg_left (by norm_num) (pow_pos hx0 3) (pow_le_pow_left₀ hx0.le hxy' 3)
+
+/-- 本模块内部：$\int_3^{3+N} 2/(3x+1)^3\,dx = 1/(3\cdot10^2) - 1/(3(3(3+N)+1)^2)$。
+原函数取 $-\frac13((3x+1)^2)^{-1}$，由微积分基本定理得到。 -/
+private lemma integral_tail_fun_aux (N : ℕ) :
+    ∫ x in (3 : ℝ)..(3 + (N : ℝ)), 2 / (3 * x + 1) ^ 3 =
+      1 / (3 * 10 ^ 2) - 1 / (3 * (3 * (3 + (N : ℝ)) + 1) ^ 2) := by
+  have hN : (0 : ℝ) ≤ (N : ℝ) := Nat.cast_nonneg N
+  have hle : (3 : ℝ) ≤ 3 + (N : ℝ) := by linarith
+  have hq : 3 * (3 + (N : ℝ)) + 1 ≠ 0 := by positivity
+  have hderiv : ∀ x ∈ Set.uIcc (3 : ℝ) (3 + (N : ℝ)),
+      HasDerivAt (fun y : ℝ => -(1 / 3) * ((3 * y + 1) ^ 2)⁻¹) (2 / (3 * x + 1) ^ 3) x := by
+    intro x hx
+    rw [Set.uIcc_of_le hle] at hx
+    have hx0 : 0 < 3 * x + 1 := by linarith [hx.1]
+    have hne : 3 * x + 1 ≠ 0 := hx0.ne'
+    have h1 : HasDerivAt (fun y : ℝ => 3 * y + 1) 3 x := by
+      simpa using ((hasDerivAt_id x).const_mul 3).add_const 1
+    have h2 := ((h1.pow 2).inv (pow_pos hx0 2).ne').const_mul (-(1 / 3))
+    convert h2 using 1
+    norm_num
     field_simp
-    ring
-  rw [key, div_le_div_iff₀ (by positivity) (by positivity)]
-  nlinarith [mul_nonneg (sq_nonneg (a + 3)) (show (0 : ℝ) ≤ 9 * a + 9 by linarith)]
+  have hint : IntervalIntegrable (fun x : ℝ => 2 / (3 * x + 1) ^ 3) MeasureTheory.volume
+      3 (3 + (N : ℝ)) := by
+    apply ContinuousOn.intervalIntegrable
+    rw [Set.uIcc_of_le hle]
+    refine ContinuousOn.div continuousOn_const (by fun_prop) ?_
+    intro x hx
+    have hx0 : 0 < 3 * x + 1 := by linarith [hx.1]
+    exact (pow_pos hx0 3).ne'
+  rw [intervalIntegral.integral_eq_sub_of_hasDerivAt hderiv hint]
+  field_simp
+  ring
 
-private lemma tail_term_le (i : ℕ) :
-    2 / (3 * (((i + 1 : ℕ) : ℝ) + 3) + 1) ^ 3 ≤
-      1 / (3 * (3 * ((i : ℝ) + 3) + 1) ^ 2) - 1 / (3 * (3 * (((i + 1 : ℕ) : ℝ) + 3) + 1) ^ 2) := by
-  have e : 3 * (((i + 1 : ℕ) : ℝ) + 3) + 1 = 3 * ((i : ℝ) + 3) + 1 + 3 := by
-    push_cast
-    ring
-  rw [e]
-  exact tail_step_aux (3 * ((i : ℝ) + 3) + 1) (by positivity)
-
-private lemma partial_tail_le (n : ℕ) :
+/-- 本模块内部：前 $n$ 个余项之和不超过 $2/10^3 + 1/(3\cdot10^2)$。首项 $2/10^3$ 单列；
+其余各项 $f(i+4) \le \int_{i+3}^{i+4} f$（$f$ 不增），合起来不超过 $\int_3^{3+N} f$。 -/
+private lemma partial_tail_le_integral_aux (n : ℕ) :
     ∑ i ∈ Finset.range n, 2 / (3 * ((i : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) := by
   rcases n with _ | N
   · norm_num
-  · rw [Finset.sum_range_succ']
-    have hv := Finset.sum_le_sum (s := Finset.range N)
-      (fun i (_ : i ∈ Finset.range N) => tail_term_le i)
-    rw [Finset.sum_range_sub'] at hv
-    have hN : 0 ≤ 1 / (3 * (3 * (((N : ℕ) : ℝ) + 3) + 1) ^ 2) := by positivity
-    generalize 1 / (3 * (3 * (((N : ℕ) : ℝ) + 3) + 1) ^ 2) = vN at hv hN
-    norm_num at hv ⊢
-    linarith
-
-private lemma summable_tail_aux : Summable (fun n : ℕ => 2 / (3 * ((n : ℝ) + 3) + 1) ^ 3) :=
-  summable_of_sum_range_le (fun n => by positivity) partial_tail_le
+  · have hsum : ∑ i ∈ Finset.range N, 2 / (3 * (3 + ((i + 1 : ℕ) : ℝ)) + 1) ^ 3 ≤
+        ∫ x in (3 : ℝ)..(3 + (N : ℝ)), 2 / (3 * x + 1) ^ 3 :=
+      (tail_fun_antitone_aux N).sum_le_integral
+    rw [integral_tail_fun_aux N] at hsum
+    have hre : ∑ i ∈ Finset.range N, 2 / (3 * (((i + 1 : ℕ) : ℝ) + 3) + 1) ^ 3 =
+        ∑ i ∈ Finset.range N, 2 / (3 * (3 + ((i + 1 : ℕ) : ℝ)) + 1) ^ 3 :=
+      Finset.sum_congr rfl (fun i _ => by ring)
+    have h0 : (2 : ℝ) / (3 * (((0 : ℕ) : ℝ) + 3) + 1) ^ 3 = 2 / 10 ^ 3 := by norm_num
+    have hnn : (0 : ℝ) ≤ 1 / (3 * (3 * (3 + (N : ℝ)) + 1) ^ 2) := by positivity
+    rw [Finset.sum_range_succ', hre]
+    linarith [h0, hsum, hnn]
 
 /-- 「以首项加积分控制得余项小于 $2/10^3 + 1/(3\cdot10^2)$」：从第 3 项（$3j+1 = 10$）起，
 $\sum_{j\ge3} 2/(3j+1)^3 \le 2/10^3 + \int_3^\infty 2/(3x+1)^3\,dx = 2/10^3 + 1/(3\cdot10^2)$。
@@ -237,7 +261,9 @@ $\sum_{j\ge3} 2/(3j+1)^3 \le 2/10^3 + \int_3^\infty 2/(3x+1)^3\,dx = 2/10^3 + 1/
 theorem tsum_tail_le :
     Summable (fun j : ℕ => 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3) ∧
       ∑' j : ℕ, 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) := by
-  sorry
+  have hnn : ∀ j : ℕ, 0 ≤ 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3 := fun j => by positivity
+  exact ⟨summable_of_sum_range_le hnn partial_tail_le_integral_aux,
+    Real.tsum_le_of_sum_range_le hnn partial_tail_le_integral_aux⟩
 
 /-- 「取前三项后」：$B \le (\sqrt3/4)(\text{第 0、1、2 项} + 2/10^3 + 1/(3\cdot10^2))$。 -/
 theorem lobachevsky_pi_div_three_le_three_terms :
@@ -250,7 +276,7 @@ theorem lobachevsky_pi_div_three_le_three_terms :
     exact h.le
   have hg : HasSum (fun n : ℕ => Real.sqrt 3 / 4 * (2 / (3 * ((n : ℝ) + 3) + 1) ^ 3))
       (Real.sqrt 3 / 4 * ∑' n : ℕ, 2 / (3 * ((n : ℝ) + 3) + 1) ^ 3) :=
-    summable_tail_aux.hasSum.mul_left _
+    tsum_tail_le.1.hasSum.mul_left _
   have hle := hasSum_le
     (fun n => mul_le_mul_of_nonneg_left (hb n) (by positivity : (0 : ℝ) ≤ Real.sqrt 3 / 4)) hT hg
   have hup := mul_le_mul_of_nonneg_left tsum_tail_le.2
@@ -382,8 +408,9 @@ theorem lobachevsky_pi_div_four_lt : lobachevsky (π / 4) < 23 / 50 := by
 /-- 「由交错级数前两项」（第 346 行）：交错级数的部分和截在负项处是下界，$2C \ge 1 - 1/3^2$。 -/
 theorem one_sub_one_ninth_le_two_mul_lobachevsky_pi_div_four :
     1 - 1 / 3 ^ 2 ≤ 2 * lobachevsky (π / 4) := by
-  have h := alt_lower_aux
-  norm_num at h
+  have h := Antitone.alternating_series_le_tendsto hasSum_alt_odd_sq_aux.tendsto_sum_nat
+    antitone_inv_odd_sq_aux 1
+  norm_num [Finset.sum_range_succ] at h ⊢
   linarith
 
 /-- 「得 $C > 4/9$」（第 346 行）。 -/
@@ -575,11 +602,23 @@ theorem three_sixteenths_lt_lobachevsky_three_pi_div_eight :
 /-- 「$0 < C$」（原稿第 275 行）。第 4 节列出这一条但没给理由；第 4 节第 290 行（$g(\pi/2) = 2C > 0$）要用它。
 由第 278 行同一个交错级数的前两项 $2C \ge 1 - 1/3^2 > 0$ 得到（常规补全），不经第 4' 节的 $C > 4/9$。 -/
 theorem zero_lt_lobachevsky_pi_div_four : 0 < lobachevsky (π / 4) := by
-  sorry
+  have h := one_sub_one_ninth_le_two_mul_lobachevsky_pi_div_four
+  norm_num at h
+  linarith
 
 /-- 「$0 < \Lambda(3\pi/8)$」（原稿第 275 行）。第 4 节列出这一条但没给理由。
 由 $\Lambda(3\pi/8) = \int_0^{\pi/8}\log(2\cos t)\,dt$ 且 $[0,\pi/8]$ 上 $2\cos t > 1$ 得到（常规补全）。 -/
 theorem zero_lt_lobachevsky_three_pi_div_eight : 0 < lobachevsky (3 * π / 8) := by
-  sorry
+  rw [lobachevsky_three_pi_div_eight_eq]
+  apply intervalIntegral.intervalIntegral_pos_of_pos_on intervalIntegrable_log_two_cos_eighth_aux
+  · intro x hx
+    have hcos : 1 / 2 < Real.cos x := by
+      have h := Real.cos_lt_cos_of_nonneg_of_le_pi (x := x) (y := π / 3) hx.1.le
+        (by linarith [Real.pi_pos]) (by linarith [hx.2, Real.pi_pos])
+      rw [Real.cos_pi_div_three] at h
+      exact h
+    apply Real.log_pos
+    linarith
+  · positivity
 
 end LinearVolumeBound

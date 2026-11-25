@@ -454,4 +454,47 @@ theorem lobachevsky_three_pi_div_eight_lt_alt : lobachevsky (3 * π / 8) < 263 /
     pow_le_pow_left₀ hv0 (by linarith) 5
   linarith
 
+/-! ### 余项估计的望远镜证法（`tsum_tail_le` 的交叉验证） -/
+
+/-- 本模块内部：$2/(a+3)^3 \le 1/(3a^2) - 1/(3(a+3)^2)$（$a > 0$），即 $f(x)=2/(3x+1)^3$ 在 $x$ 处的值不超过
+$\int_{x-1}^{x} f$ 的显式原函数差，供 `partial_tail_le` 的望远镜求和用。 -/
+private lemma tail_step_aux (a : ℝ) (ha : 0 < a) :
+    2 / (a + 3) ^ 3 ≤ 1 / (3 * a ^ 2) - 1 / (3 * (a + 3) ^ 2) := by
+  have key : 1 / (3 * a ^ 2) - 1 / (3 * (a + 3) ^ 2) = (2 * a + 3) / (a ^ 2 * (a + 3) ^ 2) := by
+    field_simp
+    ring
+  rw [key, div_le_div_iff₀ (by positivity) (by positivity)]
+  nlinarith [mul_nonneg (sq_nonneg (a + 3)) (show (0 : ℝ) ≤ 9 * a + 9 by linarith)]
+
+private lemma tail_term_le (i : ℕ) :
+    2 / (3 * (((i + 1 : ℕ) : ℝ) + 3) + 1) ^ 3 ≤
+      1 / (3 * (3 * ((i : ℝ) + 3) + 1) ^ 2) - 1 / (3 * (3 * (((i + 1 : ℕ) : ℝ) + 3) + 1) ^ 2) := by
+  have e : 3 * (((i + 1 : ℕ) : ℝ) + 3) + 1 = 3 * ((i : ℝ) + 3) + 1 + 3 := by
+    push_cast
+    ring
+  rw [e]
+  exact tail_step_aux (3 * ((i : ℝ) + 3) + 1) (by positivity)
+
+private lemma partial_tail_le (n : ℕ) :
+    ∑ i ∈ Finset.range n, 2 / (3 * ((i : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) := by
+  rcases n with _ | N
+  · norm_num
+  · rw [Finset.sum_range_succ']
+    have hv := Finset.sum_le_sum (s := Finset.range N)
+      (fun i (_ : i ∈ Finset.range N) => tail_term_le i)
+    rw [Finset.sum_range_sub'] at hv
+    have hN : 0 ≤ 1 / (3 * (3 * (((N : ℕ) : ℝ) + 3) + 1) ^ 2) := by positivity
+    generalize 1 / (3 * (3 * (((N : ℕ) : ℝ) + 3) + 1) ^ 2) = vN at hv hN
+    norm_num at hv ⊢
+    linarith
+
+private lemma summable_tail_aux : Summable (fun n : ℕ => 2 / (3 * ((n : ℝ) + 3) + 1) ^ 3) :=
+  summable_of_sum_range_le (fun n => by positivity) partial_tail_le
+
+/-- `tsum_tail_le` 的陈述，证法为望远镜求和；主线 `LobachevskyBounds.lean` 的证法为积分比较。 -/
+theorem tsum_tail_le_alt :
+    Summable (fun j : ℕ => 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3) ∧
+      ∑' j : ℕ, 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) :=
+  ⟨summable_tail_aux, Real.tsum_le_of_sum_range_le (fun n => by positivity) partial_tail_le⟩
+
 end LinearVolumeBound.Alt
