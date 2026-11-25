@@ -45,7 +45,7 @@ theorem two_lobachevsky_half_sub_eq (w : ℝ) :
   rw [e2, h4] at h3
   linarith
 
-/-- 「$\ge 0$」（$0\le w\le\pi$）。与 `neg_lobachevsky_le_gFun` 合起来即「$-\Lambda(w)\le g(w)$ 恒成立」。 -/
+/-- 「$\ge 0$」（$0\le w\le\pi$）。与上一条合起来即「$-\Lambda(w)\le g(w)$ 恒成立」（`neg_lobachevsky_le_gFun_of_double`）。 -/
 theorem two_lobachevsky_pi_sub_half_nonneg {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
     0 ≤ 2 * lobachevsky ((π - w) / 2) := by
   exact mul_nonneg (by norm_num) (lobachevsky_nonneg (by linarith) (by linarith))
