@@ -118,10 +118,82 @@ theorem sin_h_ne_zero {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r) (h
 theorem qInt_r_eq_zero (a r : ℕ) (hr : r ≠ 0) : qInt (stepH a r) r = 0 := by
   sorry
 
+/-- $r$ 为奇数、与 $a$ 互素、$1\le m<r$ 时 $r\nmid 2am$。 -/
+private theorem s3b_not_dvd_two_mul {a r m : ℕ} (hr : Odd r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
+    (hm : m < r) : ¬ r ∣ 2 * a * m := by
+  intro hdvd
+  have h2a : Nat.Coprime r (2 * a) :=
+    Nat.Coprime.mul_right (Nat.coprime_two_right.mpr hr) hcop.symm
+  have hdm : r ∣ m := Nat.Coprime.dvd_of_dvd_mul_left h2a hdvd
+  have hle : r ≤ m := Nat.le_of_dvd (by omega) hdm
+  omega
+
+/-- 若 $0\le w-k\pi\le\pi$，则 $|\sin w|=\sin(w-k\pi)$。 -/
+private theorem s3b_abs_sin_shift (k : ℤ) (w : ℝ) (h0 : 0 ≤ w - k * π) (h1 : w - k * π ≤ π) :
+    |Real.sin w| = Real.sin (w - k * π) := by
+  have hs : Real.sin w = (-1) ^ k * Real.sin (w - k * π) := by
+    have := Real.sin_add_int_mul_pi (w - k * π) k
+    rw [sub_add_cancel] at this
+    exact this
+  have hone : |(-1 : ℝ) ^ k| = 1 := by simp
+  rw [hs, abs_mul, hone, one_mul, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h0 h1)]
+
 /-- 「非零采样值满足 $|\sin(mh)|\ge\sin(\pi/r)$」（第 185 行）：$1\le m<r$ 时。 -/
 theorem abs_sin_ge {a r m : ℕ} (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
     (hm : m < r) : Real.sin (π / r) ≤ |Real.sin (m * stepH a r)| := by
-  sorry
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
+  have hr0' : (r : ℝ) ≠ 0 := hr0.ne'
+  have hmh : (m : ℝ) * stepH a r = π * ((2 * a * m : ℝ) / r) := by
+    unfold stepH; ring
+  rw [hmh]
+  obtain ⟨q, hq⟩ : ∃ q : ℝ, q = (2 * a * m : ℝ) / r := ⟨_, rfl⟩
+  rw [← hq]
+  obtain ⟨n, hn⟩ : ∃ n : ℤ, n = round q := ⟨_, rfl⟩
+  obtain ⟨d, hd⟩ : ∃ d : ℝ, d = q - n := ⟨_, rfl⟩
+  have hdabs : |d| ≤ 1 / 2 := by rw [hd, hn]; exact abs_sub_round q
+  have hd1 : d ≤ 1 / 2 := (abs_le.mp hdabs).2
+  have hd2 : -(1 / 2) ≤ d := (abs_le.mp hdabs).1
+  -- d·r 是整数 2am − rn，且非零
+  have hNR : ((2 * a * m - r * n : ℤ) : ℝ) = d * r := by
+    rw [hd, hq]; push_cast; field_simp
+  have hNne : (2 * a * m - r * n : ℤ) ≠ 0 := by
+    intro h0
+    apply s3b_not_dvd_two_mul hr hcop hm1 hm
+    have h1 : ((r : ℕ) : ℤ) ∣ ((2 * a * m : ℕ) : ℤ) := ⟨n, by push_cast; linarith⟩
+    exact Int.natCast_dvd_natCast.mp h1
+  have hdr : 1 ≤ |d| * r := by
+    have h1 : (1 : ℝ) ≤ |((2 * a * m - r * n : ℤ) : ℝ)| := by
+      rw [← Int.cast_abs]; exact_mod_cast Int.one_le_abs hNne
+    rw [hNR, abs_mul, abs_of_pos hr0] at h1
+    exact h1
+  have hlow : 1 / (r : ℝ) ≤ |d| := by
+    rw [div_le_iff₀ hr0]; linarith
+  have hsin : Real.sin (π * q) = (-1) ^ n * Real.sin (π * d) := by
+    have h1 : π * q = π * d + (n : ℝ) * π := by rw [hd]; ring
+    rw [h1, Real.sin_add_int_mul_pi]
+  have habs : |Real.sin (π * q)| = Real.sin (π * |d|) := by
+    have hone : |(-1 : ℝ) ^ n| = 1 := by simp
+    rw [hsin, abs_mul, hone, one_mul]
+    rcases le_total 0 d with hd0 | hd0
+    · rw [abs_of_nonneg hd0]
+      exact abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi
+        (by nlinarith [pi_pos]) (by nlinarith [pi_pos]))
+    · rw [abs_of_nonpos hd0]
+      have hneg : Real.sin (π * d) = -Real.sin (π * -d) := by
+        rw [← Real.sin_neg]; congr 1; ring
+      rw [hneg, abs_neg]
+      exact abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi
+        (by nlinarith [pi_pos]) (by nlinarith [pi_pos]))
+  have hJ : Real.sin (π / r) ≤ Real.sin (π * |d|) := by
+    apply Real.sin_le_sin_of_le_of_le_pi_div_two
+    · have : 0 < π / (r : ℝ) := div_pos pi_pos hr0
+      linarith [pi_pos]
+    · nlinarith [pi_pos, abs_nonneg d]
+    · have e : π / (r : ℝ) = π * (1 / r) := by ring
+      rw [e]
+      exact mul_le_mul_of_nonneg_left hlow pi_pos.le
+  rw [habs]
+  exact hJ
 
 /-- $F(n)>0$（$n<r$）。 -/
 theorem fProd_pos {a r n : ℕ} (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (hn : n < r) :
@@ -164,43 +236,764 @@ $|\sin(mh)|\ge\sin(\pi/r)$，对数绝对值不超过 $O_a(\log r)$。其余部�
 （由 `abs_sin_ge` 与 $\sin(\pi/r)\ge 2/r$）。 -/
 theorem abs_log_sample_le {a r m : ℕ} (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
     (hm : m < r) : abs (Real.log |2 * Real.sin (m * stepH a r)|) ≤ Real.log r := by
-  sorry
+  have hr0 : (0 : ℝ) < r := by exact_mod_cast (show 0 < r by omega)
+  have hr3' : (3 : ℝ) ≤ r := by exact_mod_cast hr3
+  have hlow := abs_sin_ge hr hr3 hcop hm1 hm
+  have hpr : π / (r : ℝ) ≤ π / 2 := by
+    have h12 : (1 : ℝ) / r ≤ 1 / 2 := one_div_le_one_div_of_le two_pos (by linarith)
+    calc π / (r : ℝ) = π * (1 / r) := by ring
+      _ ≤ π * (1 / 2) := mul_le_mul_of_nonneg_left h12 pi_pos.le
+      _ = π / 2 := by ring
+  -- 由 Jordan 不等式 sin(π/r) ≥ 2/r
+  have hjord : 2 / π * (π / (r : ℝ)) ≤ Real.sin (π / r) :=
+    Real.mul_le_sin (by positivity) hpr
+  have hsin2 : 2 / (r : ℝ) ≤ Real.sin (π / r) := by
+    have e : 2 / π * (π / (r : ℝ)) = 2 / r := by field_simp
+    linarith [hjord, e]
+  have e4 : 4 / (r : ℝ) = 2 * (2 / r) := by ring
+  have hxlow : 4 / (r : ℝ) ≤ |2 * Real.sin (m * stepH a r)| := by
+    rw [abs_mul, abs_two]; linarith
+  have hxup : |2 * Real.sin (m * stepH a r)| ≤ 2 := by
+    rw [abs_mul, abs_two]; linarith [Real.abs_sin_le_one (m * stepH a r)]
+  have hxpos : 0 < |2 * Real.sin (m * stepH a r)| :=
+    lt_of_lt_of_le (div_pos (by norm_num) hr0) hxlow
+  have hup : Real.log |2 * Real.sin (m * stepH a r)| ≤ Real.log r := by
+    have h2r : Real.log 2 ≤ Real.log r := Real.log_le_log two_pos (by linarith)
+    exact le_trans (Real.log_le_log hxpos hxup) h2r
+  have hdown : Real.log (4 / (r : ℝ)) ≤ Real.log |2 * Real.sin (m * stepH a r)| :=
+    Real.log_le_log (div_pos (by norm_num) hr0) hxlow
+  rw [Real.log_div (by norm_num) hr0.ne'] at hdown
+  have h4 : 0 ≤ Real.log 4 := Real.log_nonneg (by norm_num)
+  rw [abs_le]
+  constructor <;> linarith
+
+/-- $|t|\le\pi$ 时 $|\sin t|=\sin|t|$。 -/
+private theorem s3b_abs_sin_eq_sin_abs {t : ℝ} (ht : |t| ≤ π) : |Real.sin t| = Real.sin |t| := by
+  rcases le_total 0 t with h0 | h0
+  · have h2 : t ≤ π := by have := le_abs_self t; linarith
+    rw [abs_of_nonneg h0, abs_of_nonneg (Real.sin_nonneg_of_nonneg_of_le_pi h0 h2)]
+  · have h2 : -t ≤ π := by have := neg_le_abs t; linarith
+    have h1 : 0 ≤ Real.sin (-t) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) h2
+    rw [Real.sin_neg] at h1
+    rw [abs_of_nonpos h0, Real.sin_neg]
+    exact abs_of_nonpos (by linarith)
+
+/-- $|\sin w|=|\sin(w-k\pi)|$，$k\in\mathbb Z$。 -/
+private theorem s3b_abs_sin_sub_int (k : ℤ) (w : ℝ) :
+    |Real.sin w| = |Real.sin (w - k * π)| := by
+  have := Real.sin_add_int_mul_pi (w - k * π) k
+  rw [sub_add_cancel] at this
+  rw [this, abs_mul]
+  simp
+
+/-- 对 $|t|\le\pi/2$：$|\log|2\sin t||\le|\log t|+1$。 -/
+private theorem s3b_log_two_sin_le_small {t : ℝ} (ht : |t| ≤ π / 2) :
+    abs (Real.log |2 * Real.sin t|) ≤ |Real.log t| + 1 := by
+  rcases eq_or_ne t 0 with rfl | ht0
+  · simp
+  have hpi := pi_pos
+  have hpi4 := Real.pi_le_four
+  have hx0 : 0 < |t| := abs_pos.mpr ht0
+  have hsabs : |Real.sin t| = Real.sin |t| := s3b_abs_sin_eq_sin_abs (by linarith)
+  have hjord : 2 / π * |t| ≤ Real.sin |t| := Real.mul_le_sin hx0.le ht
+  have hsle : Real.sin |t| ≤ |t| := (Real.sin_lt hx0).le
+  have hsx : 0 < Real.sin |t| := by
+    have : 0 < 2 / π * |t| := by positivity
+    linarith
+  have h2s : |2 * Real.sin t| = 2 * Real.sin |t| := by rw [abs_mul, abs_two, hsabs]
+  have h2π : (1 : ℝ) / 2 ≤ 2 / π := by rw [le_div_iff₀ hpi]; linarith
+  have hhalf : 1 / 2 * |t| ≤ 2 / π * |t| := mul_le_mul_of_nonneg_right h2π hx0.le
+  have hlow : Real.log |t| ≤ Real.log (2 * Real.sin |t|) :=
+    Real.log_le_log hx0 (by linarith)
+  have hupp : Real.log (2 * Real.sin |t|) ≤ Real.log |t| + 1 := by
+    have h1 : Real.log (2 * Real.sin |t|) ≤ Real.log (2 * |t|) :=
+      Real.log_le_log (by linarith) (by linarith)
+    have h2 : Real.log (2 * |t|) = Real.log 2 + Real.log |t| :=
+      Real.log_mul two_ne_zero hx0.ne'
+    have h3 : Real.log 2 ≤ 1 := by
+      have := Real.log_le_sub_one_of_pos two_pos; linarith
+    linarith
+  rw [h2s, ← Real.log_abs t, abs_le]
+  constructor
+  · have := neg_abs_le (Real.log |t|); linarith
+  · have := le_abs_self (Real.log |t|); linarith
+
+/-- 对 $\pi/2\le|t|$ 且 $4|t|\le3\pi$：$|\log|2\sin t||\le1$。 -/
+private theorem s3b_log_two_sin_le_one_outer {t : ℝ} (h1 : π / 2 ≤ |t|) (h2 : 4 * |t| ≤ 3 * π) :
+    abs (Real.log |2 * Real.sin t|) ≤ 1 := by
+  have hpi := pi_pos
+  have ht : |t| ≤ π := by linarith
+  have hsabs : |Real.sin t| = Real.sin |t| := s3b_abs_sin_eq_sin_abs ht
+  have hsp : Real.sin |t| = Real.sin (π - |t|) := (Real.sin_pi_sub _).symm
+  have hjord : 2 / π * (π - |t|) ≤ Real.sin (π - |t|) :=
+    Real.mul_le_sin (by linarith) (by linarith)
+  have hhalf : (1 : ℝ) / 2 ≤ 2 / π * (π - |t|) := by
+    rw [show 2 / π * (π - |t|) = 2 * (π - |t|) / π by ring, le_div_iff₀ hpi]
+    linarith
+  have hs1 : 1 ≤ 2 * |Real.sin t| := by
+    rw [hsabs, hsp]; linarith
+  have h2s : |2 * Real.sin t| = 2 * |Real.sin t| := by rw [abs_mul, abs_two]
+  rw [h2s, abs_of_nonneg (Real.log_nonneg hs1)]
+  have hle : Real.log (2 * |Real.sin t|) ≤ Real.log 2 :=
+    Real.log_le_log (by linarith) (by linarith [Real.abs_sin_le_one t])
+  have h3 : Real.log 2 ≤ 1 := by
+    have := Real.log_le_sub_one_of_pos two_pos; linarith
+  linarith
+
+/-- 对 $|t|\le 9/4$：$|\log|2\sin t||\le|\log t|+1$。 -/
+private theorem s3b_log_two_sin_le {t : ℝ} (ht : |t| ≤ 9 / 4) :
+    abs (Real.log |2 * Real.sin t|) ≤ |Real.log t| + 1 := by
+  have hpi3 := Real.pi_gt_three
+  rcases le_total |t| (π / 2) with h | h
+  · exact s3b_log_two_sin_le_small h
+  · have := s3b_log_two_sin_le_one_outer h (by linarith)
+    linarith [abs_nonneg (Real.log t)]
+
+/-- $|\log s|$ 在任何有界区间上可积。 -/
+private theorem s3b_intervalIntegrable_abs_log (a b : ℝ) :
+    IntervalIntegrable (fun s => |Real.log s|) MeasureTheory.volume a b :=
+  intervalIntegral.intervalIntegrable_log'.abs
+
+/-- $0<s\le1$ 时 $|\log s|=-\log s$。 -/
+private theorem s3b_abs_log_of_le_one {s : ℝ} (h0 : 0 ≤ s) (h1 : s ≤ 1) :
+    |Real.log s| = -Real.log s :=
+  abs_of_nonpos (Real.log_nonpos h0 h1)
+
+/-- $\int_0^h|\log s|\,ds=h(1+|\log h|)$，$0<h\le1$。 -/
+private theorem s3b_int_zero {h : ℝ} (hh0 : 0 < h) (hh1 : h ≤ 1) :
+    ∫ s in (0 : ℝ)..h, |Real.log s| = h * (1 + |Real.log h|) := by
+  have hlogh : |Real.log h| = -Real.log h := s3b_abs_log_of_le_one hh0.le hh1
+  rw [intervalIntegral.integral_congr (g := fun s => -Real.log s), intervalIntegral.integral_neg,
+    integral_log, hlogh]
+  · ring
+  · intro s hs
+    rw [Set.uIcc_of_le hh0.le] at hs
+    rcases hs.1.eq_or_lt with h0 | h0
+    · subst h0; simp
+    · exact s3b_abs_log_of_le_one h0.le (hs.2.trans hh1)
+
+/-- 单调性：$0\le c\le d\le h$ 时 $\int_c^d|\log s|\le\int_0^h|\log s|$。 -/
+private theorem s3b_int_abs_log_mono {c d h : ℝ} (hc : 0 ≤ c) (hcd : c ≤ d) (hdh : d ≤ h) :
+    ∫ s in c..d, |Real.log s| ≤ ∫ s in (0 : ℝ)..h, |Real.log s| := by
+  apply intervalIntegral.integral_mono_interval hc hcd hdh
+  · exact Filter.Eventually.of_forall (fun s => abs_nonneg (Real.log s))
+  · exact s3b_intervalIntegrable_abs_log 0 h
+
+/-- $h\le s\le3$ 时 $|\log s|\le|\log h|+2$。 -/
+private theorem s3b_abs_log_le_of_ge {s h : ℝ} (hh0 : 0 < h) (hh1 : h ≤ 1) (hs : h ≤ s)
+    (hs3 : s ≤ 3) : |Real.log s| ≤ |Real.log h| + 2 := by
+  have hs0 : 0 < s := lt_of_lt_of_le hh0 hs
+  have hlogh : Real.log h ≤ 0 := Real.log_nonpos hh0.le hh1
+  have hlogs : Real.log h ≤ Real.log s := Real.log_le_log hh0 hs
+  rw [abs_of_nonpos hlogh]
+  rcases le_total s 1 with h1 | h1
+  · rw [s3b_abs_log_of_le_one hs0.le h1]; linarith
+  · have hlog3 : Real.log s ≤ 2 := by
+      have := Real.log_le_sub_one_of_pos hs0; linarith
+    rw [abs_of_nonneg (Real.log_nonneg h1)]; linarith
+
+/-- 非负位置：$0\le a$、$a+h\le3$ 时 $\int_a^{a+h}|\log s|\le4h(1+|\log h|)$。 -/
+private theorem s3b_int_abs_log_pos {a h : ℝ} (hh0 : 0 < h) (hh1 : h ≤ 1) (ha : 0 ≤ a)
+    (hb : a + h ≤ 3) : ∫ s in a..a + h, |Real.log s| ≤ 4 * h * (1 + |Real.log h|) := by
+  have hL : 0 ≤ |Real.log h| := abs_nonneg _
+  have hhL : 0 ≤ h * |Real.log h| := mul_nonneg hh0.le hL
+  rcases lt_or_ge a h with hah | hha
+  · have hint1 := s3b_intervalIntegrable_abs_log a h
+    have hint2 := s3b_intervalIntegrable_abs_log h (a + h)
+    rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2]
+    have hA : ∫ s in a..h, |Real.log s| ≤ h * (1 + |Real.log h|) := by
+      rw [← s3b_int_zero hh0 hh1]; exact s3b_int_abs_log_mono ha hah.le le_rfl
+    have hB : ∫ s in h..a + h, |Real.log s| ≤ ∫ s in h..a + h, (|Real.log h| + 2) :=
+      intervalIntegral.integral_mono_on (by linarith) hint2 intervalIntegrable_const
+        (fun x hx => s3b_abs_log_le_of_ge hh0 hh1 hx.1 (hx.2.trans hb))
+    rw [intervalIntegral.integral_const, smul_eq_mul] at hB
+    have e : a + h - h = a := by ring
+    rw [e] at hB
+    have hal : a * (|Real.log h| + 2) ≤ h * (|Real.log h| + 2) :=
+      mul_le_mul_of_nonneg_right hah.le (by linarith)
+    nlinarith
+  · have hC : ∫ s in a..a + h, |Real.log s| ≤ ∫ s in a..a + h, (|Real.log h| + 2) :=
+      intervalIntegral.integral_mono_on (by linarith) (s3b_intervalIntegrable_abs_log a (a + h))
+        intervalIntegrable_const
+        (fun x hx => s3b_abs_log_le_of_ge hh0 hh1 (hha.trans hx.1) (hx.2.trans hb))
+    rw [intervalIntegral.integral_const, smul_eq_mul] at hC
+    have e : a + h - a = h := by ring
+    rw [e] at hC
+    nlinarith
+
+/-- 一般位置：$-3\le a$、$a+h\le3$ 时 $\int_a^{a+h}|\log s|\le4h(1+|\log h|)$。 -/
+private theorem s3b_int_abs_log_le {a h : ℝ} (hh0 : 0 < h) (hh1 : h ≤ 1) (ha : -3 ≤ a)
+    (hb : a + h ≤ 3) : ∫ s in a..a + h, |Real.log s| ≤ 4 * h * (1 + |Real.log h|) := by
+  have hL : 0 ≤ |Real.log h| := abs_nonneg _
+  have hhL : 0 ≤ h * |Real.log h| := mul_nonneg hh0.le hL
+  rcases le_total 0 a with ha0 | ha0
+  · exact s3b_int_abs_log_pos hh0 hh1 ha0 hb
+  · rcases le_total 0 (a + h) with hb0 | hb0
+    · have hint1 := s3b_intervalIntegrable_abs_log a 0
+      have hint2 := s3b_intervalIntegrable_abs_log 0 (a + h)
+      rw [← intervalIntegral.integral_add_adjacent_intervals hint1 hint2]
+      have hneg : ∫ s in a..0, |Real.log s| = ∫ s in (0 : ℝ)..(-a), |Real.log s| := by
+        have := intervalIntegral.integral_comp_neg (a := 0) (b := -a)
+          (f := fun x => |Real.log x|)
+        simp only [Real.log_neg_eq_log, neg_neg, neg_zero] at this
+        exact this.symm
+      rw [hneg]
+      have h1 := s3b_int_abs_log_mono (c := 0) (d := -a) (h := h) le_rfl (by linarith) (by linarith)
+      have h2 := s3b_int_abs_log_mono (c := 0) (d := a + h) (h := h) le_rfl (by linarith) (by linarith)
+      rw [s3b_int_zero hh0 hh1] at h1 h2
+      nlinarith
+    · have e : ∫ s in a..a + h, |Real.log s| = ∫ s in -(a + h)..-a, |Real.log s| := by
+        have := intervalIntegral.integral_comp_neg (a := a) (b := a + h)
+          (f := fun x => |Real.log x|)
+        simpa only [Real.log_neg_eq_log] using this
+      have e2 : -(a + h) + h = -a := by ring
+      have hp := s3b_int_abs_log_pos hh0 hh1 (a := -(a + h)) (by linarith) (by linarith)
+      rw [e2] at hp
+      rw [e]; exact hp
 
 /-- 「其上对数奇点的积分绝对值为 $O(h(1+|\log h|))$」：长为 $h\le1$ 的任一区间上
 $\left|\int_u^{u+h}\log|2\sin w|\,dw\right|\le Ch(1+|\log h|)$，$C$ 是绝对常数。 -/
 theorem abs_integral_log_cell_le :
     ∃ C : ℝ, ∀ u h : ℝ, 0 < h → h ≤ 1 →
       abs (∫ w in u..u + h, Real.log |2 * Real.sin w|) ≤ C * h * (1 + |Real.log h|) := by
-  sorry
+  refine ⟨5, fun u h hh0 hh1 => ?_⟩
+  have hpi := pi_pos
+  have hpi0 : π ≠ 0 := hpi.ne'
+  have hpi3 := Real.pi_gt_three
+  have hpi315 := Real.pi_lt_d2
+  have hle : u ≤ u + h := by linarith
+  obtain ⟨k, hk⟩ : ∃ k : ℤ, k = round ((u + h / 2) / π) := ⟨_, rfl⟩
+  have hcen : |u + h / 2 - k * π| ≤ π / 2 := by
+    have h1 := abs_sub_round ((u + h / 2) / π)
+    rw [← hk] at h1
+    have e : u + h / 2 - k * π = π * ((u + h / 2) / π - k) := by field_simp
+    rw [e, abs_mul, abs_of_pos hpi]
+    have := mul_le_mul_of_nonneg_left h1 hpi.le
+    linarith
+  have hrange : ∀ w ∈ Set.Icc u (u + h), |w - k * π| ≤ 9 / 4 := by
+    intro w hw
+    obtain ⟨hw1, hw2⟩ := hw
+    have hc := abs_le.mp hcen
+    rw [abs_le]
+    constructor <;> linarith [hc.1, hc.2]
+  have hpt : ∀ w ∈ Set.Icc u (u + h),
+      abs (Real.log |2 * Real.sin w|) ≤ |Real.log (w - k * π)| + 1 := by
+    intro w hw
+    have hw' := hrange w hw
+    have e : |2 * Real.sin w| = |2 * Real.sin (w - k * π)| := by
+      rw [abs_mul, abs_mul, abs_two, s3b_abs_sin_sub_int k w]
+    rw [e]
+    rcases le_total |w - k * π| (π / 2) with h1 | h1
+    · exact s3b_log_two_sin_le_small h1
+    · have := s3b_log_two_sin_le_one_outer h1 (by linarith)
+      linarith [abs_nonneg (Real.log (w - k * π))]
+  have hint_f : IntervalIntegrable (fun w => Real.log |2 * Real.sin w|) MeasureTheory.volume
+      u (u + h) := intervalIntegrable_log_abs_two_sin u (u + h)
+  have hGabs : IntervalIntegrable (fun w => |Real.log (w - k * π)|) MeasureTheory.volume
+      u (u + h) := by
+    have h0 := (s3b_intervalIntegrable_abs_log (u - k * π) (u + h - k * π)).comp_sub_right (k * π)
+    simp only [sub_add_cancel] at h0
+    exact h0
+  have hint_G : IntervalIntegrable (fun w => |Real.log (w - k * π)| + 1) MeasureTheory.volume
+      u (u + h) := hGabs.add intervalIntegrable_const
+  have hsub : ∫ w in u..u + h, |Real.log (w - k * π)|
+      = ∫ s in (u - k * π)..(u - k * π + h), |Real.log s| := by
+    rw [intervalIntegral.integral_comp_sub_right (fun s => |Real.log s|) (k * π),
+      show u + h - k * π = u - k * π + h by ring]
+  have hu := abs_le.mp (hrange u ⟨le_refl u, hle⟩)
+  have hv := abs_le.mp (hrange (u + h) ⟨hle, le_refl _⟩)
+  calc abs (∫ w in u..u + h, Real.log |2 * Real.sin w|)
+      ≤ ∫ w in u..u + h, abs (Real.log |2 * Real.sin w|) :=
+        intervalIntegral.abs_integral_le_integral_abs hle
+    _ ≤ ∫ w in u..u + h, (|Real.log (w - k * π)| + 1) :=
+        intervalIntegral.integral_mono_on hle hint_f.abs hint_G (fun w hw => hpt w hw)
+    _ = (∫ w in u..u + h, |Real.log (w - k * π)|) + h := by
+        rw [intervalIntegral.integral_add hGabs intervalIntegrable_const]
+        simp
+    _ = (∫ s in (u - k * π)..(u - k * π + h), |Real.log s|) + h := by rw [hsub]
+    _ ≤ 4 * h * (1 + |Real.log h|) + h := by
+        have := s3b_int_abs_log_le hh0 hh1 (a := u - k * π) (by linarith [hu.1]) (by linarith [hv.2])
+        linarith
+    _ ≤ 5 * h * (1 + |Real.log h|) := by nlinarith [abs_nonneg (Real.log h)]
 
 /-- 「各段求积误差不超过步长与总变差之积」的单格形式：$\varphi$ 在 $[u,u+h]$ 上单调增时，右端点值乘 $h$ 与积分之差
 不超过 $h|\varphi(u+h)-\varphi(u)|$。 -/
 theorem abs_right_sub_integral_le_of_monotoneOn {φ : ℝ → ℝ} {u h : ℝ} (hh : 0 ≤ h)
     (hφ : MonotoneOn φ (Set.Icc u (u + h))) :
     |h * φ (u + h) - ∫ w in u..u + h, φ w| ≤ h * |φ (u + h) - φ u| := by
-  sorry
+  have hle : u ≤ u + h := by linarith
+  have hu : u ∈ Set.Icc u (u + h) := ⟨le_refl u, hle⟩
+  have hv : u + h ∈ Set.Icc u (u + h) := ⟨hle, le_refl _⟩
+  have hφ' : MonotoneOn φ (Set.uIcc u (u + h)) := by rw [Set.uIcc_of_le hle]; exact hφ
+  have hint : IntervalIntegrable φ MeasureTheory.volume u (u + h) := hφ'.intervalIntegrable
+  have hlo : h * φ u ≤ ∫ w in u..u + h, φ w := by
+    have := intervalIntegral.integral_mono_on hle intervalIntegrable_const hint
+      (fun x hx => hφ hu hx hx.1)
+    simpa [intervalIntegral.integral_const] using this
+  have hup : ∫ w in u..u + h, φ w ≤ h * φ (u + h) := by
+    have := intervalIntegral.integral_mono_on hle hint intervalIntegrable_const
+      (fun x hx => hφ hx hv hx.2)
+    simpa [intervalIntegral.integral_const] using this
+  have hmono : φ u ≤ φ (u + h) := hφ hu hv hle
+  have hmul : h * φ u ≤ h * φ (u + h) := mul_le_mul_of_nonneg_left hmono hh
+  rw [abs_of_nonneg (by linarith : (0 : ℝ) ≤ φ (u + h) - φ u), mul_sub, abs_le]
+  constructor <;> linarith
 
 /-- 同上，单调减的情形。 -/
 theorem abs_right_sub_integral_le_of_antitoneOn {φ : ℝ → ℝ} {u h : ℝ} (hh : 0 ≤ h)
     (hφ : AntitoneOn φ (Set.Icc u (u + h))) :
     |h * φ (u + h) - ∫ w in u..u + h, φ w| ≤ h * |φ (u + h) - φ u| := by
-  sorry
+  have hle : u ≤ u + h := by linarith
+  have hu : u ∈ Set.Icc u (u + h) := ⟨le_refl u, hle⟩
+  have hv : u + h ∈ Set.Icc u (u + h) := ⟨hle, le_refl _⟩
+  have hφ' : AntitoneOn φ (Set.uIcc u (u + h)) := by rw [Set.uIcc_of_le hle]; exact hφ
+  have hint : IntervalIntegrable φ MeasureTheory.volume u (u + h) := hφ'.intervalIntegrable
+  have hlo : h * φ (u + h) ≤ ∫ w in u..u + h, φ w := by
+    have := intervalIntegral.integral_mono_on hle intervalIntegrable_const hint
+      (fun x hx => hφ hx hv hx.2)
+    simpa [intervalIntegral.integral_const] using this
+  have hup : ∫ w in u..u + h, φ w ≤ h * φ u := by
+    have := intervalIntegral.integral_mono_on hle hint intervalIntegrable_const
+      (fun x hx => hφ hu hx hx.1)
+    simpa [intervalIntegral.integral_const] using this
+  have hmono : φ (u + h) ≤ φ u := hφ hu hv hle
+  have hmul : h * φ (u + h) ≤ h * φ u := mul_le_mul_of_nonneg_left hmono hh
+  rw [abs_of_nonpos (by linarith : φ (u + h) - φ u ≤ 0), mul_neg, ← neg_sub, mul_sub, abs_le]
+  constructor <;> linarith
 
 /-- 「可拆为有限个单调段」：$\varphi(w)=\log|2\sin w|$ 在 $(k\pi,k\pi+\pi/2]$ 上增。 -/
 theorem log_abs_two_sin_monotoneOn (k : ℤ) :
     MonotoneOn (fun w => Real.log |2 * Real.sin w|) (Set.Ioc (k * π) (k * π + π / 2)) := by
-  sorry
+  intro x hx y hy hxy
+  obtain ⟨hx1, hx2⟩ := hx
+  obtain ⟨hy1, hy2⟩ := hy
+  have hpi := pi_pos
+  have hsx : |2 * Real.sin x| = 2 * Real.sin (x - k * π) := by
+    rw [abs_mul, abs_two, s3b_abs_sin_shift k x (by linarith) (by linarith)]
+  have hsy : |2 * Real.sin y| = 2 * Real.sin (y - k * π) := by
+    rw [abs_mul, abs_two, s3b_abs_sin_shift k y (by linarith) (by linarith)]
+  show Real.log |2 * Real.sin x| ≤ Real.log |2 * Real.sin y|
+  rw [hsx, hsy]
+  apply Real.log_le_log
+  · have := Real.sin_pos_of_pos_of_lt_pi (x := x - k * π) (by linarith) (by linarith)
+    linarith
+  · have hle : Real.sin (x - k * π) ≤ Real.sin (y - k * π) :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+    linarith
 
 /-- $\varphi$ 在 $[k\pi+\pi/2,(k+1)\pi)$ 上减。 -/
 theorem log_abs_two_sin_antitoneOn (k : ℤ) :
     AntitoneOn (fun w => Real.log |2 * Real.sin w|) (Set.Ico (k * π + π / 2) ((k + 1) * π)) := by
-  sorry
+  intro x hx y hy hxy
+  obtain ⟨hx1, hx2⟩ := hx
+  obtain ⟨hy1, hy2⟩ := hy
+  have hpi := pi_pos
+  have e1 : ((k : ℝ) + 1) * π = k * π + π := by ring
+  rw [e1] at hx2 hy2
+  have hsx : |2 * Real.sin x| = 2 * Real.sin (π - (x - k * π)) := by
+    rw [abs_mul, abs_two, s3b_abs_sin_shift k x (by linarith) (by linarith), Real.sin_pi_sub]
+  have hsy : |2 * Real.sin y| = 2 * Real.sin (π - (y - k * π)) := by
+    rw [abs_mul, abs_two, s3b_abs_sin_shift k y (by linarith) (by linarith), Real.sin_pi_sub]
+  show Real.log |2 * Real.sin y| ≤ Real.log |2 * Real.sin x|
+  rw [hsx, hsy]
+  apply Real.log_le_log
+  · apply mul_pos two_pos
+    apply Real.sin_pos_of_pos_of_lt_pi <;> linarith
+  · have hle : Real.sin (π - (y - k * π)) ≤ Real.sin (π - (x - k * π)) :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+    linarith
 
 /-- 「指标平移 $1$ 个单位产生的误差」：$|\Lambda(t+h)-\Lambda(t)|\le Ch(1+|\log h|)$（由 `abs_integral_log_cell_le`）。 -/
 theorem abs_lobachevsky_shift_le :
     ∃ C : ℝ, ∀ t h : ℝ, 0 < h → h ≤ 1 →
       |lobachevsky (t + h) - lobachevsky t| ≤ C * h * (1 + |Real.log h|) := by
-  sorry
+  obtain ⟨C, hC⟩ := abs_integral_log_cell_le
+  refine ⟨C, fun t h hh0 hh1 => ?_⟩
+  rw [lobachevsky_sub t (t + h), abs_neg]
+  exact hC t h hh0 hh1
+
+/-- $1\le m<r$ 时 $|2\sin(mh)|>0$。 -/
+private theorem s3b_two_sin_pos {a r m : ℕ} (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r)
+    (hm1 : 1 ≤ m) (hm : m < r) : 0 < |2 * Real.sin (m * stepH a r)| := by
+  have h1 := abs_sin_ge hr hr3 hcop hm1 hm
+  have hr1 : (1 : ℝ) < r := by exact_mod_cast (show 1 < r by omega)
+  have hp : 0 < Real.sin (π / r) :=
+    Real.sin_pos_of_pos_of_lt_pi (div_pos pi_pos (by linarith)) (div_lt_self pi_pos hr1)
+  rw [abs_mul, abs_two]
+  linarith
+
+/-- 和式恒等式：$h\log F(n)+\Lambda(nh)=\sum_{k<n}\bigl(h\varphi((k+1)h)-\int_{kh}^{(k+1)h}\varphi\bigr)$（$n<r$）。 -/
+private theorem s3b_identity (a r : ℕ) (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (n : ℕ)
+    (hn : n < r) :
+    stepH a r * Real.log (fProd (stepH a r) n) + lobachevsky (n * stepH a r) =
+      ∑ k ∈ Finset.range n, (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+        - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) := by
+  induction n with
+  | zero => simp [fProd, lobachevsky_zero]
+  | succ m ih =>
+    have hm : m < r := by omega
+    have ih' := ih hm
+    have hpos : ∀ j ∈ Finset.Icc 1 m, 0 < |2 * Real.sin ((j : ℝ) * stepH a r)| := by
+      intro j hj
+      rw [Finset.mem_Icc] at hj
+      exact s3b_two_sin_pos hr hr3 hcop hj.1 (by omega)
+    have hF : fProd (stepH a r) m ≠ 0 := by
+      unfold fProd
+      exact (Finset.prod_pos (fun j hj => hpos j hj)).ne'
+    have hlast : 0 < |2 * Real.sin (((m + 1 : ℕ) : ℝ) * stepH a r)| :=
+      s3b_two_sin_pos hr hr3 hcop (by omega) (by omega)
+    have hFs : fProd (stepH a r) (m + 1) =
+        fProd (stepH a r) m * |2 * Real.sin (((m + 1 : ℕ) : ℝ) * stepH a r)| := by
+      unfold fProd
+      rw [Finset.prod_Icc_succ_top (by omega)]
+    have hlog : Real.log (fProd (stepH a r) (m + 1)) =
+        Real.log (fProd (stepH a r) m) + Real.log |2 * Real.sin (((m + 1 : ℕ) : ℝ) * stepH a r)| := by
+      rw [hFs, Real.log_mul hF hlast.ne']
+    have hcast : ((m + 1 : ℕ) : ℝ) * stepH a r = ((m : ℝ) + 1) * stepH a r := by push_cast; ring
+    have hL := lobachevsky_sub ((m : ℝ) * stepH a r) (((m : ℝ) + 1) * stepH a r)
+    rw [Finset.sum_range_succ, ← ih', hlog, hcast]
+    simp only [mul_add, mul_sub]
+    linarith
+
+/-- Abel 分部求和恒等式。 -/
+private theorem s3b_abel (c v : ℕ → ℝ) (n : ℕ) :
+    ∑ k ∈ Finset.range (n + 1), c k * (v (k + 1) - v k)
+      = c n * v (n + 1) - c 0 * v 0 - ∑ k ∈ Finset.range n, (c (k + 1) - c k) * v (k + 1) := by
+  induction n with
+  | zero => simp only [zero_add, Finset.range_zero, Finset.sum_empty, sub_zero, Finset.sum_range_one]; ring
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih, Finset.sum_range_succ]
+    ring
+
+/-- Abel 界：$|\sum_{k<n}c_k(v_{k+1}-v_k)|\le M\bigl(2+\sum_{k<n}|c_{k+1}-c_k|\bigr)$，前提 $|c_k|\le1$，$|v_k|\le M$（$k\le n$）。 -/
+private theorem s3b_abel_bound (c v : ℕ → ℝ) (M : ℝ) (hM : 0 ≤ M) (n : ℕ)
+    (hc : ∀ k, |c k| ≤ 1) (hv : ∀ k ≤ n, |v k| ≤ M) :
+    |∑ k ∈ Finset.range n, c k * (v (k + 1) - v k)| ≤
+      M * (2 + ∑ k ∈ Finset.range n, |c (k + 1) - c k|) := by
+  cases n with
+  | zero => simp only [Finset.range_zero, Finset.sum_empty, abs_zero, add_zero]; linarith
+  | succ m =>
+    rw [s3b_abel c v m]
+    have h1 : |c m * v (m + 1)| ≤ M := by
+      rw [abs_mul]
+      have := mul_le_mul (hc m) (hv (m + 1) le_rfl) (abs_nonneg _) zero_le_one
+      linarith
+    have h2 : |c 0 * v 0| ≤ M := by
+      rw [abs_mul]
+      have := mul_le_mul (hc 0) (hv 0 (Nat.zero_le _)) (abs_nonneg _) zero_le_one
+      linarith
+    have h3 : |∑ k ∈ Finset.range m, (c (k + 1) - c k) * v (k + 1)| ≤
+        M * ∑ k ∈ Finset.range m, |c (k + 1) - c k| := by
+      calc |∑ k ∈ Finset.range m, (c (k + 1) - c k) * v (k + 1)|
+          ≤ ∑ k ∈ Finset.range m, |(c (k + 1) - c k) * v (k + 1)| :=
+            Finset.abs_sum_le_sum_abs _ _
+        _ ≤ ∑ k ∈ Finset.range m, M * |c (k + 1) - c k| := by
+            apply Finset.sum_le_sum
+            intro k hk
+            rw [abs_mul, mul_comm]
+            have hk' : k + 1 ≤ m + 1 := by rw [Finset.mem_range] at hk; omega
+            exact mul_le_mul_of_nonneg_right (hv (k + 1) hk') (abs_nonneg _)
+        _ = M * ∑ k ∈ Finset.range m, |c (k + 1) - c k| := by rw [Finset.mul_sum]
+    have h4 : ∑ k ∈ Finset.range m, |c (k + 1) - c k| ≤
+        ∑ k ∈ Finset.range (m + 1), |c (k + 1) - c k| :=
+      Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_subset_range.mpr (by omega))
+        (fun _ _ _ => abs_nonneg _)
+    have h5 := mul_le_mul_of_nonneg_left h4 hM
+    have key : ∀ X Y Z : ℝ, |X - Y - Z| ≤ |X| + |Y| + |Z| := by
+      intro X Y Z
+      have := abs_sub (X - Y) Z
+      have := abs_sub X Y
+      linarith
+    have hk := key (c m * v (m + 1)) (c 0 * v 0) (∑ k ∈ Finset.range m, (c (k + 1) - c k) * v (k + 1))
+    rw [mul_add]
+    linarith
+
+/-- 好格指示：$\lfloor\theta k\rfloor<\theta k$ 且 $\theta(k+1)<\lfloor\theta k\rfloor+1$ 时为 $1$，否则为 $0$。 -/
+private noncomputable def s3bGood (θ : ℝ) (k : ℕ) : ℝ :=
+  if ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) < θ * (k : ℝ) ∧ θ * ((k : ℝ) + 1) < ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) + 1
+  then 1 else 0
+
+/-- 通用的望远镜式界：若 $g_k\le D_k+[k=0]\cdot1+[k\ge1]\cdot D_{k-1}$，$D\ge0$，则 $\sum_{k\le N}g_k\le2\sum_{k\le N}D_k+1$。 -/
+private theorem s3b_telescope (g D : ℕ → ℝ) (N : ℕ) (hD : ∀ k, 0 ≤ D k)
+    (hterm : ∀ k, g k ≤ D k + (if k = 0 then 1 else D (k - 1))) :
+    ∑ k ∈ Finset.range (N + 1), g k ≤ 2 * ∑ k ∈ Finset.range (N + 1), D k + 1 := by
+  have hsum := Finset.sum_le_sum (fun k (_ : k ∈ Finset.range (N + 1)) => hterm k)
+  have e1 : ∑ k ∈ Finset.range (N + 1), (if k = 0 then (1 : ℝ) else D (k - 1)) =
+      ∑ k ∈ Finset.range N, D k + 1 := by
+    rw [Finset.sum_range_succ']
+    simp
+  rw [Finset.sum_add_distrib, e1] at hsum
+  have h3 : ∑ k ∈ Finset.range N, D k ≤ ∑ k ∈ Finset.range (N + 1), D k := by
+    rw [Finset.sum_range_succ]; linarith [hD N]
+  linarith
+
+/-- 取整计数：$\sum_{k\le N}(1-g_k)\le2\lfloor\theta(N+1)\rfloor+1$（$\theta>0$）。 -/
+private theorem s3b_count (θ : ℝ) (hθ : 0 < θ) (N : ℕ) :
+    ∑ k ∈ Finset.range (N + 1), (1 - s3bGood θ k) ≤ 2 * ((⌊θ * ((N : ℝ) + 1)⌋ : ℤ) : ℝ) + 1 := by
+  have hF : ∀ k : ℕ, ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) ≤ ((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) := by
+    intro k
+    have hle : θ * (k : ℝ) ≤ θ * ((k + 1 : ℕ) : ℝ) := by push_cast; nlinarith
+    exact_mod_cast Int.floor_mono hle
+  have hD : ∀ k : ℕ, 0 ≤ ((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) - ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) :=
+    fun k => by linarith [hF k]
+  have hterm : ∀ k : ℕ, 1 - s3bGood θ k ≤
+      (((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) - ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ)) +
+        (if k = 0 then 1 else ((⌊θ * (((k - 1) + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)
+          - ((⌊θ * ((k - 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)) := by
+    intro k
+    unfold s3bGood
+    by_cases hg : ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) < θ * (k : ℝ) ∧
+        θ * ((k : ℝ) + 1) < ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) + 1
+    · rw [if_pos hg]
+      have h1 : 0 ≤ (if k = 0 then (1 : ℝ) else ((⌊θ * (((k - 1) + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)
+          - ((⌊θ * ((k - 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)) := by
+        split_ifs with hk
+        · norm_num
+        · exact hD (k - 1)
+      linarith [hD k]
+    · rw [if_neg hg]
+      by_cases hx : ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) < θ * (k : ℝ)
+      · have hθk : ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) + 1 ≤ θ * ((k : ℝ) + 1) := by
+          by_contra hc
+          push_neg at hc
+          exact hg ⟨hx, hc⟩
+        have hint : ⌊θ * (k : ℝ)⌋ + 1 ≤ ⌊θ * ((k + 1 : ℕ) : ℝ)⌋ := by
+          apply Int.le_floor.mpr
+          push_cast
+          linarith
+        have hcast : ((⌊θ * (k : ℝ)⌋ + 1 : ℤ) : ℝ) ≤ ((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) := by
+          exact_mod_cast hint
+        rw [Int.cast_add, Int.cast_one] at hcast
+        have h1 : 0 ≤ (if k = 0 then (1 : ℝ) else ((⌊θ * (((k - 1) + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)
+            - ((⌊θ * ((k - 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ)) := by
+          split_ifs with hk
+          · norm_num
+          · exact hD (k - 1)
+        linarith [hD k]
+      · have hxq : θ * (k : ℝ) = ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) :=
+          le_antisymm (not_lt.mp hx) (Int.floor_le _)
+        cases k with
+        | zero =>
+          rw [if_pos rfl]
+          linarith [hD 0]
+        | succ j =>
+          have hjlt : ((⌊θ * (j : ℝ)⌋ : ℤ) : ℝ) < ((⌊θ * ((j + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) := by
+            have h1 := Int.floor_le (θ * (j : ℝ))
+            have h2 : θ * (j : ℝ) < θ * ((j + 1 : ℕ) : ℝ) := by push_cast; nlinarith
+            linarith [hxq]
+          have hlt : ⌊θ * (j : ℝ)⌋ < ⌊θ * ((j + 1 : ℕ) : ℝ)⌋ := by exact_mod_cast hjlt
+          have hint : ⌊θ * (j : ℝ)⌋ + 1 ≤ ⌊θ * ((j + 1 : ℕ) : ℝ)⌋ := Int.add_one_le_iff.mpr hlt
+          have hcast : ((⌊θ * (j : ℝ)⌋ + 1 : ℤ) : ℝ) ≤ ((⌊θ * ((j + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) := by
+            exact_mod_cast hint
+          rw [Int.cast_add, Int.cast_one] at hcast
+          rw [if_neg (by omega : j + 1 ≠ 0)]
+          have hj1 : j + 1 - 1 = j := by omega
+          rw [hj1]
+          have := hD (j + 1)
+          linarith
+  have hs := s3b_telescope (fun k => 1 - s3bGood θ k)
+    (fun k => ((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) - ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ)) N hD hterm
+  have hsD : ∑ k ∈ Finset.range (N + 1), (((⌊θ * ((k + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) - ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ))
+      = ((⌊θ * ((N + 1 : ℕ) : ℝ)⌋ : ℤ) : ℝ) - ((⌊θ * ((0 : ℕ) : ℝ)⌋ : ℤ) : ℝ) :=
+    Finset.sum_range_sub (fun k : ℕ => ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ)) (N + 1)
+  have e : ((N + 1 : ℕ) : ℝ) = (N : ℝ) + 1 := by push_cast; ring
+  rw [e] at hsD
+  simp only [Nat.cast_zero, mul_zero, Int.floor_zero, Int.cast_zero, sub_zero] at hsD
+  linarith
+
+/-- 符号因子 $(-1)^{\lfloor\theta k\rfloor}$。 -/
+private noncomputable def s3bSign (θ : ℝ) (k : ℕ) : ℝ := (-1 : ℝ) ^ (⌊θ * (k : ℝ)⌋)
+
+private theorem s3b_good_zero_one (θ : ℝ) (k : ℕ) : s3bGood θ k = 0 ∨ s3bGood θ k = 1 := by
+  unfold s3bGood; split_ifs <;> simp
+
+private theorem s3b_sign_abs (θ : ℝ) (k : ℕ) : |s3bSign θ k| = 1 := by
+  unfold s3bSign; simp
+
+private theorem s3b_good_cond {θ : ℝ} {k : ℕ} (hg : s3bGood θ k = 1) :
+    ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) < θ * (k : ℝ) ∧
+      θ * ((k : ℝ) + 1) < ((⌊θ * (k : ℝ)⌋ : ℤ) : ℝ) + 1 := by
+  by_contra hc
+  unfold s3bGood at hg
+  rw [if_neg hc] at hg
+  norm_num at hg
+
+/-- 好格时 $\lfloor\theta(k+1)\rfloor=\lfloor\theta k\rfloor$。 -/
+private theorem s3b_floor_eq {θ : ℝ} (hθ : 0 < θ) {k : ℕ} (hg : s3bGood θ k = 1) :
+    ⌊θ * ((k + 1 : ℕ) : ℝ)⌋ = ⌊θ * (k : ℝ)⌋ := by
+  obtain ⟨_, h2⟩ := s3b_good_cond hg
+  have hmono : ⌊θ * (k : ℝ)⌋ ≤ ⌊θ * ((k + 1 : ℕ) : ℝ)⌋ := by
+    apply Int.floor_mono
+    push_cast
+    nlinarith
+  have hlt : ⌊θ * ((k + 1 : ℕ) : ℝ)⌋ < ⌊θ * (k : ℝ)⌋ + 1 := by
+    rw [Int.floor_lt]
+    push_cast
+    exact h2
+  omega
+
+/-- 好格的分段：$\lfloor\theta k\rfloor=q$ 时，$[kh,(k+1)h]$ 落在 $\log|2\sin|$ 的一个单调段内。 -/
+private theorem s3b_good_piece (h : ℝ) (hh : 0 < h) (k : ℕ) (hk : s3bGood (2 / π * h) k = 1) :
+    (∃ i : ℤ, ⌊2 / π * h * (k : ℝ)⌋ = 2 * i ∧
+        MonotoneOn (fun w => Real.log |2 * Real.sin w|)
+          (Set.Icc ((k : ℝ) * h) (((k : ℝ) + 1) * h))) ∨
+    (∃ i : ℤ, ⌊2 / π * h * (k : ℝ)⌋ = 2 * i + 1 ∧
+        AntitoneOn (fun w => Real.log |2 * Real.sin w|)
+          (Set.Icc ((k : ℝ) * h) (((k : ℝ) + 1) * h))) := by
+  have hpi := pi_pos
+  have hpi0 : π ≠ 0 := hpi.ne'
+  obtain ⟨hJ1, hJ2⟩ := s3b_good_cond hk
+  have hx : π / 2 * ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) < (k : ℝ) * h := by
+    have h1 := mul_lt_mul_of_pos_left hJ1 (half_pos hpi)
+    have e : π / 2 * (2 / π * h * (k : ℝ)) = (k : ℝ) * h := by field_simp
+    linarith
+  have hy : ((k : ℝ) + 1) * h < π / 2 * (((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) + 1) := by
+    have h1 := mul_lt_mul_of_pos_left hJ2 (half_pos hpi)
+    have e : π / 2 * (2 / π * h * ((k : ℝ) + 1)) = ((k : ℝ) + 1) * h := by field_simp
+    linarith
+  obtain ⟨i, hi | hi⟩ := Int.even_or_odd' (⌊2 / π * h * (k : ℝ)⌋)
+  · left
+    refine ⟨i, hi, ?_⟩
+    have hq : ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) = 2 * (i : ℝ) := by rw [hi]; push_cast; ring
+    rw [hq] at hx hy
+    have e1 : π / 2 * (2 * (i : ℝ)) = (i : ℝ) * π := by ring
+    have e2 : π / 2 * (2 * (i : ℝ) + 1) = (i : ℝ) * π + π / 2 := by ring
+    rw [e1] at hx
+    rw [e2] at hy
+    have hsub : Set.Icc ((k : ℝ) * h) (((k : ℝ) + 1) * h) ⊆
+        Set.Ioc ((i : ℝ) * π) ((i : ℝ) * π + π / 2) := by
+      intro z hz
+      exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
+    exact (log_abs_two_sin_monotoneOn i).mono hsub
+  · right
+    refine ⟨i, hi, ?_⟩
+    have hq : ((⌊2 / π * h * (k : ℝ)⌋ : ℤ) : ℝ) = 2 * (i : ℝ) + 1 := by rw [hi]; push_cast; ring
+    rw [hq] at hx hy
+    have e1 : π / 2 * (2 * (i : ℝ) + 1) = (i : ℝ) * π + π / 2 := by ring
+    have e2 : π / 2 * (2 * (i : ℝ) + 1 + 1) = ((i : ℝ) + 1) * π := by ring
+    rw [e1] at hx
+    rw [e2] at hy
+    have hsub : Set.Icc ((k : ℝ) * h) (((k : ℝ) + 1) * h) ⊆
+        Set.Ico ((i : ℝ) * π + π / 2) (((i : ℝ) + 1) * π) := by
+      intro z hz
+      exact ⟨by linarith [hz.1], by linarith [hz.2]⟩
+    exact (log_abs_two_sin_antitoneOn i).mono hsub
+
+/-- 好格的单格误差与符号：$|E_k|\le h|\Delta_k|$，且 $s_k\Delta_k=|\Delta_k|$。 -/
+private theorem s3b_cell_good {h : ℝ} (hh : 0 < h) (k : ℕ) (hk : s3bGood (2 / π * h) k = 1) :
+    abs (h * Real.log |2 * Real.sin (((k : ℝ) + 1) * h)|
+        - ∫ w in ((k : ℝ) * h)..(((k : ℝ) + 1) * h), Real.log |2 * Real.sin w|) ≤
+      h * abs (Real.log |2 * Real.sin (((k : ℝ) + 1) * h)| - Real.log |2 * Real.sin ((k : ℝ) * h)|) ∧
+    s3bSign (2 / π * h) k * (Real.log |2 * Real.sin (((k : ℝ) + 1) * h)|
+        - Real.log |2 * Real.sin ((k : ℝ) * h)|) =
+      abs (Real.log |2 * Real.sin (((k : ℝ) + 1) * h)| - Real.log |2 * Real.sin ((k : ℝ) * h)|) := by
+  have e : ((k : ℝ) + 1) * h = (k : ℝ) * h + h := by ring
+  have hle : (k : ℝ) * h ≤ ((k : ℝ) + 1) * h := by nlinarith
+  rcases s3b_good_piece h hh k hk with ⟨i, hi, hmono⟩ | ⟨i, hi, hanti⟩
+  · have hsign : s3bSign (2 / π * h) k = 1 := by
+      unfold s3bSign
+      rw [hi, zpow_mul]
+      norm_num
+    have hm : Real.log |2 * Real.sin ((k : ℝ) * h)| ≤ Real.log |2 * Real.sin (((k : ℝ) + 1) * h)| :=
+      hmono ⟨le_refl _, hle⟩ ⟨hle, le_refl _⟩ hle
+    rw [e] at hmono hm ⊢
+    refine ⟨abs_right_sub_integral_le_of_monotoneOn hh.le hmono, ?_⟩
+    rw [hsign, one_mul, abs_of_nonneg (sub_nonneg.mpr hm)]
+  · have hsign : s3bSign (2 / π * h) k = -1 := by
+      unfold s3bSign
+      rw [hi, zpow_add₀ (by norm_num), zpow_mul]
+      norm_num
+    have hm : Real.log |2 * Real.sin (((k : ℝ) + 1) * h)| ≤ Real.log |2 * Real.sin ((k : ℝ) * h)| :=
+      hanti ⟨le_refl _, hle⟩ ⟨hle, le_refl _⟩ hle
+    rw [e] at hanti hm ⊢
+    refine ⟨abs_right_sub_integral_le_of_antitoneOn hh.le hanti, ?_⟩
+    rw [hsign, neg_one_mul, abs_of_nonpos (sub_nonpos.mpr hm)]
+
+/-- 相邻格的系数差：$|c_{k+1}-c_k|\le(1-g_k)+(1-g_{k+1})$，其中 $c_k=g_k s_k$。 -/
+private theorem s3b_c_diff (θ : ℝ) (hθ : 0 < θ) (k : ℕ) :
+    abs (s3bGood θ (k + 1) * s3bSign θ (k + 1) - s3bGood θ k * s3bSign θ k) ≤
+      (1 - s3bGood θ k) + (1 - s3bGood θ (k + 1)) := by
+  have hs := s3b_sign_abs θ k
+  have hs' := s3b_sign_abs θ (k + 1)
+  rcases s3b_good_zero_one θ k with hk0 | hk1 <;>
+    rcases s3b_good_zero_one θ (k + 1) with hk1' | hk1'
+  · rw [hk0, hk1']; simp
+  · rw [hk0, hk1']
+    simp [hs']
+  · rw [hk1, hk1']
+    have hfl := s3b_floor_eq hθ hk1
+    unfold s3bSign at *
+    rw [hfl]
+    simp [hs]
+  · rw [hk1, hk1']
+    have hfl := s3b_floor_eq hθ hk1
+    unfold s3bSign at *
+    rw [hfl]
+    simp
+
+/-- 坏格的单格界：$|E_k|\le(1+|C_1|(1+1/\log3))\,h\log r$（$h\le1$，$k+1<r$）。 -/
+private theorem s3b_bad_bound {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r)
+    (hcop : Nat.Coprime a r) (hh1 : stepH a r ≤ 1) (k : ℕ) (hk : k + 1 < r) (C1 : ℝ)
+    (hC1 : ∀ u h : ℝ, 0 < h → h ≤ 1 →
+      abs (∫ w in u..u + h, Real.log |2 * Real.sin w|) ≤ C1 * h * (1 + |Real.log h|)) :
+    abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+        - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) ≤
+      (1 + |C1| * (1 + 1 / Real.log 3)) * stepH a r * Real.log r := by
+  have hr1 : (1 : ℝ) < r := by exact_mod_cast (show 1 < r by omega)
+  have hrpos : (0 : ℝ) < r := by linarith
+  have ha1 : (1 : ℝ) ≤ a := by exact_mod_cast ha
+  have hh0 : 0 < stepH a r := div_pos (mul_pos (mul_pos two_pos pi_pos) (by linarith)) hrpos
+  have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have hlogr : Real.log 3 ≤ Real.log r := Real.log_le_log (by norm_num) (by exact_mod_cast hr3)
+  have hlogr0 : 0 ≤ Real.log r := by linarith
+  have hhr : stepH a r * r = 2 * π * a := by unfold stepH; field_simp
+  have hlogh : |Real.log (stepH a r)| ≤ Real.log r := by
+    have hneg : Real.log (stepH a r) ≤ 0 := Real.log_nonpos hh0.le hh1
+    rw [abs_of_nonpos hneg]
+    have h1 : 1 / (r : ℝ) ≤ stepH a r := by
+      rw [div_le_iff₀ hrpos, hhr]
+      nlinarith [Real.pi_gt_three]
+    have h2 := Real.log_le_log (by positivity) h1
+    rw [one_div, Real.log_inv] at h2
+    linarith
+  have hsamp := abs_log_sample_le hr hr3 hcop (m := k + 1) (by omega) hk
+  push_cast at hsamp
+  have hcell := hC1 ((k : ℝ) * stepH a r) (stepH a r) hh0 hh1
+  have e : ((k : ℝ) + 1) * stepH a r = (k : ℝ) * stepH a r + stepH a r := by ring
+  rw [e] at hsamp ⊢
+  have hpsi : abs (stepH a r * Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)|) ≤
+      stepH a r * Real.log r := by
+    rw [abs_mul, abs_of_pos hh0]
+    exact mul_le_mul_of_nonneg_left hsamp hh0.le
+  have hk1 : 1 + Real.log r ≤ (1 + 1 / Real.log 3) * Real.log r := by
+    have h3 : 1 ≤ Real.log r / Real.log 3 := (one_le_div hlog3).mpr hlogr
+    have e3 : (1 + 1 / Real.log 3) * Real.log r = Real.log r + Real.log r / Real.log 3 := by ring
+    linarith
+  have hI : abs (∫ w in ((k : ℝ) * stepH a r)..((k : ℝ) * stepH a r + stepH a r),
+      Real.log |2 * Real.sin w|) ≤ |C1| * (1 + 1 / Real.log 3) * (stepH a r * Real.log r) := by
+    have hpos : 0 ≤ stepH a r * (1 + |Real.log (stepH a r)|) := mul_nonneg hh0.le (by positivity)
+    have h4 : C1 * stepH a r * (1 + |Real.log (stepH a r)|) ≤
+        |C1| * stepH a r * (1 + Real.log r) := by
+      have h5 : C1 * stepH a r * (1 + |Real.log (stepH a r)|) ≤
+          |C1| * (stepH a r * (1 + |Real.log (stepH a r)|)) := by
+        have := mul_le_mul_of_nonneg_right (le_abs_self C1) hpos
+        linarith [this, show C1 * stepH a r * (1 + |Real.log (stepH a r)|) =
+          C1 * (stepH a r * (1 + |Real.log (stepH a r)|)) by ring]
+      have h6 : |C1| * (stepH a r * (1 + |Real.log (stepH a r)|)) ≤
+          |C1| * (stepH a r * (1 + Real.log r)) :=
+        mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (by linarith) hh0.le) (abs_nonneg _)
+      linarith [show |C1| * (stepH a r * (1 + Real.log r)) = |C1| * stepH a r * (1 + Real.log r) by ring]
+    have h7 : |C1| * stepH a r * (1 + Real.log r) ≤
+        |C1| * stepH a r * ((1 + 1 / Real.log 3) * Real.log r) :=
+      mul_le_mul_of_nonneg_left hk1 (by positivity)
+    have e4 : |C1| * stepH a r * ((1 + 1 / Real.log 3) * Real.log r) =
+        |C1| * (1 + 1 / Real.log 3) * (stepH a r * Real.log r) := by ring
+    linarith [hcell]
+  have e5 : (1 + |C1| * (1 + 1 / Real.log 3)) * stepH a r * Real.log r =
+      stepH a r * Real.log r + |C1| * (1 + 1 / Real.log 3) * (stepH a r * Real.log r) := by ring
+  rw [e5]
+  linarith [abs_sub (stepH a r * Real.log |2 * Real.sin ((k : ℝ) * stepH a r + stepH a r)|)
+    (∫ w in ((k : ℝ) * stepH a r)..((k : ℝ) * stepH a r + stepH a r), Real.log |2 * Real.sin w|)]
 
 /-- 「对所有 $0\le n<r$，有一致估计 $h\log F(n)=-\Lambda(nh)+O_a(h\log r)$」：对每个 $a\ge1$，存在常数 $C$，
 使得对所有与 $a$ 互素的奇数 $r\ge3$ 与 $0\le n<r$，$|h\log F(n)+\Lambda(nh)|\le Ch\log r$。 -/
@@ -208,7 +1001,198 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
     ∃ C : ℝ, ∀ r : ℕ, Odd r → 3 ≤ r → Nat.Coprime a r → ∀ n : ℕ, n < r →
       |stepH a r * Real.log (fProd (stepH a r) n) + lobachevsky (n * stepH a r)| ≤
         C * stepH a r * Real.log r := by
-  sorry
+  obtain ⟨C1, hC1⟩ := abs_integral_log_cell_le
+  have hpi := pi_pos
+  have hpi3 := Real.pi_gt_three
+  have hΛ : 0 < lobachevsky (π / 6) := lobachevsky_pi_div_six_pos
+  have hlog3 : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  have hinv3 : 0 < 1 / Real.log 3 := one_div_pos.mpr hlog3
+  have ha1 : (1 : ℝ) ≤ a := by exact_mod_cast ha
+  obtain ⟨K0, hK0def⟩ : ∃ K0 : ℝ, K0 = 1 + |C1| * (1 + 1 / Real.log 3) := ⟨_, rfl⟩
+  have hK0 : 0 ≤ K0 := by rw [hK0def]; nlinarith [abs_nonneg C1]
+  obtain ⟨Kc, hKcdef⟩ : ∃ Kc : ℝ, Kc = 2 * π * a * (1 + 2 * lobachevsky (π / 6) / Real.log 3) :=
+    ⟨_, rfl⟩
+  have hKc : 0 ≤ Kc := by
+    rw [hKcdef]
+    have h2 : 0 ≤ 2 * lobachevsky (π / 6) / Real.log 3 := div_nonneg (by linarith) hlog3.le
+    exact mul_nonneg (by positivity) (by linarith)
+  refine ⟨(K0 * (8 * a + 1) + (16 * a + 4)) + Kc, fun r hr hr3 hcop n hn => ?_⟩
+  have hr1 : (1 : ℝ) < r := by exact_mod_cast (show 1 < r by omega)
+  have hrpos : (0 : ℝ) < r := by linarith
+  have hlogr : Real.log 3 ≤ Real.log r := Real.log_le_log (by norm_num) (by exact_mod_cast hr3)
+  have hlogr0 : 0 ≤ Real.log r := by linarith
+  have hh0 : 0 < stepH a r := div_pos (mul_pos (mul_pos two_pos hpi) (by linarith)) hrpos
+  have hhr : stepH a r * r = 2 * π * a := by unfold stepH; field_simp
+  have hid := s3b_identity a r hr hr3 hcop n hn
+  rw [hid]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+  rcases le_total (stepH a r) 1 with hh1 | hh1
+  · -- 主情形：h ≤ 1
+    have hθ0 : 0 < 2 / π * stepH a r := mul_pos (div_pos two_pos hpi) hh0
+    have hper : ∀ k ∈ Finset.range n,
+        abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) ≤
+          K0 * stepH a r * Real.log r * (1 - s3bGood (2 / π * stepH a r) k) +
+            stepH a r * (s3bGood (2 / π * stepH a r) k * s3bSign (2 / π * stepH a r) k *
+              (Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+                - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|)) := by
+      intro k hk
+      rw [Finset.mem_range] at hk
+      rcases s3b_good_zero_one (2 / π * stepH a r) k with hg0 | hg1
+      · have hb := s3b_bad_bound ha hr hr3 hcop hh1 k (by omega) C1 hC1
+        rw [← hK0def] at hb
+        rw [hg0]
+        simp only [sub_zero, zero_mul, mul_zero, add_zero, mul_one]
+        exact hb
+      · obtain ⟨hc1, hc2⟩ := s3b_cell_good hh0 k hg1
+        rw [hg1, one_mul, hc2]
+        simp only [sub_self, mul_zero, zero_add]
+        exact hc1
+    have hsumE := Finset.sum_le_sum hper
+    rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hsumE
+    have hθr : 2 / π * stepH a r * r = 4 * a := by
+      have e : 2 / π * stepH a r * r = 2 / π * (stepH a r * r) := by ring
+      rw [e, hhr]
+      field_simp
+      ring
+    have hn1 : n + 1 ≤ r := hn
+    have hnr' : (n : ℝ) + 1 ≤ r := by exact_mod_cast hn1
+    have hT1 : ∑ k ∈ Finset.range (n + 1), (1 - s3bGood (2 / π * stepH a r) k) ≤ 8 * a + 1 := by
+      have hc := s3b_count (2 / π * stepH a r) hθ0 n
+      have hfl := Int.floor_le (2 / π * stepH a r * ((n : ℝ) + 1))
+      have hmul : 2 / π * stepH a r * ((n : ℝ) + 1) ≤ 2 / π * stepH a r * r :=
+        mul_le_mul_of_nonneg_left hnr' hθ0.le
+      linarith
+    have hnn0 : ∀ k, 0 ≤ 1 - s3bGood (2 / π * stepH a r) k := by
+      intro k
+      rcases s3b_good_zero_one (2 / π * stepH a r) k with h0 | h0 <;> rw [h0] <;> norm_num
+    have hT : ∑ k ∈ Finset.range n, (1 - s3bGood (2 / π * stepH a r) k) ≤ 8 * a + 1 := by
+      rw [Finset.sum_range_succ] at hT1
+      linarith [hnn0 n]
+    have hX : ∑ k ∈ Finset.range n,
+        abs (s3bGood (2 / π * stepH a r) (k + 1) * s3bSign (2 / π * stepH a r) (k + 1)
+          - s3bGood (2 / π * stepH a r) k * s3bSign (2 / π * stepH a r) k) ≤ 2 * (8 * a + 1) := by
+      have h1 := Finset.sum_le_sum
+        (fun k (_ : k ∈ Finset.range n) => s3b_c_diff (2 / π * stepH a r) hθ0 k)
+      have h2 : ∑ k ∈ Finset.range n, (1 - s3bGood (2 / π * stepH a r) (k + 1)) ≤ 8 * a + 1 := by
+        rw [Finset.sum_range_succ'] at hT1
+        linarith [hnn0 0]
+      rw [Finset.sum_add_distrib] at h1
+      linarith
+    obtain ⟨c, hcdef⟩ : ∃ c : ℕ → ℝ,
+        c = fun k => s3bGood (2 / π * stepH a r) k * s3bSign (2 / π * stepH a r) k := ⟨_, rfl⟩
+    obtain ⟨v, hvdef⟩ : ∃ v : ℕ → ℝ,
+        v = fun k : ℕ => Real.log |2 * Real.sin ((k : ℝ) * stepH a r)| := ⟨_, rfl⟩
+    have hc : ∀ k, |c k| ≤ 1 := by
+      intro k
+      rw [hcdef]
+      simp only
+      rw [abs_mul]
+      rcases s3b_good_zero_one (2 / π * stepH a r) k with h0 | h0 <;> rw [h0] <;>
+        simp [s3b_sign_abs]
+    have hv : ∀ k ≤ n, |v k| ≤ Real.log r := by
+      intro k hk
+      rw [hvdef]
+      simp only
+      rcases Nat.eq_zero_or_pos k with hk0 | hkpos
+      · rw [hk0]; simp [hlogr0]
+      · exact abs_log_sample_le hr hr3 hcop hkpos (by omega)
+    have hA := s3b_abel_bound c v (Real.log r) hlogr0 n hc hv
+    have hAeq : ∑ k ∈ Finset.range n, s3bGood (2 / π * stepH a r) k * s3bSign (2 / π * stepH a r) k *
+        (Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|)
+        = ∑ k ∈ Finset.range n, c k * (v (k + 1) - v k) := by
+      apply Finset.sum_congr rfl
+      intro k _
+      rw [hcdef, hvdef]
+      simp only [Nat.cast_succ]
+    rw [← hAeq] at hA
+    have hXc : ∑ k ∈ Finset.range n, |c (k + 1) - c k| ≤ 2 * (8 * a + 1) := by
+      rw [hcdef]
+      exact hX
+    have hSabs : ∑ k ∈ Finset.range n, s3bGood (2 / π * stepH a r) k * s3bSign (2 / π * stepH a r) k *
+        (Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|) ≤ Real.log r * (16 * a + 4) := by
+      have h1 := le_abs_self (∑ k ∈ Finset.range n, s3bGood (2 / π * stepH a r) k *
+        s3bSign (2 / π * stepH a r) k *
+        (Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|))
+      have h2 := mul_le_mul_of_nonneg_left (by linarith [hXc] : 2 + ∑ k ∈ Finset.range n, |c (k + 1) - c k| ≤ 16 * a + 4) hlogr0
+      linarith
+    have hK1 : K0 * stepH a r * Real.log r *
+        (∑ k ∈ Finset.range n, (1 - s3bGood (2 / π * stepH a r) k)) ≤
+        K0 * stepH a r * Real.log r * (8 * a + 1) :=
+      mul_le_mul_of_nonneg_left hT (mul_nonneg (mul_nonneg hK0 hh0.le) hlogr0)
+    have hK2 : stepH a r * (∑ k ∈ Finset.range n, s3bGood (2 / π * stepH a r) k *
+        s3bSign (2 / π * stepH a r) k *
+        (Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - Real.log |2 * Real.sin ((k : ℝ) * stepH a r)|)) ≤
+        stepH a r * (Real.log r * (16 * a + 4)) :=
+      mul_le_mul_of_nonneg_left hSabs hh0.le
+    have hK3 : 0 ≤ Kc * stepH a r * Real.log r :=
+      mul_nonneg (mul_nonneg hKc hh0.le) hlogr0
+    linarith
+  · -- 粗情形：h ≥ 1，此时 r < 2πa
+    have hcr : ∀ k ∈ Finset.range n,
+        abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|
+          - ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|) ≤
+          stepH a r * Real.log r + 2 * lobachevsky (π / 6) := by
+      intro k hk
+      rw [Finset.mem_range] at hk
+      have hs := abs_log_sample_le hr hr3 hcop (m := k + 1) (by omega) (by omega)
+      push_cast at hs
+      have hI : abs (∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r),
+          Real.log |2 * Real.sin w|) ≤ 2 * lobachevsky (π / 6) := by
+        have hL := lobachevsky_sub ((k : ℝ) * stepH a r) (((k : ℝ) + 1) * stepH a r)
+        have hJ : ∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r),
+            Real.log |2 * Real.sin w|
+            = lobachevsky ((k : ℝ) * stepH a r) - lobachevsky (((k : ℝ) + 1) * stepH a r) := by
+          linarith
+        rw [hJ]
+        have h1 := abs_lobachevsky_le (((k : ℝ) + 1) * stepH a r)
+        have h2 := abs_lobachevsky_le ((k : ℝ) * stepH a r)
+        have h3 := abs_sub (lobachevsky ((k : ℝ) * stepH a r))
+          (lobachevsky (((k : ℝ) + 1) * stepH a r))
+        linarith
+      have hp : abs (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|) ≤
+          stepH a r * Real.log r := by
+        rw [abs_mul, abs_of_pos hh0]
+        exact mul_le_mul_of_nonneg_left hs hh0.le
+      have h4 := abs_sub (stepH a r * Real.log |2 * Real.sin (((k : ℝ) + 1) * stepH a r)|)
+        (∫ w in ((k : ℝ) * stepH a r)..(((k : ℝ) + 1) * stepH a r), Real.log |2 * Real.sin w|)
+      linarith
+    have hsum := Finset.sum_le_sum hcr
+    rw [Finset.sum_const, Finset.card_range, nsmul_eq_mul] at hsum
+    have hrle : (r : ℝ) ≤ 2 * π * a := by
+      rw [← hhr]
+      nlinarith
+    have hnr : (n : ℝ) ≤ 2 * π * a := by
+      have : (n : ℝ) ≤ r := by exact_mod_cast hn.le
+      linarith
+    have hP : Real.log 3 ≤ stepH a r * Real.log r := by
+      have : 1 * Real.log r ≤ stepH a r * Real.log r := mul_le_mul_of_nonneg_right hh1 hlogr0
+      linarith
+    have hq : 2 * lobachevsky (π / 6) ≤
+        2 * lobachevsky (π / 6) / Real.log 3 * (stepH a r * Real.log r) := by
+      have h3 := mul_le_mul_of_nonneg_left hP
+        (div_nonneg (by linarith : (0 : ℝ) ≤ 2 * lobachevsky (π / 6)) hlog3.le)
+      have e : 2 * lobachevsky (π / 6) / Real.log 3 * Real.log 3 = 2 * lobachevsky (π / 6) :=
+        div_mul_cancel₀ _ hlog3.ne'
+      linarith
+    have hpos : 0 ≤ stepH a r * Real.log r + 2 * lobachevsky (π / 6) :=
+      add_nonneg (mul_nonneg hh0.le hlogr0) (by linarith)
+    have hK : 0 ≤ K0 * (8 * a + 1) + (16 * a + 4) := by
+      have : (0 : ℝ) ≤ 8 * a + 1 := by linarith
+      nlinarith
+    calc _ ≤ (n : ℝ) * (stepH a r * Real.log r + 2 * lobachevsky (π / 6)) := hsum
+      _ ≤ 2 * π * a * (stepH a r * Real.log r + 2 * lobachevsky (π / 6)) :=
+          mul_le_mul_of_nonneg_right hnr hpos
+      _ ≤ (K0 * (8 * a + 1) + (16 * a + 4) + Kc) * stepH a r * Real.log r := by
+          rw [hKcdef]
+          have h5 := mul_le_mul_of_nonneg_left hq (by positivity : (0 : ℝ) ≤ 2 * π * a)
+          have h6 : 0 ≤ (K0 * (8 * a + 1) + (16 * a + 4)) * (stepH a r * Real.log r) :=
+            mul_nonneg hK (mul_nonneg hh0.le hlogr0)
+          nlinarith [h5, h6]
 
 /-! ### 第 191 至 193 行：化成 Φ（式 (3.2)） -/
 
