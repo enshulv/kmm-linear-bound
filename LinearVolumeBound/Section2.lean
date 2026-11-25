@@ -977,19 +977,283 @@ theorem omega_ratio_le {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {z : ℂ} (hz :
         congr 1
         field_simp
 
+/-- 辅助：节点下标集有 $2N$ 个元素。 -/
+theorem s4b_card_nodeIdx (N : ℕ) : (nodeIdx N).card = 2 * N := by
+  unfold nodeIdx
+  rw [Finset.card_product, Finset.card_univ, Fintype.card_bool, Nat.card_Icc]
+  omega
+
+/-- 辅助：$aN\,u_j^\pm=\pm(j-1/2)$（$a,N\ge1$）。 -/
+theorem s4b_nodeU_mul {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) (s : Bool) (j : ℕ) :
+    nodeU a N s j * (a * N) = (if s then 1 else -1) * ((j : ℝ) - 1 / 2) := by
+  have ha' : (0 : ℝ) < a := by exact_mod_cast (show 0 < a by omega)
+  have hN' : (0 : ℝ) < N := by exact_mod_cast (show 0 < N by omega)
+  unfold nodeU
+  field_simp
+
+/-- 辅助：节点不为 $0$。 -/
+theorem s4b_nodeU_ne_zero {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × ℕ} (hx : x ∈ nodeIdx N) :
+    (nodeU a N x.1 x.2 : ℂ) ≠ 0 := by
+  obtain ⟨s, j⟩ := x
+  obtain ⟨hj1, -⟩ := s4b_mem_nodeIdx hx
+  have hj1' : (1 : ℝ) ≤ j := by exact_mod_cast hj1
+  intro h
+  have h0 : nodeU a N s j = 0 := by exact_mod_cast h
+  have e := s4b_nodeU_mul ha hN s j
+  rw [h0, zero_mul] at e
+  cases s <;> simp only [Bool.false_eq_true, ite_false, ite_true] at e <;> linarith
+
+/-- 辅助：节点两两不同。 -/
+theorem s4b_nodeU_injOn {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) :
+    Set.InjOn (fun x : Bool × ℕ => (nodeU a N x.1 x.2 : ℂ)) (nodeIdx N) := by
+  rintro ⟨s, j⟩ hx ⟨t, k⟩ hy hxy
+  have hxy' : nodeU a N s j = nodeU a N t k := Complex.ofReal_injective hxy
+  obtain ⟨hj1, -⟩ := s4b_mem_nodeIdx hx
+  obtain ⟨hk1, -⟩ := s4b_mem_nodeIdx hy
+  have hj1' : (1 : ℝ) ≤ j := by exact_mod_cast hj1
+  have hk1' : (1 : ℝ) ≤ k := by exact_mod_cast hk1
+  have e := s4b_nodeU_mul ha hN s j
+  rw [hxy', s4b_nodeU_mul ha hN t k] at e
+  cases s <;> cases t <;> simp only [Bool.false_eq_true, ite_false, ite_true] at e
+  · have : (j : ℝ) = k := by linarith
+    simp only [Prod.mk.injEq, true_and]
+    exact_mod_cast this
+  · linarith
+  · linarith
+  · have : (j : ℝ) = k := by linarith
+    simp only [Prod.mk.injEq, true_and]
+    exact_mod_cast this
+
+/-- 辅助：$\|u_j^\pm\|<1/2$（$a\ge3$），节点在积分圆内。 -/
+theorem s4b_norm_nodeU_lt_half {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {x : Bool × ℕ} (hx : x ∈ nodeIdx N) :
+    ‖(nodeU a N x.1 x.2 : ℂ)‖ < 1 / 2 := by
+  have ha' : (3 : ℝ) ≤ a := by exact_mod_cast ha
+  have h := abs_nodeU_lt (show 1 ≤ a by omega) hN hx
+  have : 1 / (a : ℝ) ≤ 1 / 3 := by
+    rw [div_le_div_iff₀ (by linarith) (by norm_num)]
+    linarith
+  rw [Complex.norm_real, Real.norm_eq_abs]
+  linarith
+
+/-- 辅助：中心权重写成复数乘积。 -/
+theorem s4b_centerWeight_cast (a N : ℕ) (x : Bool × ℕ) :
+    (centerWeight a N x : ℂ) = ∏ y ∈ (nodeIdx N).erase x,
+      (0 - (nodeU a N y.1 y.2 : ℂ)) / ((nodeU a N x.1 x.2 : ℂ) - (nodeU a N y.1 y.2 : ℂ)) := by
+  unfold centerWeight
+  push_cast
+  rfl
+
+/-- 辅助（Lagrange 插值的多项式恒等式）：$\Omega(z)-\Omega(0)=z\sum_xw_x\prod_{y\ne x}(z-u_y)$。
+两边之差是次数不超过 $2N$ 的多项式，在 $0$ 与 $2N$ 个节点上为零，故恒为零。 -/
+theorem s4b_omega_lagrange {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) (z : ℂ) :
+    omegaC a N z - omegaC a N 0 =
+      z * ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) *
+        ∏ y ∈ (nodeIdx N).erase x, (z - (nodeU a N y.1 y.2 : ℂ)) := by
+  classical
+  set u : Bool × ℕ → ℂ := fun x => (nodeU a N x.1 x.2 : ℂ) with hu
+  set S := nodeIdx N with hS
+  have hinj : Set.InjOn u S := s4b_nodeU_injOn ha hN
+  let P : Polynomial ℂ := ∏ x ∈ S, (Polynomial.X - Polynomial.C (u x)) - Polynomial.C (omegaC a N 0) -
+      Polynomial.X * ∑ x ∈ S, Polynomial.C (centerWeight a N x : ℂ) *
+        ∏ y ∈ S.erase x, (Polynomial.X - Polynomial.C (u y))
+  have hevalP : ∀ w, P.eval w = omegaC a N w - omegaC a N 0 -
+      w * ∑ x ∈ S, (centerWeight a N x : ℂ) * ∏ y ∈ S.erase x, (w - u y) := by
+    intro w
+    simp only [P, Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_X, Polynomial.eval_C,
+      Polynomial.eval_prod, Polynomial.eval_finsetSum, omegaC, u, S]
+  have hcard := s4b_card_nodeIdx N
+  have hprod_deg : ∀ T : Finset (Bool × ℕ),
+      (∏ y ∈ T, (Polynomial.X - Polynomial.C (u y))).natDegree ≤ T.card := by
+    intro T
+    refine (Polynomial.natDegree_prod_le _ _).trans ?_
+    calc ∑ y ∈ T, (Polynomial.X - Polynomial.C (u y)).natDegree
+        ≤ ∑ _y ∈ T, 1 :=
+          Finset.sum_le_sum (f := fun y => (Polynomial.X - Polynomial.C (u y)).natDegree)
+            fun y _ => Polynomial.natDegree_X_sub_C_le _
+      _ = T.card := by simp
+  have hdeg : P.natDegree ≤ 2 * N := by
+    have h1 : (∏ x ∈ S, (Polynomial.X - Polynomial.C (u x))).natDegree ≤ 2 * N :=
+      (hprod_deg S).trans hcard.le
+    have h2 : (Polynomial.X * ∑ x ∈ S, Polynomial.C (centerWeight a N x : ℂ) *
+        ∏ y ∈ S.erase x, (Polynomial.X - Polynomial.C (u y))).natDegree ≤ 2 * N := by
+      refine Polynomial.natDegree_mul_le.trans ?_
+      have hs : (∑ x ∈ S, Polynomial.C (centerWeight a N x : ℂ) *
+          ∏ y ∈ S.erase x, (Polynomial.X - Polynomial.C (u y))).natDegree ≤ 2 * N - 1 := by
+        refine Polynomial.natDegree_sum_le_of_forall_le _ _ fun x hx => ?_
+        refine (Polynomial.natDegree_C_mul_le _ _).trans ((hprod_deg _).trans ?_)
+        rw [Finset.card_erase_of_mem hx, hcard]
+      have hX := Polynomial.natDegree_X_le (R := ℂ)
+      omega
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le ?_ h2)
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le h1 ?_)
+    rw [Polynomial.natDegree_C]
+    omega
+  have hroot0 : P.eval 0 = 0 := by
+    rw [hevalP]
+    ring
+  have hrootu : ∀ x ∈ S, P.eval (u x) = 0 := by
+    intro x hx
+    rw [hevalP]
+    have hΩ : omegaC a N (u x) = 0 :=
+      Finset.prod_eq_zero hx (sub_self _)
+    have hsum : ∑ x' ∈ S, (centerWeight a N x' : ℂ) * ∏ y ∈ S.erase x', (u x - u y)
+        = ∏ y ∈ S.erase x, (0 - u y) := by
+      rw [Finset.sum_eq_single x]
+      · rw [s4b_centerWeight_cast, ← Finset.prod_mul_distrib]
+        refine Finset.prod_congr rfl fun y hy => ?_
+        have hne : u x - u y ≠ 0 := by
+          rw [sub_ne_zero]
+          intro h
+          exact (Finset.ne_of_mem_erase hy) (hinj (Finset.mem_of_mem_erase hy) hx h.symm)
+        exact div_mul_cancel₀ _ hne
+      · intro x' _ hx'
+        rw [Finset.prod_eq_zero (i := x) (Finset.mem_erase.2 ⟨fun h => hx' h.symm, hx⟩) (sub_self _),
+          mul_zero]
+      · intro h
+        exact absurd hx h
+    have hΩ0 : omegaC a N 0 = (0 - u x) * ∏ y ∈ S.erase x, (0 - u y) :=
+      (Finset.mul_prod_erase S (fun y => 0 - u y) hx).symm
+    rw [hΩ, hsum, hΩ0]
+    ring
+  have hP : P = 0 := by
+    refine Polynomial.eq_zero_of_natDegree_lt_card_of_eval_eq_zero' P (insert 0 (S.image u)) ?_ ?_
+    · intro w hw
+      rcases Finset.mem_insert.1 hw with rfl | hw
+      · exact hroot0
+      · obtain ⟨x, hx, rfl⟩ := Finset.mem_image.1 hw
+        exact hrootu x hx
+    · have h0 : (0 : ℂ) ∉ S.image u := by
+        intro h
+        obtain ⟨x, hx, hx0⟩ := Finset.mem_image.1 h
+        exact s4b_nodeU_ne_zero ha hN hx hx0
+      rw [Finset.card_insert_of_notMem h0, Finset.card_image_of_injOn hinj, hcard]
+      omega
+  have := hevalP z
+  rw [hP, Polynomial.eval_zero] at this
+  linear_combination -this
+
+/-- 辅助（部分分式）：圆周 $|z|=1/2$ 上
+$\frac{G(z)\Omega(0)}{z\Omega(z)}=\frac{G(z)}{z}-\sum_xw_x\frac{G(z)}{z-u_x}$。 -/
+theorem s4b_partial_fraction {G : ℂ → ℂ} {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {z : ℂ} (hz : ‖z‖ = 1 / 2) :
+    G z * omegaC a N 0 / (z * omegaC a N z) =
+      (z - 0)⁻¹ • G z - ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) •
+        ((z - (nodeU a N x.1 x.2 : ℂ))⁻¹ • G z) := by
+  have hz0 : z ≠ 0 := by
+    intro h
+    rw [h, norm_zero] at hz
+    norm_num at hz
+  have hzu : ∀ x ∈ nodeIdx N, z - (nodeU a N x.1 x.2 : ℂ) ≠ 0 := by
+    intro x hx h
+    rw [sub_eq_zero] at h
+    have := s4b_norm_nodeU_lt_half ha hN hx
+    rw [← h, hz] at this
+    exact lt_irrefl _ this
+  have hΩ : omegaC a N z ≠ 0 := Finset.prod_ne_zero_iff.2 hzu
+  have herase : ∀ x ∈ nodeIdx N, ∏ y ∈ (nodeIdx N).erase x, (z - (nodeU a N y.1 y.2 : ℂ))
+      = omegaC a N z * (z - (nodeU a N x.1 x.2 : ℂ))⁻¹ := by
+    intro x hx
+    rw [eq_mul_inv_iff_mul_eq₀ (hzu x hx), mul_comm]
+    exact Finset.mul_prod_erase _ (fun y : Bool × ℕ => z - (nodeU a N y.1 y.2 : ℂ)) hx
+  have hΩ0 : omegaC a N 0 = omegaC a N z -
+      z * (omegaC a N z * ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) *
+        (z - (nodeU a N x.1 x.2 : ℂ))⁻¹) := by
+    have h := s4b_omega_lagrange (show 1 ≤ a by omega) hN z
+    rw [Finset.sum_congr rfl fun x hx => by rw [herase x hx]] at h
+    have hre : ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) *
+          (omegaC a N z * (z - (nodeU a N x.1 x.2 : ℂ))⁻¹)
+        = omegaC a N z * ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) *
+          (z - (nodeU a N x.1 x.2 : ℂ))⁻¹ := by
+      rw [Finset.mul_sum]
+      exact Finset.sum_congr rfl fun x _ => by ring
+    rw [hre] at h
+    linear_combination -h
+  have hsum : ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) • ((z - (nodeU a N x.1 x.2 : ℂ))⁻¹ • G z)
+      = (∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) * (z - (nodeU a N x.1 x.2 : ℂ))⁻¹) * G z := by
+    rw [Finset.sum_mul]
+    refine Finset.sum_congr rfl fun x _ => ?_
+    simp only [smul_eq_mul]
+    ring
+  rw [hsum, hΩ0, sub_zero, smul_eq_mul]
+  field_simp
+
+/-- 辅助：$(z-c)^{-1}G(z)$ 在圆周 $|z|=1/2$ 上连续（$\|c\|<1/2$）。 -/
+theorem s4b_continuousOn_inv_smul {G : ℂ → ℂ} {ρ : ℝ} (hρ : 1 / 2 < ρ)
+    (hG : DifferentiableOn ℂ G (Metric.ball 0 ρ)) {c : ℂ} (hc : ‖c‖ < 1 / 2) :
+    ContinuousOn (fun z => (z - c)⁻¹ • G z) (Metric.sphere 0 (1 / 2)) := by
+  apply ContinuousOn.fun_smul
+  · apply ContinuousOn.inv₀ (continuousOn_id.sub continuousOn_const)
+    intro z hz h
+    have h' : z - c = 0 := h
+    rw [sub_eq_zero] at h'
+    rw [mem_sphere_zero_iff_norm, h'] at hz
+    linarith
+  · refine hG.continuousOn.mono fun z hz => ?_
+    rw [mem_sphere_zero_iff_norm] at hz
+    rw [mem_ball_zero_iff]
+    linarith
+
 /-- 「对 $G_N(z)\Omega(0)/(z\Omega(z))$ 沿 $|z|=1/2$ 运用留数定理」：围道积分等于 $2\pi i\,(G(0)-I(0))$
 （$G$ 在半径大于 $1/2$ 的圆盘上全纯，节点都在圆内）。 -/
 theorem residue_identity {G : ℂ → ℂ} {ρ : ℝ} (hρ : 1 / 2 < ρ) (hG : DifferentiableOn ℂ G (Metric.ball 0 ρ))
     {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) :
     (∮ z in C(0, 1 / 2), G z * omegaC a N 0 / (z * omegaC a N z)) =
       2 * π * Complex.I * (G 0 - lagrangeCenter a N G) := by
-  sorry
+  have hR : (0 : ℝ) ≤ 1 / 2 := by norm_num
+  have hcl : DifferentiableOn ℂ G (Metric.closedBall 0 (1 / 2)) :=
+    hG.mono (Metric.closedBall_subset_ball hρ)
+  have hu : ∀ x ∈ nodeIdx N, ‖(nodeU a N x.1 x.2 : ℂ)‖ < 1 / 2 :=
+    fun x hx => s4b_norm_nodeU_lt_half ha hN hx
+  have hcont : ∀ c : ℂ, ‖c‖ < 1 / 2 → ContinuousOn (fun z => (z - c)⁻¹ • G z) (Metric.sphere 0 (1 / 2)) :=
+    fun c hc => s4b_continuousOn_inv_smul hρ hG hc
+  -- 被积函数拆成部分分式：一个在 0 的单极点，加 2N 个在节点的单极点
+  rw [circleIntegral.integral_congr hR
+    (fun z hz => s4b_partial_fraction (G := G) ha hN (mem_sphere_zero_iff_norm.1 hz))]
+  have hterm : ∀ x ∈ nodeIdx N, CircleIntegrable
+      (fun z => (centerWeight a N x : ℂ) • ((z - (nodeU a N x.1 x.2 : ℂ))⁻¹ • G z)) 0 (1 / 2) :=
+    fun x hx => ContinuousOn.circleIntegrable hR ((hcont _ (hu x hx)).fun_const_smul _)
+  rw [circleIntegral.integral_sub (ContinuousOn.circleIntegrable hR (hcont 0 (by simp)))
+      (ContinuousOn.circleIntegrable hR (continuousOn_finsetSum _ fun x hx =>
+        (hcont _ (hu x hx)).fun_const_smul _)),
+    circleIntegral.integral_fun_sum hterm]
+  -- 每个单极点套 Cauchy 积分公式
+  rw [hcl.circleIntegral_sub_inv_smul (mem_ball_zero_iff.2 (by simp))]
+  rw [Finset.sum_congr rfl fun x hx => by
+    rw [circleIntegral.integral_smul, hcl.circleIntegral_sub_inv_smul (mem_ball_zero_iff.2 (hu x hx))]]
+  unfold lagrangeCenter
+  simp only [smul_eq_mul]
+  rw [mul_sub, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun x _ => ?_
+  ring
 
 /-- 「立得插值误差 $|G_N(0)-I(0)|\le e^{MN}(2/(a-2))^{2N}$」：圆周上 $|G|\le B$ 时误差不超过 $B(2/(a-2))^{2N}$。 -/
 theorem interp_error_le {G : ℂ → ℂ} {ρ : ℝ} (hρ : 1 / 2 < ρ) (hG : DifferentiableOn ℂ G (Metric.ball 0 ρ))
     {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N) {B : ℝ} (hB : ∀ z : ℂ, ‖z‖ = 1 / 2 → ‖G z‖ ≤ B) :
     ‖G 0 - lagrangeCenter a N G‖ ≤ B * (2 / ((a : ℝ) - 2)) ^ (2 * N) := by
-  sorry
+  set K := (2 / ((a : ℝ) - 2)) ^ (2 * N) with hK
+  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB (1 / 2) (by norm_num))
+  -- 圆周上被积函数的界：$|G|\cdot|\Omega(0)/\Omega(z)|/|z|\le 2BK$
+  have hbound : ∀ z ∈ Metric.sphere (0 : ℂ) (1 / 2),
+      ‖G z * omegaC a N 0 / (z * omegaC a N z)‖ ≤ 2 * B * K := by
+    intro z hz
+    rw [mem_sphere_zero_iff_norm] at hz
+    have hr := omega_ratio_le ha hN hz
+    have hGz := hB z hz
+    have e : G z * omegaC a N 0 / (z * omegaC a N z) = G z * (omegaC a N 0 / omegaC a N z) / z := by
+      ring
+    rw [e, norm_div, norm_mul, hz]
+    have : ‖G z‖ * ‖omegaC a N 0 / omegaC a N z‖ ≤ B * K :=
+      mul_le_mul hGz hr (norm_nonneg _) hB0
+    linarith
+  have hint := circleIntegral.norm_integral_le_of_norm_le_const (by norm_num) hbound
+  rw [residue_identity hρ hG ha hN, norm_mul] at hint
+  have hnorm : ‖2 * (π : ℂ) * Complex.I‖ = 2 * π := by
+    rw [norm_mul, norm_mul, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos Real.pi_pos]
+    norm_num
+  rw [hnorm] at hint
+  have hpi : 0 < 2 * π := by positivity
+  nlinarith
 
 /-- 「$e^{MN}(2/(a-2))^{2N}<1$」（$e^M(2/(a-2))^2<1$、$N\ge1$）。 -/
 theorem interp_error_lt_one {M : ℝ} {a N : ℕ} (ha : 3 ≤ a) (hN : 1 ≤ N)
