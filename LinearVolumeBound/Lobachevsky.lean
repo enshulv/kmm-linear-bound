@@ -8,7 +8,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # Lobachevsky 函数 Λ
 
-原稿第 4 节开头定义并使用的函数
+原稿第 1 节（第 39 行）引入、第 3 节（第 183 行）重述，第 4 至 7 节反复使用的函数
 
 $$\Lambda(t) = -\int_0^t \log\lvert 2\sin w\rvert\,dw$$
 
@@ -19,7 +19,9 @@ $\frac12\Lambda(2x) = \Lambda(x) + \Lambda(x+\pi/2)$、$\Lambda(\pi/3) = \frac23
 ## Lean 的约定值
 
 `Real.log 0 = 0`，所以被积函数在 $w \in \pi\mathbb Z$（$\sin w = 0$）处取值 0，而数学上那里是 $-\infty$。
-这些点是可数集、测度为零，不影响积分，所以 `lobachevsky` 的值与数学定义一致。
+这些点是可数集、测度为零，不影响积分。另外，Mathlib 的区间积分在被积函数不可积时取 0；
+被积函数在任何有界区间上可积（`intervalIntegrable_log_abs_two_sin`），不落入这条约定。
+所以 `lobachevsky` 的值与数学定义一致。
 导数公式只在 $\sin t \ne 0$ 处陈述，那里没有约定值。
 -/
 
@@ -29,7 +31,7 @@ namespace LinearVolumeBound
 
 open Real MeasureTheory intervalIntegral
 
-/-- Lobachevsky 函数 $\Lambda(t) = -\int_0^t \log\lvert 2\sin w\rvert\,dw$（原稿第 4 节）。 -/
+/-- Lobachevsky 函数 $\Lambda(t) = -\int_0^t \log\lvert 2\sin w\rvert\,dw$（原稿第 39 行、第 183 行）。 -/
 noncomputable def lobachevsky (t : ℝ) : ℝ :=
   -∫ w in (0 : ℝ)..t, Real.log |2 * Real.sin w|
 
@@ -92,7 +94,7 @@ private theorem lobachevsky_sub (s t : ℝ) :
   unfold lobachevsky
   linarith
 
-/-- Λ 是奇函数。 -/
+/-- Λ 是奇函数（原稿第 183 行）。 -/
 theorem lobachevsky_neg (t : ℝ) : lobachevsky (-t) = -lobachevsky t := by
   have hev : ∀ w : ℝ, Real.log |2 * Real.sin (-w)| = Real.log |2 * Real.sin w| := by
     intro w
@@ -105,7 +107,7 @@ theorem lobachevsky_neg (t : ℝ) : lobachevsky (-t) = -lobachevsky t := by
   rw [lobachevsky_zero] at h2 h3
   linarith
 
-/-- Λ 以 π 为周期。 -/
+/-- Λ 以 π 为周期（原稿第 183 行）。 -/
 theorem lobachevsky_add_pi (t : ℝ) : lobachevsky (t + π) = lobachevsky t := by
   have hper : Function.Periodic (fun w => Real.log |2 * Real.sin w|) π := by
     intro w
