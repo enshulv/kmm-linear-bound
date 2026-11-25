@@ -62,17 +62,99 @@ theorem intervalIntegrable_log_abs_two_sin (a b : ℝ) :
   show Real.log 2 + Real.log (Real.sin w) = Real.log |2 * Real.sin w|
   rw [Real.log_abs, Real.log_mul two_ne_zero hw]
 
+/-- 本模块内部：`sin (2u) = 0` 的点是可数集，所以几乎处处 `sin (2u) ≠ 0`。 -/
+private theorem ae_sin_two_mul_ne_zero : ∀ᵐ u ∂(volume : Measure ℝ), Real.sin (2 * u) ≠ 0 := by
+  have hc : {u : ℝ | Real.sin (2 * u) = 0}.Countable := by
+    refine (Set.countable_range (fun n : ℤ => (n : ℝ) * π / 2)).mono ?_
+    intro u hu
+    have hu' : Real.sin (2 * u) = 0 := hu
+    obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.1 hu'
+    exact ⟨n, by show (n : ℝ) * π / 2 = u; linarith⟩
+  filter_upwards [hc.ae_notMem volume] with u hu
+  exact hu
+
+/-- 本模块内部：被积函数沿 `u ↦ u + c` 平移后仍在任何区间上可积。 -/
+private theorem intervalIntegrable_log_abs_two_sin_shift (c a b : ℝ) :
+    IntervalIntegrable (fun u => Real.log |2 * Real.sin (u + c)|) volume a b := by
+  have h := (intervalIntegrable_log_abs_two_sin (a + c) (b + c)).comp_add_right c
+  simpa using h
+
 /-- 倍角公式的积分形式：记 $I = \int_0^\pi \log\lvert 2\sin w\rvert\,dw$，由 $2\sin 2u = (2\sin u)(2\cos u)$ 与
 换元得 $I = 2I$。原稿第 183 行说 $\int_0^\pi \log(2\sin t)\,dt = 0$「由倍角公式立得」，这是那一步。 -/
 theorem integral_log_abs_two_sin_zero_pi_eq_two_mul :
     ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| =
       2 * ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| := by
-  sorry
+  -- 原稿第 183 行只说「由倍角公式立得」。下面的换元与对称两步的写法为推断：
+  -- 先换元得 I = 2K（K = ∫_0^{π/2} log|2 sin 2u| du），倍角公式给 K = 2J（J = ∫_0^{π/2} log|2 sin w| dw），
+  -- 再由 w ↦ π - w 的对称得 I = 2J，合起来 I = 2I。
+  have hsplit : ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| =
+      (∫ w in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin w|) +
+        ∫ w in (π / 2)..π, Real.log |2 * Real.sin w| :=
+    (intervalIntegral.integral_add_adjacent_intervals
+      (intervalIntegrable_log_abs_two_sin 0 (π / 2))
+      (intervalIntegrable_log_abs_two_sin (π / 2) π)).symm
+  -- 对称 w ↦ π - w，sin (π - w) = sin w
+  have hrefl : ∫ w in (π / 2)..π, Real.log |2 * Real.sin w| =
+      ∫ w in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin w| := by
+    have h := intervalIntegral.integral_comp_sub_left
+      (fun w => Real.log |2 * Real.sin w|) (a := (0 : ℝ)) (b := π / 2) π
+    have e1 : π - π / 2 = π / 2 := by ring
+    rw [e1, sub_zero] at h
+    simp only [Real.sin_pi_sub] at h
+    exact h.symm
+  -- 换元 w = 2u：I = 2K
+  have hdouble : ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| =
+      2 * ∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin (2 * u)| := by
+    have h := intervalIntegral.integral_comp_mul_left
+      (fun w => Real.log |2 * Real.sin w|) (c := 2) (a := 0) (b := π / 2) two_ne_zero
+    simp only [mul_zero, smul_eq_mul] at h
+    have e : (2 : ℝ) * (π / 2) = π := by ring
+    rw [e] at h
+    linarith
+  -- 倍角公式 log|2 sin 2u| = log|2 sin u| + log|2 cos u|，几乎处处成立
+  have hae : ∀ᵐ u ∂(volume : Measure ℝ), u ∈ Set.uIoc (0 : ℝ) (π / 2) →
+      Real.log |2 * Real.sin (2 * u)| =
+        Real.log |2 * Real.sin u| + Real.log |2 * Real.sin (u + π / 2)| := by
+    filter_upwards [ae_sin_two_mul_ne_zero] with u hu _
+    have hs : Real.sin u ≠ 0 := fun h => hu (by simp [Real.sin_two_mul, h])
+    have hc' : Real.cos u ≠ 0 := fun h => hu (by simp [Real.sin_two_mul, h])
+    have hprod : 2 * Real.sin (2 * u) = (2 * Real.sin u) * (2 * Real.cos u) := by
+      rw [Real.sin_two_mul]
+      ring
+    rw [Real.sin_add_pi_div_two, hprod, abs_mul,
+      Real.log_mul (abs_ne_zero.2 (mul_ne_zero two_ne_zero hs))
+        (abs_ne_zero.2 (mul_ne_zero two_ne_zero hc'))]
+  have hF2 : ∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin (2 * u)| =
+      ∫ u in (0 : ℝ)..(π / 2), (Real.log |2 * Real.sin u| + Real.log |2 * Real.sin (u + π / 2)|) :=
+    intervalIntegral.integral_congr_ae hae
+  have hF3 : ∫ u in (0 : ℝ)..(π / 2),
+      (Real.log |2 * Real.sin u| + Real.log |2 * Real.sin (u + π / 2)|) =
+      (∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin u|) +
+        ∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin (u + π / 2)| :=
+    intervalIntegral.integral_add (intervalIntegrable_log_abs_two_sin 0 (π / 2))
+      (intervalIntegrable_log_abs_two_sin_shift (π / 2) 0 (π / 2))
+  -- 平移 π/2 后的 log|2 sin(u + π/2)| 与 log|2 sin(π/2 - u)| 逐点相等（都是 log|2 cos u|），
+  -- 再经 u ↦ π/2 - u 与 J 相等
+  have hJ' : ∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin (u + π / 2)| =
+      ∫ u in (0 : ℝ)..(π / 2), Real.log |2 * Real.sin u| := by
+    have hpt : ∀ u : ℝ, Real.log |2 * Real.sin (u + π / 2)| =
+        Real.log |2 * Real.sin (π / 2 - u)| := by
+      intro u
+      rw [Real.sin_add_pi_div_two, Real.sin_pi_div_two_sub]
+    simp only [hpt]
+    have h := intervalIntegral.integral_comp_sub_left
+      (fun w => Real.log |2 * Real.sin w|) (a := (0 : ℝ)) (b := π / 2) (π / 2)
+    have e1 : π / 2 - π / 2 = 0 := sub_self _
+    have e2 : π / 2 - 0 = π / 2 := sub_zero _
+    rw [e1, e2] at h
+    exact h
+  linarith
 
 /-- $\int_0^\pi \log\lvert 2\sin w\rvert\,dw = 0$（原稿第 183 行「由倍角公式立得」）。以 π 为周期靠的就是这一条。 -/
 theorem integral_log_abs_two_sin_zero_pi :
     ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| = 0 := by
-  sorry
+  have h := integral_log_abs_two_sin_zero_pi_eq_two_mul
+  linarith
 
 /-! ### 基本性质 -/
 
@@ -146,23 +228,6 @@ theorem hasDerivAt_lobachevsky {t : ℝ} (ht : Real.sin t ≠ 0) :
 theorem sin_pi_div_two_ne_zero : Real.sin (π / 2) ≠ 0 := by
   rw [Real.sin_pi_div_two]
   exact one_ne_zero
-
-/-- 本模块内部：`sin (2u) = 0` 的点是可数集，所以几乎处处 `sin (2u) ≠ 0`。 -/
-private theorem ae_sin_two_mul_ne_zero : ∀ᵐ u ∂(volume : Measure ℝ), Real.sin (2 * u) ≠ 0 := by
-  have hc : {u : ℝ | Real.sin (2 * u) = 0}.Countable := by
-    refine (Set.countable_range (fun n : ℤ => (n : ℝ) * π / 2)).mono ?_
-    intro u hu
-    have hu' : Real.sin (2 * u) = 0 := hu
-    obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.1 hu'
-    exact ⟨n, by show (n : ℝ) * π / 2 = u; linarith⟩
-  filter_upwards [hc.ae_notMem volume] with u hu
-  exact hu
-
-/-- 本模块内部：被积函数沿 `u ↦ u + c` 平移后仍在任何区间上可积。 -/
-private theorem intervalIntegrable_log_abs_two_sin_shift (c a b : ℝ) :
-    IntervalIntegrable (fun u => Real.log |2 * Real.sin (u + c)|) volume a b := by
-  have h := (intervalIntegrable_log_abs_two_sin (a + c) (b + c)).comp_add_right c
-  simpa using h
 
 /-- 倍角公式 $\frac12\Lambda(2x) = \Lambda(x) + \Lambda(x+\pi/2)$（原稿第 4 节），两边乘 2 写出。 -/
 theorem lobachevsky_two_mul (x : ℝ) :
@@ -333,20 +398,82 @@ theorem lobachevsky_nonneg {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ 
 
 /-- Λ 在 $[0, \pi/6]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
 theorem lobachevsky_monotoneOn : MonotoneOn lobachevsky (Set.Icc 0 (π / 6)) := by
-  sorry
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => -Real.log |2 * Real.sin t|)
+    (convex_Icc 0 (π / 6)) continuous_lobachevsky.continuousOn ?_ ?_
+  · intro x hx
+    rw [interior_Icc] at hx ⊢
+    have hs : Real.sin x ≠ 0 :=
+      (Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [Real.pi_pos, hx.2])).ne'
+    exact (hasDerivAt_lobachevsky hs).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    obtain ⟨hl, hr⟩ := sin_mem_small hx.1.le hx.2.le
+    exact neg_nonneg.2 (log_abs_two_sin_nonpos hl hr)
 
 /-- Λ 在 $[\pi/6, 5\pi/6]$ 上单调递减（$\Lambda' = -\log(2\sin t) \le 0$）。 -/
 theorem lobachevsky_antitoneOn : AntitoneOn lobachevsky (Set.Icc (π / 6) (5 * π / 6)) := by
-  sorry
+  refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun t => -Real.log |2 * Real.sin t|)
+    (convex_Icc (π / 6) (5 * π / 6)) continuous_lobachevsky.continuousOn ?_ ?_
+  · intro x hx
+    rw [interior_Icc] at hx ⊢
+    have hge : 1 / 2 ≤ Real.sin x := half_le_sin_mid hx.1.le (by linarith [hx.2])
+    have hs : Real.sin x ≠ 0 := by
+      have hpos : (0 : ℝ) < Real.sin x := by linarith
+      exact hpos.ne'
+    exact (hasDerivAt_lobachevsky hs).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    exact neg_nonpos.2 (log_abs_two_sin_nonneg (half_le_sin_mid hx.1.le (by linarith [hx.2])))
 
 /-- Λ 在 $[5\pi/6, \pi]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
 theorem lobachevsky_monotoneOn_high : MonotoneOn lobachevsky (Set.Icc (5 * π / 6) π) := by
-  sorry
+  refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun t => -Real.log |2 * Real.sin t|)
+    (convex_Icc (5 * π / 6) π) continuous_lobachevsky.continuousOn ?_ ?_
+  · intro x hx
+    rw [interior_Icc] at hx ⊢
+    have hs : Real.sin x ≠ 0 :=
+      (Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos, hx.1]) hx.2).ne'
+    exact (hasDerivAt_lobachevsky hs).hasDerivWithinAt
+  · intro x hx
+    rw [interior_Icc] at hx
+    obtain ⟨hl, hr⟩ := sin_mem_high hx.1.le hx.2.le
+    exact neg_nonneg.2 (log_abs_two_sin_nonpos hl hr)
 
 /-- $A = \max_{\mathbb R}\lvert\Lambda\rvert$（原稿第 272 行）：对一切 $t$，$\lvert\Lambda(t)\rvert \le \Lambda(\pi/6)$。
 由上面三条单调性、周期性与奇性推出。 -/
 theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) := by
-  sorry
+  have hpi := Real.pi_pos
+  have hA : 0 < lobachevsky (π / 6) := lobachevsky_pi_div_six_pos
+  have hfive := lobachevsky_five_pi_div_six
+  -- 周期性把 t 移到 [0, π) 内的 y
+  have hper : Function.Periodic lobachevsky π := lobachevsky_add_pi
+  obtain ⟨y, ⟨hy0, hyπ⟩, hsy⟩ := hper.exists_mem_Ico₀ hpi t
+  rw [hsy, abs_le]
+  have h0mem : (0 : ℝ) ∈ Set.Icc 0 (π / 6) := ⟨le_refl 0, by linarith⟩
+  have hAmem : π / 6 ∈ Set.Icc 0 (π / 6) := ⟨by linarith, le_refl _⟩
+  rcases le_total y (π / 6) with h1 | h1
+  · -- y ∈ [0, π/6]：Λ 单调递增，Λ 0 = 0
+    have hymem : y ∈ Set.Icc 0 (π / 6) := ⟨hy0, h1⟩
+    have hle0 := lobachevsky_monotoneOn h0mem hymem hy0
+    have hleA := lobachevsky_monotoneOn hymem hAmem h1
+    rw [lobachevsky_zero] at hle0
+    constructor <;> linarith
+  · rcases le_total y (5 * π / 6) with h2 | h2
+    · -- y ∈ [π/6, 5π/6]：Λ 单调递减，端点为 Λ(π/6) 与 Λ(5π/6) = -Λ(π/6)
+      have hfmem : π / 6 ∈ Set.Icc (π / 6) (5 * π / 6) := ⟨le_refl _, by linarith⟩
+      have h5mem : 5 * π / 6 ∈ Set.Icc (π / 6) (5 * π / 6) := ⟨by linarith, le_refl _⟩
+      have hymem : y ∈ Set.Icc (π / 6) (5 * π / 6) := ⟨h1, h2⟩
+      have hup := lobachevsky_antitoneOn hfmem hymem h1
+      have hlow := lobachevsky_antitoneOn hymem h5mem h2
+      constructor <;> linarith
+    · -- y ∈ [5π/6, π)：Λ 单调递增，Λ(5π/6) = -Λ(π/6)，Λ π = 0
+      have h5mem : 5 * π / 6 ∈ Set.Icc (5 * π / 6) π := ⟨le_refl _, by linarith⟩
+      have hπmem : π ∈ Set.Icc (5 * π / 6) π := ⟨by linarith, le_refl _⟩
+      have hymem : y ∈ Set.Icc (5 * π / 6) π := ⟨h2, hyπ.le⟩
+      have hlow := lobachevsky_monotoneOn_high h5mem hymem h2
+      have hup := lobachevsky_monotoneOn_high hymem hπmem hyπ.le
+      rw [lobachevsky_pi] at hup
+      constructor <;> linarith
 
 /-! ### 唯一性：三条性质确定 Λ -/
 
