@@ -4,6 +4,7 @@ public import Mathlib.Analysis.SpecialFunctions.Integrals.Log
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import Mathlib.MeasureTheory.Integral.DivergenceTheorem
 
 /-!
 # Lobachevsky 函数 Λ
@@ -355,12 +356,25 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
 theorem eq_lobachevsky_of_hasDerivAt (f : ℝ → ℝ) (hc : Continuous f) (h0 : f 0 = 0)
     (hd : ∀ t : ℝ, Real.sin t ≠ 0 → HasDerivAt f (-Real.log |2 * Real.sin t|) t) :
     f = lobachevsky := by
-  sorry
+  have hcount : {t : ℝ | Real.sin t = 0}.Countable := by
+    refine (Set.countable_range (fun n : ℤ => (n : ℝ) * π)).mono ?_
+    intro t ht
+    have ht' : Real.sin t = 0 := ht
+    obtain ⟨n, hn⟩ := Real.sin_eq_zero_iff.1 ht'
+    exact ⟨n, hn⟩
+  funext t
+  have hFTC : ∫ x in (0 : ℝ)..t, (-Real.log |2 * Real.sin x|) = f t - f 0 :=
+    MeasureTheory.integral_eq_of_hasDerivAt_off_countable f (fun x => -Real.log |2 * Real.sin x|)
+      hcount hc.continuousOn (fun x hx => hd x (fun h => hx.2 h))
+      ((intervalIntegrable_log_abs_two_sin 0 t).neg)
+  rw [intervalIntegral.integral_neg, h0] at hFTC
+  unfold lobachevsky
+  linarith
 
 /-- 见证：`eq_lobachevsky_of_hasDerivAt` 的前提可以满足（Λ 本身满足）。 -/
 theorem lobachevsky_satisfies_characterization :
     Continuous lobachevsky ∧ lobachevsky 0 = 0 ∧
       ∀ t : ℝ, Real.sin t ≠ 0 → HasDerivAt lobachevsky (-Real.log |2 * Real.sin t|) t := by
-  sorry
+  exact ⟨continuous_lobachevsky, lobachevsky_zero, fun _ ht => hasDerivAt_lobachevsky ht⟩
 
 end LinearVolumeBound
