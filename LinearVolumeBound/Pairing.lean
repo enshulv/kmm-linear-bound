@@ -216,6 +216,11 @@ theorem matchingSum_eq (x y : Fin 4 → ℝ) (k : Fin 4) :
   unfold matchingSum pairF
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hy]
 
+/-- 「其四个配对角和 $w = x + y$ 之和等于 $S$」（原稿第 280 行）：每个匹配恰含全部八个角各一次。 -/
+theorem matching_angle_sum (x y : Fin 4 → ℝ) (k : Fin 4) :
+    ∑ i, (x i + y (i + k)) = ∑ i, x i + ∑ j, y j := by
+  sorry
+
 /-- 推论：只要每个匹配和都不超过某个界，Φ 也不超过它（第 4' 节要用 `≤` 的版本）。 -/
 theorem octaPhi_le_of_matchingSum_le (x y : Fin 4 → ℝ) (c : ℝ)
     (h : ∀ k, matchingSum x y k ≤ c) : octaPhi x y ≤ c := by
@@ -306,6 +311,11 @@ private theorem pairF_le_neg_lobachevsky_of_nonneg {x y t : ℝ} (hx1 : x ≤ π
 theorem pairF_le_neg_lobachevsky {x y t : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ π) (hy0 : 0 ≤ y) (hy1 : y ≤ π)
     (ht0 : 0 ≤ t) (ht : x + y = π + t) : pairF x y ≤ -lobachevsky t := by
   exact pairF_le_neg_lobachevsky_of_nonneg hx1 hy1 ht0 ht
+
+/-- 「故 $f(x,y) \le -\Lambda(t) \le A$」（原稿第 282 行）：角和 $x + y = \pi + t$ 时 $f \le A = \Lambda(\pi/6)$。 -/
+theorem pairF_le_lobachevsky_pi_div_six {x y t : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ π) (hy0 : 0 ≤ y)
+    (hy1 : y ≤ π) (ht0 : 0 ≤ t) (ht : x + y = π + t) : pairF x y ≤ lobachevsky (π / 6) := by
+  sorry
 
 /-- $0 \le w \le \pi$ 时 $-\Lambda(w) \le g(w)$（原稿第 4' 节第 344 行，由倍角公式）。 -/
 theorem neg_lobachevsky_le_gFun {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
@@ -773,12 +783,16 @@ theorem two_mul_add_pi_div_lt : 2 * (lobachevsky (3 * π / 8) + lobachevsky (π 
   have h3 := pi_bounds_manuscript.2
   linarith
 
-/-- $\max_{[0,\pi]} g < 147/100$（原稿第 284 至 293 行）：由上面各步拼出。 -/
+/-- 原稿第 293 行的显示式：$\max_{[0,\pi]} g \le 2(\Lambda(3\pi/8) + C) + \pi/144$。
+$[0,\pi/2]$ 上由 `gFun_le_gFun_pi_div_two` 与 $g(\pi/2) = 2C \le 2(\Lambda(3\pi/8) + C)$（$\Lambda(3\pi/8) > 0$）；
+$[\pi/2,\pi]$ 上由 `exists_ge_in_three_pi_div_four_five_pi_div_six` 与 `gFun_le_tangent`。 -/
+theorem gFun_le_max_bound {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
+    gFun w ≤ 2 * (lobachevsky (3 * π / 8) + lobachevsky (π / 4)) + π / 144 := by
+  sorry
+
+/-- $\max_{[0,\pi]} g < 147/100$（原稿第 284 至 293 行）：由 `gFun_le_max_bound` 与 `two_mul_add_pi_div_lt`。 -/
 theorem gFun_lt {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) : gFun w < 147 / 100 := by
-  rcases le_total w (π / 2) with hw | hw
-  · exact lt_of_le_of_lt (gFun_le_gFun_pi_div_two h0 hw) gFun_pi_div_two_lt
-  · obtain ⟨v, hv, hle⟩ := exists_ge_in_three_pi_div_four_five_pi_div_six hw h1
-    exact lt_of_le_of_lt (hle.trans (gFun_le_tangent hv.1 hv.2)) two_mul_add_pi_div_lt
+  sorry
 
 /-! ### 锚点 -/
 

@@ -231,10 +231,13 @@ private lemma summable_tail_aux : Summable (fun n : ℕ => 2 / (3 * ((n : ℝ) +
 
 /-- 「以首项加积分控制得余项小于 $2/10^3 + 1/(3\cdot10^2)$」：从第 3 项（$3j+1 = 10$）起，
 $\sum_{j\ge3} 2/(3j+1)^3 \le 2/10^3 + \int_3^\infty 2/(3x+1)^3\,dx = 2/10^3 + 1/(3\cdot10^2)$。
-原稿的做法是首项单列、其余用积分控制，Lean 证明照此做。 -/
+原稿的做法是首项单列、其余用积分控制：$f(x) = 2/(3x+1)^3$ 递减，$f(j) \le \int_{j-1}^{j} f$，
+合起来不超过 $\int_3^\infty f$。Lean 证明照此做（和与积分的比较，例如 Mathlib 的 `AntitoneOn.sum_le_integral`）。
+陈述里带上可和性：Lean 对不可和的级数 `tsum` 取 0，只写不等式会对发散级数空成立。 -/
 theorem tsum_tail_le :
-    ∑' j : ℕ, 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) := by
-  exact Real.tsum_le_of_sum_range_le (fun n => by positivity) partial_tail_le
+    Summable (fun j : ℕ => 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3) ∧
+      ∑' j : ℕ, 2 / (3 * ((j : ℝ) + 3) + 1) ^ 3 ≤ 2 / 10 ^ 3 + 1 / (3 * 10 ^ 2) := by
+  sorry
 
 /-- 「取前三项后」：$B \le (\sqrt3/4)(\text{第 0、1、2 项} + 2/10^3 + 1/(3\cdot10^2))$。 -/
 theorem lobachevsky_pi_div_three_le_three_terms :
@@ -250,7 +253,7 @@ theorem lobachevsky_pi_div_three_le_three_terms :
     summable_tail_aux.hasSum.mul_left _
   have hle := hasSum_le
     (fun n => mul_le_mul_of_nonneg_left (hb n) (by positivity : (0 : ℝ) ≤ Real.sqrt 3 / 4)) hT hg
-  have hup := mul_le_mul_of_nonneg_left tsum_tail_le
+  have hup := mul_le_mul_of_nonneg_left tsum_tail_le.2
     (show (0 : ℝ) ≤ Real.sqrt 3 / 4 by positivity)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add] at hle
   linarith
@@ -566,5 +569,17 @@ theorem three_sixteenths_lt_lobachevsky_three_pi_div_eight :
   have hmul := mul_lt_mul'' hP hlog (by norm_num) (by linarith)
   have hle := pi_div_eight_mul_log_le_lobachevsky_three_pi_div_eight
   linarith
+
+/-! ### 第 275 行列出的两个正性 -/
+
+/-- 「$0 < C$」（原稿第 275 行）。第 4 节列出这一条但没给理由；第 4 节第 290 行（$g(\pi/2) = 2C > 0$）要用它。
+由第 278 行同一个交错级数的前两项 $2C \ge 1 - 1/3^2 > 0$ 得到（常规补全），不经第 4' 节的 $C > 4/9$。 -/
+theorem zero_lt_lobachevsky_pi_div_four : 0 < lobachevsky (π / 4) := by
+  sorry
+
+/-- 「$0 < \Lambda(3\pi/8)$」（原稿第 275 行）。第 4 节列出这一条但没给理由。
+由 $\Lambda(3\pi/8) = \int_0^{\pi/8}\log(2\cos t)\,dt$ 且 $[0,\pi/8]$ 上 $2\cos t > 1$ 得到（常规补全）。 -/
+theorem zero_lt_lobachevsky_three_pi_div_eight : 0 < lobachevsky (3 * π / 8) := by
+  sorry
 
 end LinearVolumeBound
