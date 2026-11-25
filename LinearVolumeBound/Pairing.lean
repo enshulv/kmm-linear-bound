@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.LobachevskyBounds
+public import Mathlib.Analysis.Convex.Deriv
 
 /-!
 # 八角函数 Φ、配对函数 f 与单变量函数 g
@@ -210,12 +211,20 @@ $\sum_i f(x_i, y_{i+k}) = \sum_i\Lambda(x_i) + \sum_j\Lambda(y_j) - 2\sum_i\Lamb
 theorem matchingSum_eq (x y : Fin 4 → ℝ) (k : Fin 4) :
     matchingSum x y k =
       ∑ i, lobachevsky (x i) + ∑ j, lobachevsky (y j) - 2 * ∑ i, lobachevsky (x i + y (i + k)) := by
-  sorry
+  have hy : ∑ i : Fin 4, lobachevsky (y (i + k)) = ∑ j, lobachevsky (y j) :=
+    Equiv.sum_comp (Equiv.addRight k) (fun j => lobachevsky (y j))
+  unfold matchingSum pairF
+  simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, hy]
 
 /-- 推论：只要每个匹配和都不超过某个界，Φ 也不超过它（第 4' 节要用 `≤` 的版本）。 -/
 theorem octaPhi_le_of_matchingSum_le (x y : Fin 4 → ℝ) (c : ℝ)
     (h : ∀ k, matchingSum x y k ≤ c) : octaPhi x y ≤ c := by
-  sorry
+  rw [octaPhi_eq_avg_matchingSum]
+  have hs : ∑ k, matchingSum x y k ≤ ∑ _k : Fin 4, c :=
+    Finset.sum_le_sum (fun k _ => h k)
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul,
+    Nat.cast_ofNat] at hs
+  linarith
 
 /-- 推论：只要每个匹配和都小于某个界，Φ 也小于它（原稿第 280 行「只需对单个匹配证明其和小于 $41/10$」）。 -/
 theorem octaPhi_lt_of_matchingSum_lt (x y : Fin 4 → ℝ) (c : ℝ)
@@ -363,6 +372,35 @@ theorem hasDerivAt_gFun {w : ℝ} (h0 : 0 < w) (h1 : w < π) :
   rw [key]
   ring
 
+/-! ### 半角与 $g''$ 的代数形式（本模块内部） -/
+
+/-- 本模块内部：$0<w<\pi$ 时 $\sin(w/2)>0$。 -/
+private theorem pairing_sin_half_pos {w : ℝ} (h0 : 0 < w) (h1 : w < π) : 0 < Real.sin (w / 2) :=
+  Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [Real.pi_pos])
+
+/-- 本模块内部：$0<w<\pi$ 时 $\cos(w/2)>0$。 -/
+private theorem pairing_cos_half_pos {w : ℝ} (h0 : 0 < w) (h1 : w < π) : 0 < Real.cos (w / 2) :=
+  Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith⟩
+
+/-- 本模块内部：$0<w<\pi$ 时 $\frac12\cot\frac w2-\tan\frac w2=\dfrac{3\cos w-1}{2\sin w}$。
+由 $\sin w = 2\sin\frac w2\cos\frac w2$、$\cos w = \cos^2\frac w2-\sin^2\frac w2$ 代入通分得到。 -/
+private theorem pairing_g2_eq {w : ℝ} (h0 : 0 < w) (h1 : w < π) :
+    1 / 2 * Real.cot (w / 2) - Real.tan (w / 2) = (3 * Real.cos w - 1) / (2 * Real.sin w) := by
+  have hs := pairing_sin_half_pos h0 h1
+  have hc := pairing_cos_half_pos h0 h1
+  have hw2 : 2 * (w / 2) = w := by ring
+  have hsw : Real.sin w = 2 * Real.sin (w / 2) * Real.cos (w / 2) := by
+    rw [← Real.sin_two_mul, hw2]
+  have hcw : Real.cos w = Real.cos (w / 2) ^ 2 - Real.sin (w / 2) ^ 2 := by
+    rw [← Real.cos_two_mul', hw2]
+  have hpy := Real.sin_sq_add_cos_sq (w / 2)
+  have key : 3 * (Real.cos (w / 2) ^ 2 - Real.sin (w / 2) ^ 2) - 1 =
+      2 * Real.cos (w / 2) ^ 2 - 4 * Real.sin (w / 2) ^ 2 := by
+    linarith
+  rw [Real.cot_eq_cos_div_sin, Real.tan_eq_sin_div_cos, hsw, hcw, key]
+  field_simp
+  ring
+
 /-! ### $g \le \frac{17}{15}w$（原稿第 314 行）
 
 原文：「由 $g'(w) \le \log(16/(3\sqrt3)) < 17/15$（利用 $16/(3\sqrt3) < 31/10 < \sum_{n=0}^5 (17/15)^n/n!$）
@@ -372,24 +410,63 @@ theorem hasDerivAt_gFun {w : ℝ} (h0 : 0 < w) (h1 : w < π) :
 最大值在 $s = 1/\sqrt3$）。在 $0 < w < \pi$ 处陈述，那里 $8\sin(w/2)\cos^2(w/2) > 0$，不碰 `log` 的约定值。 -/
 theorem deriv_gFun_le_log {w : ℝ} (h0 : 0 < w) (h1 : w < π) :
     Real.log (8 * Real.sin (w / 2) * Real.cos (w / 2) ^ 2) ≤ Real.log (16 / (3 * Real.sqrt 3)) := by
-  sorry
+  have hs := pairing_sin_half_pos h0 h1
+  have hc := pairing_cos_half_pos h0 h1
+  have hr : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+  have hcos2 : Real.cos (w / 2) ^ 2 = 1 - Real.sin (w / 2) ^ 2 := by
+    linarith [Real.sin_sq_add_cos_sq (w / 2)]
+  apply Real.log_le_log (mul_pos (mul_pos (by norm_num) hs) (pow_pos hc 2))
+  rw [hcos2, le_div_iff₀ (by positivity)]
+  -- 恒等式：16 - 8s(1-s²)·3r = (8/3)(rs-1)²(3rs+6) - 8rs³(r²-3)，其中 r = √3，s = sin(w/2)
+  have key : 16 - 8 * Real.sin (w / 2) * (1 - Real.sin (w / 2) ^ 2) * (3 * Real.sqrt 3) =
+      8 / 3 * (Real.sqrt 3 * Real.sin (w / 2) - 1) ^ 2 * (3 * Real.sqrt 3 * Real.sin (w / 2) + 6) := by
+    linear_combination (-8 * Real.sqrt 3 * Real.sin (w / 2) ^ 3) * hr
+  have hrs : 0 ≤ 3 * Real.sqrt 3 * Real.sin (w / 2) + 6 := by
+    have := mul_nonneg hr0 hs.le
+    nlinarith
+  nlinarith [mul_nonneg (mul_nonneg (by norm_num : (0 : ℝ) ≤ 8 / 3) (sq_nonneg
+    (Real.sqrt 3 * Real.sin (w / 2) - 1))) hrs]
 
 /-- 「$16/(3\sqrt3) < 31/10$」。 -/
 theorem sixteen_div_three_sqrt_three_lt : 16 / (3 * Real.sqrt 3) < 31 / 10 := by
-  sorry
+  have hr : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+  have hpos : 0 < 3 * Real.sqrt 3 := by positivity
+  rw [div_lt_iff₀ hpos]
+  nlinarith
 
 /-- 「$31/10 < \sum_{n=0}^5 (17/15)^n/n!$」。 -/
 theorem thirty_one_tenths_lt_exp_partial :
     (31 / 10 : ℝ) < ∑ n ∈ Finset.range 6, (17 / 15 : ℝ) ^ n / (n.factorial : ℝ) := by
-  sorry
+  norm_num [Finset.sum_range_succ, Nat.factorial]
 
 /-- 「$\log(16/(3\sqrt3)) < 17/15$」：由上两条与 $\sum_{n=0}^5 x^n/n! \le e^x$（$x \ge 0$）。 -/
 theorem log_sixteen_div_three_sqrt_three_lt : Real.log (16 / (3 * Real.sqrt 3)) < 17 / 15 := by
-  sorry
+  have hpos : 0 < 16 / (3 * Real.sqrt 3) := by positivity
+  rw [Real.log_lt_iff_lt_exp hpos]
+  have h1 := sixteen_div_three_sqrt_three_lt
+  have h2 := thirty_one_tenths_lt_exp_partial
+  have h3 : ∑ n ∈ Finset.range 6, (17 / 15 : ℝ) ^ n / (n.factorial : ℝ) ≤ Real.exp (17 / 15) :=
+    Real.sum_le_exp_of_nonneg (by norm_num) 6
+  linarith
 
 /-- 「得 $g(w) \le 17w/15$」（原稿第 314 行）：$g(0) = 0$ 且 $g' < 17/15$。 -/
 theorem gFun_le_mul {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) : gFun w ≤ 17 / 15 * w := by
-  sorry
+  have hint : ∀ x ∈ interior (Set.Icc 0 w), deriv gFun x ≤ 17 / 15 := by
+    intro x hx
+    rw [interior_Icc] at hx
+    have hxπ : x < π := by linarith [hx.2]
+    rw [(hasDerivAt_gFun hx.1 hxπ).deriv]
+    exact ((deriv_gFun_le_log hx.1 hxπ).trans_lt log_sixteen_div_three_sqrt_three_lt).le
+  have hd : DifferentiableOn ℝ gFun (interior (Set.Icc 0 w)) := by
+    intro x hx
+    rw [interior_Icc] at hx
+    exact (hasDerivAt_gFun hx.1 (by linarith [hx.2])).differentiableAt.differentiableWithinAt
+  have hb := (convex_Icc 0 w).image_sub_le_mul_sub_of_deriv_le continuous_gFun.continuousOn hd hint
+    0 ⟨le_rfl, h0⟩ w ⟨h0, le_rfl⟩ h0
+  rw [gFun_zero] at hb
+  linarith
 
 /-! ### $\max_{[0,\pi]} g < 147/100$（原稿第 284 至 293 行）
 
@@ -407,69 +484,301 @@ noncomputable def gDeriv (w : ℝ) : ℝ :=
 /-- 「$g''(w) = \frac12\cot\frac w2 - \tan\frac w2$」（原稿第 287 行），在 $0 < w < \pi$ 处陈述。 -/
 theorem hasDerivAt_gDeriv {w : ℝ} (h0 : 0 < w) (h1 : w < π) :
     HasDerivAt gDeriv (1 / 2 * Real.cot (w / 2) - Real.tan (w / 2)) w := by
-  sorry
+  have hs := pairing_sin_half_pos h0 h1
+  have hc := pairing_cos_half_pos h0 h1
+  have hsn : HasDerivAt (fun v => Real.sin (v / 2)) (Real.cos (w / 2) * (1 / 2)) w :=
+    ((hasDerivAt_id w).div_const 2).sin
+  have hcs : HasDerivAt (fun v => Real.cos (v / 2)) (-Real.sin (w / 2) * (1 / 2)) w :=
+    ((hasDerivAt_id w).div_const 2).cos
+  have hF := ((hsn.const_mul 8).mul (hcs.pow 2)).log
+    (show 8 * Real.sin (w / 2) * Real.cos (w / 2) ^ 2 ≠ 0 from
+      mul_ne_zero (mul_ne_zero (by norm_num) hs.ne') (pow_ne_zero 2 hc.ne'))
+  unfold gDeriv
+  convert hF using 1
+  rw [Real.cot_eq_cos_div_sin, Real.tan_eq_sin_div_cos]
+  norm_num
+  field_simp
+  ring
 
 /-- 「$g''$ 先正后负，变号点在 $\pi/2$ 左侧」：存在 $w_0 \in (0, \pi/2)$，$(0, w_0)$ 上 $g'' > 0$，$(w_0, \pi)$ 上 $g'' < 0$。 -/
 theorem gDeriv_deriv_sign :
     ∃ w₀ : ℝ, 0 < w₀ ∧ w₀ < π / 2 ∧
       (∀ w, 0 < w → w < w₀ → 0 < 1 / 2 * Real.cot (w / 2) - Real.tan (w / 2)) ∧
       (∀ w, w₀ < w → w < π → 1 / 2 * Real.cot (w / 2) - Real.tan (w / 2) < 0) := by
-  sorry
+  -- w₀ = arccos(1/3)：由 g'' = (3cos w - 1)/(2 sin w)，g'' 的符号即 cos w - 1/3 的符号
+  have hc0 : Real.cos (Real.arccos (1 / 3)) = 1 / 3 := Real.cos_arccos (by norm_num) (by norm_num)
+  have hw0 : 0 < Real.arccos (1 / 3) := Real.arccos_pos.2 (by norm_num)
+  have hw0p : Real.arccos (1 / 3) < π / 2 := Real.arccos_lt_pi_div_two.2 (by norm_num)
+  refine ⟨Real.arccos (1 / 3), hw0, hw0p, ?_, ?_⟩
+  · intro w h0 hw
+    have hw1 : w < π := by linarith [Real.pi_pos]
+    rw [pairing_g2_eq h0 hw1]
+    have hcw : 1 / 3 < Real.cos w := by
+      have := Real.cos_lt_cos_of_nonneg_of_le_pi h0.le (Real.arccos_le_pi _) hw
+      rw [hc0] at this
+      exact this
+    have hsw : 0 < Real.sin w := Real.sin_pos_of_pos_of_lt_pi h0 hw1
+    apply div_pos <;> linarith
+  · intro w hw hw1
+    have hcw : Real.cos w < 1 / 3 := by
+      have := Real.cos_lt_cos_of_nonneg_of_le_pi hw0.le hw1.le hw
+      rw [hc0] at this
+      exact this
+    have hsw : 0 < Real.sin w := Real.sin_pos_of_pos_of_lt_pi (hw0.trans hw) hw1
+    rw [pairing_g2_eq (hw0.trans hw) hw1]
+    apply div_neg_of_neg_of_pos <;> linarith
 
 /-- 「且 $g'(\pi/2) > 0$」。 -/
 theorem gDeriv_pi_div_two_pos : 0 < gDeriv (π / 2) := by
-  sorry
+  unfold gDeriv
+  rw [show π / 2 / 2 = π / 4 by ring, Real.sin_pi_div_four, Real.cos_pi_div_four]
+  apply Real.log_pos
+  have h2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hs0 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have e : (Real.sqrt 2 / 2) ^ 2 = 1 / 2 := by
+    rw [div_pow, h2]
+    norm_num
+  rw [e]
+  nlinarith
 
 /-- 「因此 $[0,\pi/2]$ 上最大值在右端点取得」。 -/
 theorem gFun_le_gFun_pi_div_two {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π / 2) : gFun w ≤ gFun (π / 2) := by
-  sorry
+  obtain ⟨w₀, hw0, hw0p, hpos, hneg⟩ := gDeriv_deriv_sign
+  have hgpi : gFun (π / 2) = 2 * lobachevsky (π / 4) := by
+    unfold gFun
+    rw [show π / 2 / 2 = π / 4 by ring, lobachevsky_pi_div_two]
+    ring
+  have hC : 0 < gFun (π / 2) := by
+    rw [hgpi]
+    linarith [four_ninths_lt_lobachevsky_pi_div_four]
+  -- g' 在 [w₀, π/2] 上不增（g'' < 0），且 g'(π/2) > 0，故 g' 在 [w₀, π/2] 上恒正
+  have hanti : AntitoneOn gDeriv (Set.Icc w₀ (π / 2)) := by
+    refine antitoneOn_of_hasDerivWithinAt_nonpos (convex_Icc _ _) ?_
+      (f' := fun u => 1 / 2 * Real.cot (u / 2) - Real.tan (u / 2)) ?_ ?_
+    · intro u hu
+      exact (hasDerivAt_gDeriv (by linarith [hu.1]) (by linarith [hu.2, Real.pi_pos])).continuousAt.continuousWithinAt
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hasDerivAt_gDeriv (by linarith [hu.1]) (by linarith [hu.2, Real.pi_pos])).hasDerivWithinAt
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hneg u hu.1 (by linarith [hu.2, Real.pi_pos])).le
+  -- g 在 [w₀, π/2] 上单调不减
+  have hmono : MonotoneOn gFun (Set.Icc w₀ (π / 2)) := by
+    refine monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc _ _) continuous_gFun.continuousOn
+      (f' := gDeriv) ?_ ?_
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hasDerivAt_gFun (by linarith [hu.1]) (by linarith [hu.2, Real.pi_pos])).hasDerivWithinAt
+    · intro u hu
+      rw [interior_Icc] at hu
+      have h := hanti ⟨hu.1.le, hu.2.le⟩ ⟨hw0p.le, le_rfl⟩ hu.2.le
+      exact le_of_lt (lt_of_lt_of_le gDeriv_pi_div_two_pos h)
+  -- 原稿第 290 行未给做法，此处为推断：$[0,w_0]$ 上 $g''>0$，$g$ 在其上凸，凸函数在区间上不超过端点的最大值；
+  -- $[w_0,\pi/2]$ 上 $g'>0$，$g$ 单调不减。只用原稿给出的第 2、3 条与 $g(0)=0$。
+  have hconv : ConvexOn ℝ (Set.Icc 0 w₀) gFun := by
+    refine convexOn_of_hasDerivWithinAt2_nonneg (convex_Icc 0 w₀) continuous_gFun.continuousOn
+      (f' := gDeriv) (f'' := fun u => 1 / 2 * Real.cot (u / 2) - Real.tan (u / 2)) ?_ ?_ ?_
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hasDerivAt_gFun hu.1 (by linarith [hu.2, Real.pi_pos])).hasDerivWithinAt
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hasDerivAt_gDeriv hu.1 (by linarith [hu.2, Real.pi_pos])).hasDerivWithinAt
+    · intro u hu
+      rw [interior_Icc] at hu
+      exact (hpos u hu.1 (by linarith [hu.2])).le
+  rcases le_total w w₀ with hw | hw
+  · have hmem0 : (0 : ℝ) ∈ Set.Icc 0 w₀ := ⟨le_rfl, hw0.le⟩
+    have hmemw0 : w₀ ∈ Set.Icc 0 w₀ := ⟨hw0.le, le_rfl⟩
+    have ha : 0 ≤ 1 - w / w₀ := by
+      rw [sub_nonneg, div_le_one hw0]
+      exact hw
+    have hb : 0 ≤ w / w₀ := div_nonneg h0 hw0.le
+    have hab : (1 - w / w₀) + w / w₀ = 1 := by ring
+    have hle := hconv.le_on_segment' hmem0 hmemw0 ha hb hab
+    have e : (1 - w / w₀) • (0 : ℝ) + (w / w₀) • w₀ = w := by
+      rw [smul_eq_mul, smul_eq_mul, mul_zero, zero_add, div_mul_cancel₀ w hw0.ne']
+    rw [e, gFun_zero] at hle
+    have hwj : gFun w₀ ≤ gFun (π / 2) :=
+      hmono ⟨le_rfl, hw0p.le⟩ ⟨hw0p.le, le_rfl⟩ hw0p.le
+    exact hle.trans (max_le hC.le hwj)
+  · exact hmono ⟨hw, h1⟩ ⟨hw0p.le, le_rfl⟩ h1
 
 /-- 「（$g(\pi/2) = 2C < 147/100$）」。 -/
 theorem gFun_pi_div_two_lt : gFun (π / 2) < 147 / 100 := by
-  sorry
+  have h : gFun (π / 2) = 2 * lobachevsky (π / 4) := by
+    unfold gFun
+    rw [show π / 2 / 2 = π / 4 by ring, lobachevsky_pi_div_two]
+    ring
+  have := lobachevsky_pi_div_four_lt
+  linarith
 
 /-- 「$[\pi/2,\pi]$ 上 $g$ 为凹函数」。 -/
 theorem concaveOn_gFun : ConcaveOn ℝ (Set.Icc (π / 2) π) gFun := by
-  sorry
+  obtain ⟨w₀, hw0, hw0p, _, hneg⟩ := gDeriv_deriv_sign
+  refine concaveOn_of_hasDerivWithinAt2_nonpos (convex_Icc _ _) continuous_gFun.continuousOn
+    (f' := gDeriv) (f'' := fun u => 1 / 2 * Real.cot (u / 2) - Real.tan (u / 2)) ?_ ?_ ?_
+  · intro u hu
+    rw [interior_Icc] at hu
+    exact (hasDerivAt_gFun (by linarith [hu.1, Real.pi_pos]) hu.2).hasDerivWithinAt
+  · intro u hu
+    rw [interior_Icc] at hu
+    exact (hasDerivAt_gDeriv (by linarith [hu.1, Real.pi_pos]) hu.2).hasDerivWithinAt
+  · intro u hu
+    rw [interior_Icc] at hu
+    exact (hneg u (by linarith [hu.1]) hu.2).le
 
 /-- 「由半角根式易验 $1 < 8\sin(3\pi/8)\cos^2(3\pi/8) < 13/12$」。原稿指定的做法是半角根式
 （$\sin^2(3\pi/8) = (2+\sqrt2)/4$、$\cos^2(3\pi/8) = (2-\sqrt2)/4$）。 -/
 theorem one_lt_eight_sin_cos_sq_three_pi_div_eight :
     1 < 8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2 ∧
       8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2 < 13 / 12 := by
-  sorry
+  have hr : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ Real.sqrt 2 := Real.sqrt_nonneg 2
+  have hr_gt : 407 / 288 < Real.sqrt 2 := by nlinarith
+  have hr_lt : Real.sqrt 2 < 3 / 2 := by nlinarith
+  have hc2 : Real.cos (3 * π / 8) ^ 2 = 1 / 2 - Real.sqrt 2 / 4 := by
+    have h := Real.cos_two_mul (3 * π / 8)
+    rw [show 2 * (3 * π / 8) = π - π / 4 by ring, Real.cos_pi_sub, Real.cos_pi_div_four] at h
+    linarith
+  have hs2 : Real.sin (3 * π / 8) ^ 2 = 1 / 2 + Real.sqrt 2 / 4 := by
+    linarith [Real.sin_sq_add_cos_sq (3 * π / 8)]
+  have hs : 0 < Real.sin (3 * π / 8) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
+  have hcpos : 0 < Real.cos (3 * π / 8) ^ 2 := by
+    rw [hc2]
+    linarith
+  have hP : 0 < 8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2 :=
+    mul_pos (mul_pos (by norm_num) hs) hcpos
+  -- P = 8 s c²，P² = 64 s² c⁴ = 4 - 2√2（代入 s²、c² 的半角形式，再用 (√2)² = 2）
+  have hP2 : (8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2) ^ 2 = 4 - 2 * Real.sqrt 2 := by
+    have e : (8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2) ^ 2 =
+        64 * Real.sin (3 * π / 8) ^ 2 * (Real.cos (3 * π / 8) ^ 2) ^ 2 := by ring
+    rw [e, hs2, hc2]
+    linear_combination (Real.sqrt 2 - 2) * hr
+  set P := 8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2 with hPdef
+  constructor
+  · nlinarith
+  · nlinarith
 
 /-- 「故 $0 < g'(3\pi/4) < 1/12$」。 -/
 theorem gDeriv_three_pi_div_four_bounds : 0 < gDeriv (3 * π / 4) ∧ gDeriv (3 * π / 4) < 1 / 12 := by
-  sorry
+  have hP := one_lt_eight_sin_cos_sq_three_pi_div_eight
+  have hlog : gDeriv (3 * π / 4) =
+      Real.log (8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2) := by
+    unfold gDeriv
+    rw [show 3 * π / 4 / 2 = 3 * π / 8 by ring]
+  rw [hlog]
+  constructor
+  · exact Real.log_pos hP.1
+  · calc Real.log (8 * Real.sin (3 * π / 8) * Real.cos (3 * π / 8) ^ 2)
+        < Real.log (13 / 12) :=
+          Real.log_lt_log (by linarith [hP.1]) hP.2
+      _ < 13 / 12 - 1 := Real.log_lt_sub_one_of_pos (by norm_num) (by norm_num)
+      _ = 1 / 12 := by norm_num
 
 /-- 「且 $g'(5\pi/6) < 0$」。 -/
 theorem gDeriv_five_pi_div_six_neg : gDeriv (5 * π / 6) < 0 := by
-  sorry
+  unfold gDeriv
+  rw [show 5 * π / 6 / 2 = 5 * π / 12 by ring]
+  have h3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hr0 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+  have hr_gt : 3 / 2 < Real.sqrt 3 := by nlinarith
+  have hc2 : Real.cos (5 * π / 12) ^ 2 = 1 / 2 - Real.sqrt 3 / 4 := by
+    have h := Real.cos_two_mul (5 * π / 12)
+    rw [show 2 * (5 * π / 12) = π - π / 6 by ring, Real.cos_pi_sub, Real.cos_pi_div_six] at h
+    linarith
+  have hs : 0 < Real.sin (5 * π / 12) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])
+  have hs1 : Real.sin (5 * π / 12) ≤ 1 := Real.sin_le_one _
+  have hcpos : 0 < Real.cos (5 * π / 12) ^ 2 := by
+    rw [hc2]
+    nlinarith
+  have hQ : 8 * Real.sin (5 * π / 12) * Real.cos (5 * π / 12) ^ 2 < 1 := by
+    nlinarith [mul_nonneg (sub_nonneg.2 hs1) hcpos.le]
+  have hQpos : 0 < 8 * Real.sin (5 * π / 12) * Real.cos (5 * π / 12) ^ 2 :=
+    mul_pos (mul_pos (by norm_num) hs) hcpos
+  exact Real.log_neg hQpos hQ
+
+/-- 本模块内部：$f$ 在 $c$ 处可导且 $D$ 上凹时，$D$ 内任一点 $v$ 满足 $f(v)\le f(c)+f'(c)(v-c)$，即 $f$ 在切线之下。 -/
+private theorem pairing_concave_le_tangent {D : Set ℝ} {f : ℝ → ℝ} (hf : ConcaveOn ℝ D f)
+    {c v d : ℝ} (hc : c ∈ D) (hv : v ∈ D) (hd : HasDerivAt f d c) :
+    f v ≤ f c + d * (v - c) := by
+  rcases lt_trichotomy v c with h | rfl | h
+  · have hs := hf.le_slope_of_hasDerivAt hv hc h hd
+    rw [slope_def_field] at hs
+    have hpos : 0 < c - v := by linarith
+    rw [le_div_iff₀ hpos] at hs
+    nlinarith
+  · simp
+  · have hs := hf.slope_le_of_hasDerivAt hc hv h hd
+    rw [slope_def_field] at hs
+    have hpos : 0 < v - c := by linarith
+    rw [div_le_iff₀ hpos] at hs
+    nlinarith
 
 /-- 「最大点必落于 $[3\pi/4, 5\pi/6]$」：$[\pi/2, \pi]$ 上任一点的值不超过 $[3\pi/4, 5\pi/6]$ 上某点的值。 -/
 theorem exists_ge_in_three_pi_div_four_five_pi_div_six {w : ℝ} (h0 : π / 2 ≤ w) (h1 : w ≤ π) :
     ∃ v ∈ Set.Icc (3 * π / 4) (5 * π / 6), gFun w ≤ gFun v := by
-  sorry
+  have hpi := Real.pi_pos
+  have hwmem : w ∈ Set.Icc (π / 2) π := ⟨h0, h1⟩
+  rcases lt_or_ge w (3 * π / 4) with hw | hw
+  · refine ⟨3 * π / 4, ⟨le_rfl, by linarith⟩, ?_⟩
+    have hmem : (3 * π / 4) ∈ Set.Icc (π / 2) π := ⟨by linarith, by linarith⟩
+    have hd : HasDerivAt gFun (gDeriv (3 * π / 4)) (3 * π / 4) :=
+      hasDerivAt_gFun (by linarith) (by linarith)
+    have htan := pairing_concave_le_tangent concaveOn_gFun hmem hwmem hd
+    have hg := gDeriv_three_pi_div_four_bounds.1
+    nlinarith [mul_nonneg hg.le (show 0 ≤ 3 * π / 4 - w by linarith)]
+  · rcases lt_or_ge (5 * π / 6) w with hw' | hw'
+    · refine ⟨5 * π / 6, ⟨by linarith, le_rfl⟩, ?_⟩
+      have hmem : (5 * π / 6) ∈ Set.Icc (π / 2) π := ⟨by linarith, by linarith⟩
+      have hd : HasDerivAt gFun (gDeriv (5 * π / 6)) (5 * π / 6) :=
+        hasDerivAt_gFun (by linarith) (by linarith)
+      have htan := pairing_concave_le_tangent concaveOn_gFun hmem hwmem hd
+      have hg := gDeriv_five_pi_div_six_neg
+      nlinarith [mul_nonneg (show 0 ≤ -gDeriv (5 * π / 6) by linarith)
+        (show 0 ≤ w - 5 * π / 6 by linarith)]
+    · exact ⟨w, ⟨hw, hw'⟩, le_rfl⟩
 
 /-- $g(3\pi/4) = 2(\Lambda(3\pi/8) + C)$（由 $\Lambda(3\pi/4) = -\Lambda(\pi/4)$）。第 4' 节第 344 行的 $c_{\mathrm{abs}} = 4g(3\pi/4)$ 也用它。 -/
 theorem gFun_three_pi_div_four :
     gFun (3 * π / 4) = 2 * (lobachevsky (3 * π / 8) + lobachevsky (π / 4)) := by
-  sorry
+  have h1 : (3 * π / 4) / 2 = 3 * π / 8 := by ring
+  have h2 : lobachevsky (3 * π / 4) = -lobachevsky (π / 4) := by
+    rw [show 3 * π / 4 = -(π / 4) + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+  unfold gFun
+  rw [h1, h2]
+  ring
 
 /-- 「以 $3\pi/4$ 处的切线控制凹函数 $g$」：$v \in [3\pi/4, 5\pi/6]$ 时
 $g(v) \le g(3\pi/4) + g'(3\pi/4)(v - 3\pi/4) \le 2(\Lambda(3\pi/8) + C) + \pi/144$。 -/
 theorem gFun_le_tangent {v : ℝ} (h0 : 3 * π / 4 ≤ v) (h1 : v ≤ 5 * π / 6) :
     gFun v ≤ 2 * (lobachevsky (3 * π / 8) + lobachevsky (π / 4)) + π / 144 := by
-  sorry
+  have hpi := Real.pi_pos
+  have hd : HasDerivAt gFun (gDeriv (3 * π / 4)) (3 * π / 4) :=
+    hasDerivAt_gFun (by linarith) (by linarith)
+  have hmem : (3 * π / 4) ∈ Set.Icc (π / 2) π := ⟨by linarith, by linarith⟩
+  have hvmem : v ∈ Set.Icc (π / 2) π := ⟨by linarith, by linarith⟩
+  have htan := pairing_concave_le_tangent concaveOn_gFun hmem hvmem hd
+  obtain ⟨hg0, hg1⟩ := gDeriv_three_pi_div_four_bounds
+  rw [gFun_three_pi_div_four] at htan
+  nlinarith [mul_nonneg (sub_nonneg.2 hg1.le) (sub_nonneg.2 h0)]
 
 /-- 「$2(\Lambda(3\pi/8) + C) + \pi/144 < 147/100$」。 -/
 theorem two_mul_add_pi_div_lt : 2 * (lobachevsky (3 * π / 8) + lobachevsky (π / 4)) + π / 144 < 147 / 100 := by
-  sorry
+  have h1 := lobachevsky_three_pi_div_eight_lt
+  have h2 := lobachevsky_pi_div_four_lt
+  have h3 := pi_bounds_manuscript.2
+  linarith
 
 /-- $\max_{[0,\pi]} g < 147/100$（原稿第 284 至 293 行）：由上面各步拼出。 -/
 theorem gFun_lt {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) : gFun w < 147 / 100 := by
-  sorry
+  rcases le_total w (π / 2) with hw | hw
+  · exact lt_of_le_of_lt (gFun_le_gFun_pi_div_two h0 hw) gFun_pi_div_two_lt
+  · obtain ⟨v, hv, hle⟩ := exists_ge_in_three_pi_div_four_five_pi_div_six hw h1
+    exact lt_of_le_of_lt (hle.trans (gFun_le_tangent hv.1 hv.2)) two_mul_add_pi_div_lt
 
 /-! ### 锚点 -/
 
@@ -518,33 +827,46 @@ theorem octaPhi_const_three_pi_div_eight_bounds :
 
 /-- 锚点：$g(\pi/3) = 2A/3$。$\Lambda(\pi/3) \ne 0$，所以 $g$ 定义里的两项都看得见。 -/
 theorem gFun_pi_div_three : gFun (π / 3) = 2 / 3 * lobachevsky (π / 6) := by
-  sorry
+  unfold gFun
+  rw [show π / 3 / 2 = π / 6 by ring, lobachevsky_pi_div_three]
+  ring
 
 /-- 锚点：$1/3 < g(\pi/3) < 17/50$（由 $1/2 < A < 51/100$）。 -/
 theorem gFun_pi_div_three_bounds : 1 / 3 < gFun (π / 3) ∧ gFun (π / 3) < 17 / 50 := by
-  sorry
+  rw [gFun_pi_div_three]
+  have h1 := one_half_lt_lobachevsky_pi_div_six
+  have h2 := lobachevsky_pi_div_six_lt
+  constructor <;> linarith
 
 /-- 锚点：$f(\pi/6, \pi/6) = 2A/3$。$\Lambda(\pi/3) \ne 0$，所以 $f$ 定义里 $\Lambda(s+t)$ 那一项看得见。 -/
 theorem pairF_pi_div_six : pairF (π / 6) (π / 6) = 2 / 3 * lobachevsky (π / 6) := by
-  sorry
+  unfold pairF
+  rw [show π / 6 + π / 6 = π / 3 by ring, lobachevsky_pi_div_three]
+  ring
 
 /-- 锚点：$1/3 < f(\pi/6, \pi/6) < 17/50$。 -/
 theorem pairF_pi_div_six_bounds : 1 / 3 < pairF (π / 6) (π / 6) ∧ pairF (π / 6) (π / 6) < 17 / 50 := by
-  sorry
+  rw [pairF_pi_div_six]
+  have h1 := one_half_lt_lobachevsky_pi_div_six
+  have h2 := lobachevsky_pi_div_six_lt
+  constructor <;> linarith
 
 /-! ### 见证：带前提的定理，前提可以满足 -/
 
 /-- `pairF_le_gFun` 的前提可满足：$x = y = \pi/4$。 -/
 theorem pairF_le_gFun_witness : (0 : ℝ) ≤ π / 4 ∧ (0 : ℝ) ≤ π / 4 ∧ π / 4 + π / 4 ≤ π := by
-  sorry
+  have hpi := Real.pi_pos
+  exact ⟨by linarith, by linarith, by linarith⟩
 
 /-- `pairF_le_neg_lobachevsky` 的前提可满足：$x = y = 3\pi/4$，$t = \pi/2$。 -/
 theorem pairF_le_neg_lobachevsky_witness :
     (0 : ℝ) ≤ 3 * π / 4 ∧ 3 * π / 4 ≤ π ∧ (0 : ℝ) ≤ π / 2 ∧ 3 * π / 4 + 3 * π / 4 = π + π / 2 := by
-  sorry
+  have hpi := Real.pi_pos
+  exact ⟨by linarith, by linarith, by linarith, by ring⟩
 
 /-- 区间 $[3\pi/4, 5\pi/6]$ 非空，`gFun_le_tangent` 的前提可满足。 -/
 theorem three_pi_div_four_le_five_pi_div_six : 3 * π / 4 ≤ 5 * π / 6 := by
-  sorry
+  have hpi := Real.pi_pos
+  linarith
 
 end LinearVolumeBound
