@@ -445,6 +445,7 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
   have hpi := Real.pi_pos
   have hA : 0 < lobachevsky (π / 6) := lobachevsky_pi_div_six_pos
   have hfive := lobachevsky_five_pi_div_six
+  -- 原稿第 272 行「故 A = max|Λ|」未给由单调性推到全体实数的做法，下面的周期归约与三段分情形为推断：
   -- 周期性把 t 移到 [0, π) 内的 y
   have hper : Function.Periodic lobachevsky π := lobachevsky_add_pi
   obtain ⟨y, ⟨hy0, hyπ⟩, hsy⟩ := hper.exists_mem_Ico₀ hpi t
