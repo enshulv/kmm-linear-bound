@@ -81,31 +81,43 @@ noncomputable def waistOf (c : ℕ) : ℝ := if c ≤ 2 then 3 * latA else 16 * 
 
 /-- 锚点：$t^2$ 系数为 $3$ 的单项式在 $t=2$ 处为 $12$。 -/
 theorem laurentEval_single_two : laurentEval (Finsupp.single 2 3) 2 = 12 := by
-  sorry
+  unfold laurentEval
+  rw [Finsupp.sum_single_index] <;> norm_num
 
 /-- 锚点：$t^{-1}$ 在 $t=2$ 处为 $1/2$（负次幂）。 -/
 theorem laurentEval_single_neg_one : laurentEval (Finsupp.single (-1) 1) 2 = 1 / 2 := by
-  sorry
+  unfold laurentEval
+  rw [Finsupp.sum_single_index] <;> norm_num
 
 /-- 锚点：$a=1$、$r=4$ 时 $h=\pi/2$，$q=i$。 -/
 theorem qOf_one_four : qOf 1 4 = Complex.I := by
-  sorry
+  have h : stepH 1 4 = π / 2 := by
+    unfold stepH
+    push_cast
+    ring
+  unfold qOf
+  rw [h, mul_comm Complex.I, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+    Real.cos_pi_div_two, Real.sin_pi_div_two]
+  simp
 
 /-- 锚点：$q=i$ 时 $[2]=(i^2-i^{-2})/(i-i^{-1})=0$。 -/
 theorem qBracket_I_two : qBracket Complex.I 2 = 0 := by
-  sorry
+  unfold qBracket
+  simp [Complex.inv_I, Complex.I_sq]
 
 /-- 锚点：$q=2$ 时 $[3]=4+1+1/4=21/4$。 -/
 theorem qBracket_two_three : qBracket 2 3 = 21 / 4 := by
-  sorry
+  unfold qBracket
+  norm_num
 
 /-- 锚点：$1<v_3<51/50$。 -/
 theorem v3_bounds : 1 < v3 ∧ v3 < 51 / 50 := by
-  sorry
+  unfold v3
+  constructor <;> linarith [one_third_lt_lobachevsky_pi_div_three, lobachevsky_pi_div_three_lt]
 
 /-- 锚点：$W$ 在 $1$、$2$ 个与 $3$ 个尖点时分别为 $3a$ 与 $16a/5$。 -/
 theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waistOf 3 = 16 * latA / 5 := by
-  sorry
+  refine ⟨?_, ?_, ?_⟩ <;> simp [waistOf]
 
 /-! ### 纽结数据 -/
 
@@ -278,19 +290,50 @@ def SixjBoundAtOf (sixj : ℕ → ℕ → (Fin 6 → ℕ) → ℝ) (c : ℝ) (a 
 /-- 锚点：$\{1,2\}^2$ 有 4 个元素；越界的着色 $(3,3)$、$(0,0)$ 不在其中。 -/
 theorem colorBox_anchor :
     (colorBox 1 2).card = 4 ∧ (fun _ => 3) ∉ colorBox 1 2 ∧ (fun _ => 0) ∉ colorBox 1 2 := by
-  sorry
+  refine ⟨?_, ?_, ?_⟩
+  · simp [colorBox, Fintype.card_piFinset]
+  · intro h
+    unfold colorBox at h
+    have := (Fintype.mem_piFinset.mp h) 0
+    simp at this
+  · intro h
+    unfold colorBox at h
+    have := (Fintype.mem_piFinset.mp h) 0
+    simp at this
 
 /-- 锚点：$4$ 是，$2$、$6$ 不是「$\ge4$ 的 2 的幂」。 -/
 theorem isPowTwoGe4_anchor : IsPowTwoGe4 4 ∧ ¬ IsPowTwoGe4 2 ∧ ¬ IsPowTwoGe4 6 := by
-  sorry
+  unfold IsPowTwoGe4
+  refine ⟨⟨2, le_refl 2, by norm_num⟩, ?_, ?_⟩
+  · rintro ⟨k, hk, h⟩
+    have h4 : 2 ^ 2 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
+    rw [← h] at h4
+    norm_num at h4
+  · rintro ⟨k, hk, h⟩
+    rcases Nat.lt_or_ge k 3 with hk3 | hk3
+    · obtain rfl : k = 2 := by omega
+      norm_num at h
+    · have h8 : 2 ^ 3 ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk3
+      rw [← h] at h8
+      norm_num at h8
 
 /-- 锚点：$P_N\equiv t$ 时 $j_4=e^{2\pi i/4}=i$。 -/
 theorem jNOf_anchor : jNOf (fun _ => Finsupp.single 1 1) 4 = Complex.I := by
-  sorry
+  have hval : ∀ t : ℂ, laurentEval (Finsupp.single 1 1) t = t := by
+    intro t
+    unfold laurentEval
+    rw [Finsupp.sum_single_index] <;> simp
+  have hexp : (2 * (π : ℂ) * Complex.I / ((4 : ℕ) : ℂ)) = ((π / 2 : ℝ) : ℂ) * Complex.I := by
+    push_cast
+    ring
+  show laurentEval (Finsupp.single 1 1) (Complex.exp (2 * π * Complex.I / ((4 : ℕ) : ℂ))) = Complex.I
+  rw [hval, hexp, Complex.exp_mul_I, ← Complex.ofReal_cos, ← Complex.ofReal_sin,
+    Real.cos_pi_div_two, Real.sin_pi_div_two]
+  simp
 
 /-- 锚点：3 个点里 2 个取 `some`，计数为 2。 -/
 theorem topNumOf_anchor : topNumOf (![some (), none, some ()] : Fin 3 → Option Unit) = 2 := by
-  sorry
+  decide
 
 /-- 锚点用的距离：$d(0,1)=d(1,0)=1/10$，其余不同点对为 $1$，对角为 $0$。 -/
 noncomputable def anchorDist (i j : Fin 3) : ℝ :=
@@ -298,7 +341,10 @@ noncomputable def anchorDist (i j : Fin 3) : ℝ :=
 
 /-- 锚点：阈值 $1/2$ 下恰有一对例外点。 -/
 theorem excEdgeCountOf_anchor : excEdgeCountOf anchorDist (1 / 2) = 1 := by
-  sorry
+  unfold excEdgeCountOf
+  rw [Finset.card_filter, Fintype.sum_prod_type]
+  simp only [Fin.sum_univ_three]
+  norm_num [anchorDist]
 
 /-- 锚点用的位移：元素 `true` 位移 $1$，`false` 位移 $2$；只有相同元素交换。 -/
 def anchorDisp (g : Bool) (_ : Unit) : ℝ := if g then 1 else 2
@@ -306,17 +352,41 @@ def anchorDisp (g : Bool) (_ : Unit) : ℝ := if g then 1 else 2
 /-- 锚点：Margulis 数至少为 $2$，不到 $5/2$。 -/
 theorem margulisAtOf_anchor :
     MargulisAtOf (fun g h : Bool => g = h) anchorDisp 2 ∧ ¬ MargulisAtOf (fun g h : Bool => g = h) anchorDisp (5 / 2) := by
-  sorry
+  constructor
+  · intro g h x hne
+    cases g <;> cases h <;> first | exact (hne rfl).elim | norm_num [anchorDisp]
+  · intro h
+    have := h true false () (by norm_num)
+    norm_num [anchorDisp] at this
 
 /-- 锚点：阈值 $2$ 下位移小于阈值的只有 `true`，命题成立；阈值 $3$ 下 `true`、`false` 都短而不交换，命题不成立。 -/
 theorem shortCommuteOf_anchor :
     ShortCommuteOf (fun g h : Bool => g = h) anchorDisp 2 ∧ ¬ ShortCommuteOf (fun g h : Bool => g = h) anchorDisp 3 := by
-  sorry
+  constructor
+  · intro g h x hg hh
+    cases g <;> cases h <;> simp_all [anchorDisp]
+  · intro h
+    have := h true false () (by norm_num [anchorDisp]) (by norm_num [anchorDisp])
+    simp at this
 
 /-- 锚点：模恒为 $1$ 时 $C_a=1$、$b_a=0$、$c=0$ 的界成立；模恒为 $2$ 时不成立（$r=3$、零着色）。 -/
 theorem sixjBoundAtOf_anchor :
     SixjBoundAtOf (fun _ _ _ => 1) 0 4 1 0 3 ∧ ¬ SixjBoundAtOf (fun _ _ _ => 2) 0 4 1 0 3 := by
-  sorry
+  have hadm : Admissible 3 (fun _ => 0) := by
+    refine ⟨fun e => ⟨⟨0, rfl⟩, by norm_num⟩, ?_, ?_, ?_, ?_, ?_⟩
+    · simp [Tri]
+    · simp [Tri]
+    · simp [Tri]
+    · simp [Tri]
+    · intro i
+      fin_cases i <;> simp [faceSum]
+  unfold SixjBoundAtOf
+  constructor
+  · intro r _ _ _ _
+    simp
+  · intro h
+    have := h 3 le_rfl ⟨1, rfl⟩ (fun _ => 0) hadm
+    norm_num at this
 
 namespace KnotData
 

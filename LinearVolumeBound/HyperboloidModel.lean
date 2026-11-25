@@ -69,80 +69,199 @@ noncomputable def helixInvPt (n : ℕ) (ℓ θ r : ℝ) : Fin 4 → ℝ := helix
 noncomputable def helixTime (n : ℕ) (ℓ θ r : ℝ) : ℝ :=
   Real.cosh (n * ℓ) + (Real.cosh (n * ℓ) - Real.cos (n * θ)) * Real.sinh r ^ 2
 
+/-! ### 辅助引理：基本矩阵的化简与作用公式 -/
+
+private lemma s4a_boost2_zero : boost2 0 = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [boost2]
+
+private lemma s4a_rot13_zero : rot13 0 = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;> simp [rot13]
+
+private lemma s4a_boost1_mul_neg (a : ℝ) : boost1 a * boost1 (-a) = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [boost1, Matrix.mul_apply, Fin.sum_univ_four, Real.cosh_neg, Real.sinh_neg] <;>
+    first | ring1 | linear_combination Real.cosh_sq a
+
+private lemma s4a_boost1_neg_mul (a : ℝ) : boost1 (-a) * boost1 a = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [boost1, Matrix.mul_apply, Fin.sum_univ_four, Real.cosh_neg, Real.sinh_neg] <;>
+    first | ring1 | linear_combination Real.cosh_sq a
+
+private lemma s4a_boost2_mul_neg (a : ℝ) : boost2 a * boost2 (-a) = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [boost2, Matrix.mul_apply, Fin.sum_univ_four, Real.cosh_neg, Real.sinh_neg] <;>
+    first | ring1 | linear_combination Real.cosh_sq a
+
+private lemma s4a_rot13_mul_neg (φ : ℝ) : rot13 φ * rot13 (-φ) = 1 := by
+  ext i j; fin_cases i <;> fin_cases j <;>
+    simp [rot13, Matrix.mul_apply, Fin.sum_univ_four, Real.cos_neg, Real.sin_neg] <;>
+    first | ring1 | linear_combination Real.cos_sq_add_sin_sq φ
+
+private lemma s4a_boost1_apply (a : ℝ) (v : Fin 4 → ℝ) :
+    boost1 a *ᵥ v =
+      ![Real.cosh a * v 0 + Real.sinh a * v 1, Real.sinh a * v 0 + Real.cosh a * v 1, v 2, v 3] := by
+  funext i; fin_cases i <;> simp [boost1, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+
+private lemma s4a_boost2_apply (a : ℝ) (v : Fin 4 → ℝ) :
+    boost2 a *ᵥ v =
+      ![Real.cosh a * v 0 + Real.sinh a * v 2, v 1, Real.sinh a * v 0 + Real.cosh a * v 2, v 3] := by
+  funext i; fin_cases i <;> simp [boost2, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+
+private lemma s4a_rot13_apply (φ : ℝ) (v : Fin 4 → ℝ) :
+    rot13 φ *ᵥ v =
+      ![v 0, Real.cos φ * v 1 + Real.sin φ * v 3, v 2, -Real.sin φ * v 1 + Real.cos φ * v 3] := by
+  funext i; fin_cases i <;> simp [rot13, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+
+private lemma s4a_halfTurn_apply_vec (p T A C B : ℝ) :
+    halfTurn p *ᵥ ![T, A, C, B] =
+      ![T, -A, Real.cos (2 * p) * C + Real.sin (2 * p) * B,
+        Real.sin (2 * p) * C - Real.cos (2 * p) * B] := by
+  funext i
+  fin_cases i <;> simp [halfTurn, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  ring
+
+private lemma s4a_lorentzInner_vec (T A C B T' A' C' B' : ℝ) :
+    lorentzInner ![T, A, C, B] ![T', A', C', B'] = -(T * T') + A * A' + C * C' + B * B' := by
+  simp [lorentzInner]
+
+/-- 螺旋元作用在原点上的逐步分解：先 $T^{-1}$（`boost1 (-r)`），再转，再 `boost2`，最后 `boost1 r`。 -/
+private lemma s4a_helixPt_chain (n : ℕ) (ℓ θ r : ℝ) :
+    helixPt n ℓ θ r =
+      boost1 r *ᵥ (boost2 (n * ℓ) *ᵥ (rot13 (n * θ) *ᵥ (boost1 (-r) *ᵥ hypOrigin))) := by
+  unfold helixPt helix
+  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+
+private lemma s4a_helixInvPt_chain (n : ℕ) (ℓ θ r : ℝ) :
+    helixInvPt n ℓ θ r =
+      boost1 r *ᵥ (rot13 (-(n * θ)) *ᵥ (boost2 (-(n * ℓ)) *ᵥ (boost1 (-r) *ᵥ hypOrigin))) := by
+  unfold helixInvPt helixInv
+  simp only [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+
 /-! ### 锚点 -/
 
 /-- 锚点：原点在双曲面上，$\langle x,x\rangle=-1$。 -/
 theorem lorentzInner_hypOrigin : lorentzInner hypOrigin hypOrigin = -1 := by
-  sorry
+  simp [lorentzInner, hypOrigin]
 
 /-- 锚点：$r=0$、$\theta=0$ 时 $Xx=(\cosh n\ell,0,\sinh n\ell,0)$。 -/
 theorem helixPt_r_zero_theta_zero (n : ℕ) (ℓ : ℝ) :
     helixPt n ℓ 0 0 = ![Real.cosh (n * ℓ), 0, Real.sinh (n * ℓ), 0] := by
-  sorry
+  rw [s4a_helixPt_chain]
+  funext i
+  fin_cases i <;> simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin]
 
 /-- 锚点：$p=0$ 时半转把 $(1,2,3,4)$ 映到 $(1,-2,3,-4)$。 -/
 theorem halfTurn_zero_mulVec : halfTurn 0 *ᵥ ![1, 2, 3, 4] = ![1, -2, 3, -4] := by
-  sorry
+  funext i
+  fin_cases i <;> norm_num [halfTurn, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- 锚点：$\ell=\theta=0$ 时螺旋元是恒等变换。 -/
 theorem helix_trivial (n : ℕ) (r : ℝ) : helix n 0 0 r = 1 := by
-  sorry
+  unfold helix
+  rw [mul_zero, s4a_boost2_zero, s4a_rot13_zero, mul_one, mul_one]
+  exact s4a_boost1_mul_neg r
 
 /-- 锚点：`boost1 a` 把原点移到 $(\cosh a,\sinh a,0,0)$。 -/
 theorem boost1_hypOrigin (a : ℝ) : boost1 a *ᵥ hypOrigin = ![Real.cosh a, Real.sinh a, 0, 0] := by
-  sorry
+  funext i
+  fin_cases i <;> simp [boost1, hypOrigin, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- 锚点：`boost2 a` 把原点移到 $(\cosh a,0,\sinh a,0)$。 -/
 theorem boost2_hypOrigin (a : ℝ) : boost2 a *ᵥ hypOrigin = ![Real.cosh a, 0, Real.sinh a, 0] := by
-  sorry
+  funext i
+  fin_cases i <;> simp [boost2, hypOrigin, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- 锚点：`rot13 φ` 把 $e_1$ 转到 $\cos\varphi\,e_1-\sin\varphi\,e_3$，把 $e_3$ 转到 $\sin\varphi\,e_1+\cos\varphi\,e_3$（定向）。 -/
 theorem rot13_basis (φ : ℝ) :
     rot13 φ *ᵥ ![0, 1, 0, 0] = ![0, Real.cos φ, 0, -Real.sin φ] ∧
       rot13 φ *ᵥ ![0, 0, 0, 1] = ![0, Real.sin φ, 0, Real.cos φ] := by
-  sorry
+  constructor
+  · funext i; fin_cases i <;> simp [rot13, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+  · funext i; fin_cases i <;> simp [rot13, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- 锚点：$r=0$、$\theta=0$ 时 $X^{-1}x=(\cosh n\ell,0,-\sinh n\ell,0)$。 -/
 theorem helixInvPt_r_zero_theta_zero (n : ℕ) (ℓ : ℝ) :
     helixInvPt n ℓ 0 0 = ![Real.cosh (n * ℓ), 0, -Real.sinh (n * ℓ), 0] := by
-  sorry
+  rw [s4a_helixInvPt_chain]
+  funext i
+  fin_cases i <;> simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin,
+    Real.cosh_neg, Real.sinh_neg]
 
 /-- 锚点：`helixInv` 在 $\ell=\theta=0$ 时是恒等变换。 -/
 theorem helixInv_trivial (n : ℕ) (r : ℝ) : helixInv n 0 0 r = 1 := by
-  sorry
+  unfold helixInv
+  simp only [mul_zero, neg_zero, s4a_rot13_zero, s4a_boost2_zero, mul_one]
+  exact s4a_boost1_mul_neg r
 
 /-- 锚点：$n=1$、$\ell=0$、$\theta=\pi$ 时时间坐标为 $1+2\sinh^2r$。 -/
 theorem helixTime_anchor (r : ℝ) : helixTime 1 0 π r = 1 + 2 * Real.sinh r ^ 2 := by
-  sorry
+  unfold helixTime
+  simp only [Nat.cast_one, one_mul, Real.cosh_zero, Real.cos_pi]
+  ring
 
 /-- 锚点：$p=\pi/4$ 时半转把 $(1,2,3,4)$ 映到 $(1,-2,4,3)$（检验 $2p$）。 -/
 theorem halfTurn_quarter_mulVec : halfTurn (π / 4) *ᵥ ![1, 2, 3, 4] = ![1, -2, 4, 3] := by
-  sorry
+  have hc : Real.cos (2 * (π / 4)) = 0 := by
+    rw [show 2 * (π / 4) = π / 2 by ring]
+    exact Real.cos_pi_div_two
+  have hs : Real.sin (2 * (π / 4)) = 1 := by
+    rw [show 2 * (π / 4) = π / 2 by ring]
+    exact Real.sin_pi_div_two
+  funext i
+  fin_cases i <;> simp [halfTurn, Matrix.mulVec, dotProduct, Fin.sum_univ_four, hc, hs]
 
 /-! ### 第 607 行：$Xx$、$Yx$ 的坐标 -/
 
 /-- 「经 Lorentz 平移、螺旋运动与逆平移，可得 $Xx$ 的空间坐标为 $(A,C+iB)$」（时间坐标为 `helixTime`）。 -/
 theorem helixPt_eq (n : ℕ) (ℓ θ r : ℝ) :
     helixPt n ℓ θ r = ![helixTime n ℓ θ r, coordA n ℓ θ r, coordC n ℓ r, coordB n θ r] := by
-  sorry
+  rw [s4a_helixPt_chain]
+  funext i
+  fin_cases i
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, helixTime,
+      Real.cosh_neg, Real.sinh_neg]
+    linear_combination (Real.cosh ((n : ℝ) * ℓ)) * Real.cosh_sq r
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordA,
+      Real.cosh_neg, Real.sinh_neg]
+    ring
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordC,
+      Real.cosh_neg, Real.sinh_neg]
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordB,
+      Real.cosh_neg, Real.sinh_neg]
 
 /-- $Xx$ 在双曲面上：$\langle Xx,Xx\rangle=-1$。 -/
 theorem lorentzInner_helixPt_self (n : ℕ) (ℓ θ r : ℝ) :
     lorentzInner (helixPt n ℓ θ r) (helixPt n ℓ θ r) = -1 := by
-  sorry
+  have hT : helixTime n ℓ θ r =
+      Real.cosh (n * ℓ) * Real.cosh r ^ 2 - Real.sinh r ^ 2 * Real.cos (n * θ) := by
+    unfold helixTime
+    linear_combination (-Real.cosh (n * ℓ)) * Real.cosh_sq r
+  rw [helixPt_eq, hT, s4a_lorentzInner_vec]
+  unfold coordA coordB coordC
+  linear_combination
+    (-(1 + Real.cosh r ^ 2 * Real.cosh ((n : ℝ) * ℓ) ^ 2
+      - Real.cos ((n : ℝ) * θ) ^ 2 * Real.sinh r ^ 2)) * Real.cosh_sq r
+    - Real.cosh r ^ 2 * Real.cosh_sq ((n : ℝ) * ℓ)
+    + Real.sinh r ^ 2 * Real.cos_sq_add_sin_sq ((n : ℝ) * θ)
 
 /-- 半转是对合：$\rho^2=1$。 -/
 theorem halfTurn_mul_self (p : ℝ) : halfTurn p * halfTurn p = 1 := by
-  sorry
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [halfTurn, Matrix.mul_apply, Fin.sum_univ_four] <;>
+    first
+    | ring1
+    | linear_combination Real.cos_sq_add_sin_sq (2 * p)
 
 /-- 半转固定公垂中点：$\rho x=x$。 -/
 theorem halfTurn_hypOrigin (p : ℝ) : halfTurn p *ᵥ hypOrigin = hypOrigin := by
-  sorry
+  funext i
+  fin_cases i <;> simp [halfTurn, hypOrigin, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
 
 /-- $Y=\rho X\rho^{-1}$ 时 $Yx=\rho(Xx)$。 -/
 theorem conj_helix_hypOrigin (n : ℕ) (ℓ θ r p : ℝ) :
     (halfTurn p * helix n ℓ θ r * halfTurn p) *ᵥ hypOrigin = halfTurn p *ᵥ helixPt n ℓ θ r := by
-  sorry
+  unfold helixPt
+  rw [← Matrix.mulVec_mulVec, halfTurn_hypOrigin, ← Matrix.mulVec_mulVec]
 
 /-- 「则得 $Yx$ 的空间坐标 $(-A,e^{2ip}(C-iB))$」：$e^{2ip}(C-iB)=(C\cos2p+B\sin2p)+i(C\sin2p-B\cos2p)$。
 「二者时间坐标相等」。 -/
@@ -151,39 +270,104 @@ theorem halfTurn_helixPt_eq (n : ℕ) (ℓ θ r p : ℝ) :
       ![helixTime n ℓ θ r, -coordA n ℓ θ r,
         coordC n ℓ r * Real.cos (2 * p) + coordB n θ r * Real.sin (2 * p),
         coordC n ℓ r * Real.sin (2 * p) - coordB n θ r * Real.cos (2 * p)] := by
-  sorry
+  rw [helixPt_eq, s4a_halfTurn_apply_vec]
+  funext i
+  fin_cases i <;> simp <;> ring
+
+/-- 半转后的 $S^2$ 恒等式：对满足 $\langle v,v\rangle=-1$ 的 $v=(T,A,C,B)$，
+$\tfrac12(-\langle v,\rho v\rangle-1)=A^2+(C\sin p-B\cos p)^2$。 -/
+private lemma s4a_halfTurn_sSq_vec (T A C B p : ℝ)
+    (h : lorentzInner ![T, A, C, B] ![T, A, C, B] = -1) :
+    (-lorentzInner ![T, A, C, B] (halfTurn p *ᵥ ![T, A, C, B]) - 1) / 2 =
+      A ^ 2 + (C * Real.sin p - B * Real.cos p) ^ 2 := by
+  rw [s4a_halfTurn_apply_vec, s4a_lorentzInner_vec]
+  rw [s4a_lorentzInner_vec] at h
+  rw [Real.cos_two_mul, Real.sin_two_mul]
+  linear_combination (-(C ^ 2)) * Real.sin_sq_add_cos_sq p - (1 / 2 : ℝ) * h
 
 /-- 「空间坐标差的欧氏范数即为 $2\sinh(d/2)$」：双曲面上两点时间坐标相等、$\cosh d=-\langle u,v\rangle$ 时，
 空间坐标差的平方和等于 $4\sinh^2(d/2)$。 -/
 theorem spatial_dist_sq_eq {u v : Fin 4 → ℝ} {d : ℝ} (hu : lorentzInner u u = -1)
     (hv : lorentzInner v v = -1) (h0 : u 0 = v 0) (hd : Real.cosh d = -lorentzInner u v) :
     (u 1 - v 1) ^ 2 + (u 2 - v 2) ^ 2 + (u 3 - v 3) ^ 2 = (2 * Real.sinh (d / 2)) ^ 2 := by
-  sorry
+  have hc : Real.cosh d = 1 + 2 * Real.sinh (d / 2) ^ 2 := by
+    have h := Real.cosh_two_mul (d / 2)
+    rw [show 2 * (d / 2) = d by ring] at h
+    linear_combination h + Real.cosh_sq (d / 2)
+  unfold lorentzInner at hu hv hd
+  linear_combination hu + hv - 2 * hd + 2 * hc + (u 0 - v 0) * h0
 
 /-- 式 (8.1) 的等式部分：$\sinh^2(d(Xx,Yx)/2)=(\cosh d-1)/2=A^2+(C\sin p-B\cos p)^2$。 -/
 theorem helix_halfTurn_sSq (n : ℕ) (ℓ θ r p : ℝ) :
     (-lorentzInner (helixPt n ℓ θ r) (halfTurn p *ᵥ helixPt n ℓ θ r) - 1) / 2 = sSq n ℓ θ r p := by
-  sorry
+  have hself := lorentzInner_helixPt_self n ℓ θ r
+  rw [helixPt_eq] at hself ⊢
+  unfold sSq
+  exact s4a_halfTurn_sSq_vec _ _ _ _ p hself
 
 /-- $X\cdot X^{-1}=1$。 -/
 theorem helix_mul_helixInv (n : ℕ) (ℓ θ r : ℝ) : helix n ℓ θ r * helixInv n ℓ θ r = 1 := by
-  sorry
+  have key : boost2 ((n : ℝ) * ℓ) * rot13 ((n : ℝ) * θ) *
+      (rot13 (-((n : ℝ) * θ)) * boost2 (-((n : ℝ) * ℓ))) = 1 := by
+    rw [Matrix.mul_assoc, ← Matrix.mul_assoc (rot13 ((n : ℝ) * θ)) (rot13 (-((n : ℝ) * θ))),
+      s4a_rot13_mul_neg, Matrix.one_mul, s4a_boost2_mul_neg]
+  unfold helix helixInv
+  calc boost1 r * (boost2 ((n : ℝ) * ℓ) * rot13 ((n : ℝ) * θ)) * boost1 (-r) *
+        (boost1 r * (rot13 (-((n : ℝ) * θ)) * boost2 (-((n : ℝ) * ℓ))) * boost1 (-r))
+      = boost1 r * ((boost2 ((n : ℝ) * ℓ) * rot13 ((n : ℝ) * θ)) * (boost1 (-r) * boost1 r) *
+          (rot13 (-((n : ℝ) * θ)) * boost2 (-((n : ℝ) * ℓ)))) * boost1 (-r) := by
+        simp only [Matrix.mul_assoc]
+    _ = boost1 r * ((boost2 ((n : ℝ) * ℓ) * rot13 ((n : ℝ) * θ)) *
+          (rot13 (-((n : ℝ) * θ)) * boost2 (-((n : ℝ) * ℓ)))) * boost1 (-r) := by
+        rw [s4a_boost1_neg_mul, Matrix.mul_one]
+    _ = 1 := by
+        rw [key, Matrix.mul_one, s4a_boost1_mul_neg]
 
 /-- 「换用逆元时 $B,C$ 同号变反」：$X^{-1}x$ 的空间坐标为 $(A,-C-iB)$。 -/
 theorem helixInvPt_eq (n : ℕ) (ℓ θ r : ℝ) :
     helixInvPt n ℓ θ r = ![helixTime n ℓ θ r, coordA n ℓ θ r, -coordC n ℓ r, -coordB n θ r] := by
-  sorry
+  rw [s4a_helixInvPt_chain]
+  funext i
+  fin_cases i
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, helixTime,
+      Real.cosh_neg, Real.sinh_neg, Real.cos_neg, Real.sin_neg]
+    linear_combination (Real.cosh ((n : ℝ) * ℓ)) * Real.cosh_sq r
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordA,
+      Real.cosh_neg, Real.sinh_neg, Real.cos_neg, Real.sin_neg]
+    ring
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordC,
+      Real.cosh_neg, Real.sinh_neg, Real.cos_neg, Real.sin_neg]
+  · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordB,
+      Real.cosh_neg, Real.sinh_neg, Real.cos_neg, Real.sin_neg]
 
 /-- 「距离不变」：$\sinh^2(d(X^{-1}x,Y^{-1}x)/2)$ 同样等于 $A^2+(C\sin p-B\cos p)^2$。 -/
 theorem helixInv_halfTurn_sSq (n : ℕ) (ℓ θ r p : ℝ) :
     (-lorentzInner (helixInvPt n ℓ θ r) (halfTurn p *ᵥ helixInvPt n ℓ θ r) - 1) / 2 = sSq n ℓ θ r p := by
-  sorry
+  have hself : lorentzInner (helixInvPt n ℓ θ r) (helixInvPt n ℓ θ r) = -1 := by
+    have h := lorentzInner_helixPt_self n ℓ θ r
+    rw [helixPt_eq, s4a_lorentzInner_vec] at h
+    rw [helixInvPt_eq, s4a_lorentzInner_vec]
+    linear_combination h
+  rw [helixInvPt_eq] at hself ⊢
+  unfold sSq
+  rw [s4a_halfTurn_sSq_vec _ _ _ _ p hself]
+  ring
 
 /-! ### 第 656 行附注的位移上界 -/
 
 /-- 「$\cosh d(x,Xx)\le(1+\cosh\ell)\cosh^2r-1$」（$n=1$；$\cosh d(x,Xx)=-\langle x,Xx\rangle$）。 -/
 theorem remark_displacement_le (ℓ θ r : ℝ) :
     -lorentzInner hypOrigin (helixPt 1 ℓ θ r) ≤ (1 + Real.cosh ℓ) * Real.cosh r ^ 2 - 1 := by
-  sorry
+  rw [helixPt_eq]
+  unfold hypOrigin
+  rw [s4a_lorentzInner_vec]
+  have key : (1 + Real.cosh ℓ) * Real.cosh r ^ 2 - 1 - helixTime 1 ℓ θ r =
+      Real.sinh r ^ 2 * (1 + Real.cos θ) := by
+    unfold helixTime
+    simp only [Nat.cast_one, one_mul]
+    linear_combination (1 + Real.cosh ℓ) * Real.cosh_sq r
+  have hnn : 0 ≤ Real.sinh r ^ 2 * (1 + Real.cos θ) :=
+    mul_nonneg (sq_nonneg _) (by linarith [Real.neg_one_le_cos θ])
+  nlinarith [key, hnn]
 
 end LinearVolumeBound
