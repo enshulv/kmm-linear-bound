@@ -115,6 +115,11 @@ theorem hkB_sixteen_twentyfifths_gt :
     have h1 := mul_lt_mul_of_pos_left hs hπpos
     linarith
 
+/-- 锚点：$B(16/25)=k\cdot\frac{16}{25}\cdot\frac{369}{881}$（第 685 行中间式的精确值）。 -/
+theorem hkB_sixteen_twentyfifths_eq : hkB (16 / 25) = tubeK * (16 / 25) * (369 / 881) := by
+  unfold hkB
+  ring
+
 private theorem hkB_hasDerivAt (z : ℝ) :
     HasDerivAt hkB (tubeK * (1 - 4 * z ^ 2 - z ^ 4) / (1 + z ^ 2) ^ 2) z := by
   have hnum := ((hasDerivAt_id' z).const_mul tubeK).mul
@@ -126,7 +131,7 @@ private theorem hkB_hasDerivAt (z : ℝ) :
   · norm_num
     ring
 
-/-- 「反函数取递减支」：$B$ 在 $[z_{\mathrm{pk}},1]$ 上严格减，$z_{\mathrm{pk}}=\sqrt{\sqrt5-2}<16/25$ 是 $B$ 在 $(0,1)$ 内唯一的极大点。 -/
+/-- 「取递减支」（原稿第 674 行）：$z_{\mathrm{pk}}=\sqrt{\sqrt5-2}$ 满足 $z_{\mathrm{pk}}<16/25$，$B$ 在 $[z_{\mathrm{pk}},1]$ 上严格递减。 -/
 theorem hkB_strictAntiOn :
     Real.sqrt (Real.sqrt 5 - 2) < 16 / 25 ∧
       StrictAntiOn hkB (Set.Icc (Real.sqrt (Real.sqrt 5 - 2)) 1) := by
@@ -249,39 +254,42 @@ theorem delta_v_lt {z₀ : ℝ} (h0 : 16 / 25 ≤ z₀) (h1 : z₀ ≤ 1) :
   have hDc : Continuous hkD := by
     unfold hkD
     fun_prop
-  have hcont : ContinuousOn (fun z => hkN z / hkD z) (Set.uIcc z₀ 1) := by
+  have hcont : ContinuousOn (fun z => hkN z / hkD z) (Set.uIcc (16 / 25 : ℝ) 1) := by
     refine ContinuousOn.div hNc.continuousOn hDc.continuousOn ?_
     intro z hz
-    rw [Set.uIcc_of_le h1] at hz
-    exact (hkN_hkD_pos (le_trans h0 hz.1) hz.2).2.ne'
-  have hint1 : IntervalIntegrable (fun z => hkN z / hkD z) volume z₀ 1 :=
+    rw [Set.uIcc_of_le (by norm_num : (16 / 25 : ℝ) ≤ 1)] at hz
+    exact (hkN_hkD_pos hz.1 hz.2).2.ne'
+  have hz0mem : z₀ ∈ Set.uIcc (16 / 25 : ℝ) 1 := Set.mem_uIcc_of_le h0 h1
+  have hcontA : ContinuousOn (fun z => hkN z / hkD z) (Set.uIcc (16 / 25 : ℝ) z₀) :=
+    hcont.mono (Set.uIcc_subset_uIcc Set.left_mem_uIcc hz0mem)
+  have hcontB : ContinuousOn (fun z => hkN z / hkD z) (Set.uIcc z₀ 1) :=
+    hcont.mono (Set.uIcc_subset_uIcc hz0mem Set.right_mem_uIcc)
+  have hintA : IntervalIntegrable (fun z => hkN z / hkD z) volume (16 / 25 : ℝ) z₀ :=
+    hcontA.intervalIntegrable
+  have hintB : IntervalIntegrable (fun z => hkN z / hkD z) volume z₀ 1 :=
+    hcontB.intervalIntegrable
+  have hintFull : IntervalIntegrable (fun z => hkN z / hkD z) volume (16 / 25 : ℝ) 1 :=
     hcont.intervalIntegrable
-  have hP : Continuous (fun z : ℝ => 1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) := by
-    fun_prop
-  have hint2 : IntervalIntegrable (fun z : ℝ => 1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) volume z₀ 1 :=
-    hP.intervalIntegrable _ _
-  have hint3 : IntervalIntegrable (fun z : ℝ => 1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) volume
-      (16 / 25 : ℝ) z₀ :=
-    hP.intervalIntegrable _ _
-  have hA : ∫ z in z₀..1, hkN z / hkD z ≤ ∫ z in z₀..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) :=
-    intervalIntegral.integral_mono_on h1 hint1 hint2
-      (fun z hz => hk_integrand_le (le_trans h0 hz.1) hz.2)
-  have hPnn : 0 ≤ ∫ z in (16 / 25 : ℝ)..z₀, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) := by
+  -- 积分下限从 z₀ 扩到 16/25：N/D 在 [16/25, z₀] 上非负，由 hkN_hkD_pos 得
+  have hsplit : (∫ z in (16 / 25 : ℝ)..z₀, hkN z / hkD z) + (∫ z in z₀..1, hkN z / hkD z) =
+      ∫ z in (16 / 25 : ℝ)..1, hkN z / hkD z :=
+    intervalIntegral.integral_add_adjacent_intervals hintA hintB
+  have hNN : 0 ≤ ∫ z in (16 / 25 : ℝ)..z₀, hkN z / hkD z := by
     apply intervalIntegral.integral_nonneg h0
     intro u hu
-    have hx0 : 0 ≤ 1 - u := by linarith [hu.2]
-    have hx1 : 1 - u ≤ 1 / 2 := by linarith [hu.1]
-    nlinarith [mul_nonneg hx0 hx0, mul_nonneg (mul_nonneg hx0 hx0) hx0,
-      mul_le_mul hx1 hx1 hx0 (by norm_num)]
-  have hsplit : (∫ z in (16 / 25 : ℝ)..z₀, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3)) +
-      (∫ z in z₀..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3)) =
-        ∫ z in (16 / 25 : ℝ)..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) :=
-    intervalIntegral.integral_add_adjacent_intervals hint3 hint2
+    have hu1 : u ≤ 1 := le_trans hu.2 h1
+    exact div_nonneg (hkN_hkD_pos hu.1 hu1).1.le (hkN_hkD_pos hu.1 hu1).2.le
+  -- 在 [16/25, 1] 上放大为 1-2x²-x³，再积分
+  have hP : Continuous (fun z : ℝ => 1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) := by
+    fun_prop
+  have hA : ∫ z in (16 / 25 : ℝ)..1, hkN z / hkD z ≤
+      ∫ z in (16 / 25 : ℝ)..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) :=
+    intervalIntegral.integral_mono_on (by norm_num : (16 / 25 : ℝ) ≤ 1) hintFull
+      (hP.intervalIntegrable _ _) (fun z hz => hk_integrand_le hz.1 hz.2)
   have hmaj := integral_hk_majorant
   have hI : 9 / 25 - 2 / 3 * (9 / 25) ^ 3 - 1 / 4 * (9 / 25) ^ 4 ≤ (9 / 25 : ℝ) - 2 / 3 * (9 / 25) ^ 3 := by
     norm_num
-  have hB : ∫ z in z₀..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) ≤
-      9 / 25 - 2 / 3 * (9 / 25) ^ 3 := by
+  have hB : ∫ z in z₀..1, hkN z / hkD z ≤ 9 / 25 - 2 / 3 * (9 / 25) ^ 3 := by
     linarith
   have hK : 0 < tubeK := by
     unfold tubeK
@@ -290,9 +298,7 @@ theorem delta_v_lt {z₀ : ℝ} (h0 : 16 / 25 ≤ z₀) (h1 : z₀ ≤ 1) :
   have hk17 : tubeK / 4 ≤ 17 / 20 := delta_v_numeric.1.le
   have hI1 : (0 : ℝ) ≤ 9 / 25 - 2 / 3 * (9 / 25) ^ 3 := by norm_num
   calc tubeK / 4 * ∫ z in z₀..1, hkN z / hkD z
-      ≤ tubeK / 4 * ∫ z in z₀..1, (1 - 2 * (1 - z) ^ 2 - (1 - z) ^ 3) :=
-        mul_le_mul_of_nonneg_left hA htK4
-    _ ≤ tubeK / 4 * (9 / 25 - 2 / 3 * (9 / 25) ^ 3) := mul_le_mul_of_nonneg_left hB htK4
+      ≤ tubeK / 4 * (9 / 25 - 2 / 3 * (9 / 25) ^ 3) := mul_le_mul_of_nonneg_left hB htK4
     _ ≤ 17 / 20 * (9 / 25 - 2 / 3 * (9 / 25) ^ 3) := mul_le_mul_of_nonneg_right hk17 hI1
     _ < 7 / 25 := delta_v_numeric.2
 
