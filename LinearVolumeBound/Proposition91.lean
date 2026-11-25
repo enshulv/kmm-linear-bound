@@ -21,7 +21,7 @@ namespace LinearVolumeBound
 
 open Real Finset Matrix
 
-variable (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
+variable (D : KnotData) (lit : GeomLiterature D) (au : GeomAuthor D)
 include lit au
 
 /-! ### 引理 8.1（第 595 至 652 行），对每次钻孔的测地线 -/
@@ -79,6 +79,10 @@ theorem drill_count_bound : (D.drillCount : ℝ) ≤ D.volK / (v3 - 7 / 25) := b
 
 /-! ### 第二步：尖点与紧部分离网（第 702 至 714 行） -/
 
+/-- 原稿第 704 行：「当至少有 $3$ 个尖点时，$b_1(P)\ge3$」：由 $b_1(M)\ge k$（第 595 行，`b1_ge_cusps`）取 $M=P$ 推出。 -/
+theorem b1_ge_three : 3 ≤ D.cusps D.drillCount → 3 ≤ D.KlB1 D.groupP := by
+  sorry
+
 /-- 原稿第 704 行：「因 $We^{s/2}$ 在两种情形下分别为 $1$ 与 $16/15\le2/\sqrt3$」：所选腰长扩张 $s/2$ 后仍可同时嵌入。 -/
 theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
   sorry
@@ -109,6 +113,10 @@ theorem net_covers_holds : D.netCovers := by
 
 /-- 原稿第 716 行：紧胞与非紧胞都有半径不超过 $s$ 的空球。 -/
 theorem delaunay_small_holds : D.delaunaySmall := by
+  sorry
+
+/-- 原稿第 718 行：「$b_1(P)>0$」：由 `b1_ge_cusps` 与 `cusps_succ` 推出。 -/
+theorem b1_pos : 0 < D.KlB1 D.groupP := by
   sorry
 
 /-- 原稿第 718 行：混合剖分的每条有限边落在半径至多 $s$ 的空支撑球上。 -/

@@ -43,11 +43,11 @@ theorem lle_of_bound (D : KnotData) {X A p : ℝ} (hX : 0 ≤ X)
 
 /-- 命题 2.1 的假设对 $c=c_{\mathrm{abs}}$ 成立：Racah 公式把 $6j$-符号的模等同于 `sixjAbs`，再用 `sixjAbs_le`
 （第 3 节逐项取模版，对一切 $a\ge1$、与 $a$ 互素的奇数 $r\ge3$）。 -/
-theorem sixjHyp_cAbs (D : KnotData) (lit : LiteraturePremises D) : SixjHyp D cAbs := by
+theorem sixjHyp_cAbs (D : KnotData) (lit : Sec3Literature D) : SixjHyp D cAbs := by
   sorry
 
 /-- 中间结论：$L(K)\le c_{\mathrm{abs}}T$（命题 2.1 取 $c=c_{\mathrm{abs}}\ge0$）。 -/
-theorem L_le_cAbs_mul_T (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D) :
+theorem L_le_cAbs_mul_T (D : KnotData) (lit₂ : Sec2Literature D) (lit₃ : Sec3Literature D) (au : Sec2Author D) :
     LLe D (cAbs * D.T) := by
   sorry
 

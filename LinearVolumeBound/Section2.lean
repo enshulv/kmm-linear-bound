@@ -66,8 +66,11 @@ noncomputable def lagrangeCenter (a N : ℕ) (G : ℂ → ℂ) : ℂ :=
 
 /-- 命题 2.1 的假设（原稿第 83 至 87 行）：「对每个固定的 $2$ 的幂 $a\ge4$，当奇数 $r$ 充分大时……每个可容许着色的
 对称量子 $6j$-符号均满足 $|\{6j\}_{e^{ih}}|\le C_ar^{b_a}e^{c/h}$，其中 $c$ 与 $a,r$ 及具体着色无关，$C_a,b_a$ 可依赖于 $a$」。 -/
-def SixjHyp (D : KnotData) (c : ℝ) : Prop :=
-  ∀ a : ℕ, IsPowTwoGe4 a → ∃ Ca ba : ℝ, ∃ r₀ : ℕ, SixjBoundAt D c a Ca ba r₀
+def SixjHypOf (sixj : ℕ → ℕ → (Fin 6 → ℕ) → ℝ) (c : ℝ) : Prop :=
+  ∀ a : ℕ, IsPowTwoGe4 a → ∃ Ca ba : ℝ, ∃ r₀ : ℕ, SixjBoundAtOf sixj c a Ca ba r₀
+
+/-- 命题 2.1 的假设，取 `D.sixj`。 -/
+def SixjHyp (D : KnotData) (c : ℝ) : Prop := SixjHypOf D.sixj c
 
 /-! ### 锚点 -/
 
@@ -81,6 +84,15 @@ theorem hConst_two_pi : hConst (2 * π) 3 = 3 := by
 
 /-- 锚点：$P_1=t$、$H=1$ 时 $G_1(0)=e^{-1}\cdot e^{2\pi i}=e^{-1}$。 -/
 theorem gN_anchor : gN (fun _ => Finsupp.single 1 1) 1 1 0 = Complex.exp (-1) := by
+  sorry
+
+/-- 锚点：$P_N\equiv t$、$H=0$、$N=2$、$z=1$ 时 $G_2(1)=\exp\frac{2\pi i}{2\cdot2}=i$（检验 $N(1+z)$ 的归一化）。 -/
+theorem gN_anchor_two : gN (fun _ => Finsupp.single 1 1) 0 2 1 = Complex.I := by
+  sorry
+
+/-- 锚点：模恒为 $0$ 时 $c=0$ 的假设成立；模为 $e^r$ 时不成立（对固定的 $a=4$，$e^r$ 不受 $C_ar^{b_a}$ 控制）。 -/
+theorem sixjHypOf_anchor :
+    SixjHypOf (fun _ _ _ => 0) 0 ∧ ¬ SixjHypOf (fun _ r _ => Real.exp r) 0 := by
   sorry
 
 /-- 锚点：$a=4$、$N=2$ 时 $u_1^+=1/16$、$u_2^-=-3/16$。 -/
@@ -121,10 +133,10 @@ theorem aR_pow_four (a r : ℕ) : aR a r ^ 4 = qOf a r ^ 2 := by
 
 /-- 「只要 $1\le N\le m$，该项便落在上述非负平方和中，结合 (2.1) 即得」左半：
 $\frac{|q^N-q^{-N}|^2}{r}|P_N(K;q^2)|^2\le U_r(P;q)$。 -/
-theorem term_le_stateSum (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
-    {a r N : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) (hN1 : 1 ≤ N)
-    (hNm : N ≤ (r - 1) / 2) :
-    ‖qOf a r ^ N - (qOf a r)⁻¹ ^ N‖ ^ 2 / r * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖ ^ 2 ≤ ‖D.U a r‖ := by
+theorem term_le_stateSum (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
+    {a : ℕ} (ha : IsPowTwoGe4 a) :
+    ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N → N ≤ (r - 1) / 2 →
+      ‖qOf a r ^ N - (qOf a r)⁻¹ ^ N‖ ^ 2 / r * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖ ^ 2 ≤ ‖D.U a r‖ := by
   sorry
 
 /-! ### 第 115 行 -/
@@ -145,7 +157,7 @@ theorem four_div_le_two_sin {r : ℕ} (hr : 2 ≤ r) : 4 / (r : ℝ) ≤ 2 * Rea
 
 /-- 式 (2.2)：「记 $H=cT/(2\pi)$，对上式两边开方并将 $r$ 的幂吸收进前因子，得到
 $|P_N(K;e^{4\pi ia/r})|\le C'_ar^{p_a}e^{Hr/(2a)}$，$1\le N\le\frac{r-1}{2}$」。 -/
-theorem eq_two_two (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
+theorem eq_two_two (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
     {c : ℝ} (hc : 0 ≤ c) {a : ℕ} (ha : IsPowTwoGe4 a) {Ca ba : ℝ} {r₀ : ℕ} (h6j : SixjBoundAt D c a Ca ba r₀) :
     ∃ C' p : ℝ, ∃ r₁ : ℕ, ∀ r : ℕ, r₁ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N → N ≤ (r - 1) / 2 →
       ‖laurentEval (D.coeffP N) (Complex.exp (4 * π * Complex.I * a / r))‖ ≤
@@ -221,7 +233,7 @@ theorem eval_point_node {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × �
 
 /-- 「……恰好被 $G_N$ 中的归一化因子抵消，故所有节点上均有 $|G_N(u_j^\pm)|\le C''_aN^{p_a}$」
 （$N$ 充分大，使 $r_j^\pm$ 落入 (2.2) 的「$r$ 充分大」范围）。 -/
-theorem norm_gN_node_le (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
+theorem norm_gN_node_le (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
     {c : ℝ} (hc : 0 ≤ c) {a : ℕ} (ha : IsPowTwoGe4 a) {Ca ba : ℝ} {r₀ : ℕ} (h6j : SixjBoundAt D c a Ca ba r₀) :
     ∃ C'' p : ℝ, ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → 1 ≤ N → ∀ x ∈ nodeIdx N,
       ‖gN D.coeffP (hConst c D.T) N (nodeU a N x.1 x.2)‖ ≤ C'' * (N : ℝ) ^ p := by
@@ -294,7 +306,7 @@ theorem gN_zero_eq (D : KnotData) (H : ℝ) (N : ℕ) :
 
 /-- 命题 2.1（原稿第 83 至 92 行）：设 $c\ge0$，对称量子 $6j$-符号满足命题的假设，则存在常数 $A,p$，
 对所有 $N\ge1$ 有 $|j_N(K)|\le AN^pe^{cTN/(2\pi)}$。「将有限个尚未满足充分大条件的较小 $N$ 吸收至常数 $A$ 中」。 -/
-theorem proposition_2_1 (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
+theorem proposition_2_1 (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
     {c : ℝ} (hc : 0 ≤ c) (h6j : SixjHyp D c) :
     ∃ A p : ℝ, ∀ N : ℕ, 1 ≤ N → ‖D.jN N‖ ≤ A * (N : ℝ) ^ p * Real.exp (c * D.T * N / (2 * π)) := by
   sorry

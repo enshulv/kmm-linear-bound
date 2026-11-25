@@ -8,7 +8,7 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Data.Fintype.Pi
 
 /-!
-# 纽结数据与两个前提结构（阶段 4）
+# 纽结数据与两个前提结构
 
 本项目没有纽结、有色 Jones 多项式、Turaev–Viro 不变量、双曲流形的定义。一个双曲纽结 $K$ 在原稿证明里出现的
 全部对象，由 `KnotData` 的字段承载（不透明数据）。关于这些对象的断言分两类，各写成一个前提结构：
@@ -35,6 +35,19 @@ public import Mathlib.Data.Fintype.Pi
 
 - `laurentEval` 用整数次幂 `t ^ k`，$t=0$ 时 $0^{k}$ 对负 $k$ 按约定取 $0$；本项目只在 $t=e^{i\phi}\ne0$ 处求值。
 - `excEdgeCount` 对有序对计数再除以 2，用自然数除法；距离对称（由 `poincare_distance` 推出），有序对个数为偶数，不截断。
+- `jN 0` 与 `LLe` 里的 $2\pi/N$：$N=0$ 时 $2\pi i/0=0$、$2\pi/0=0$；命题 2.1 只对 $N\ge1$ 陈述，`LLe` 只看充分大的 $N$。
+- `stepH a 0 = 0`（除以 0）：所有用到 `stepH` 的陈述都要求 $r\ge3$ 或 $r$ 充分大。
+- `poincare_distance` 的根号：$\|x\|>1$ 时 `Real.sqrt` 对负数取 0、再除以 0 得 0；`nbr_norm` 给出 $\|x\|\le\tanh s<1$，
+  证明链只在这个范围里用它。
+- `nbrAngle` 遇零向量时 `InnerProductGeometry.angle` 取 $\pi/2$；`nbr_norm` 给出邻点坐标的模为正，证明链只在这时用它。
+- `planar_cover` 里 $\lfloor H/a\rfloor=0$ 时除以 0；`reduced_basis` 与 `row_count_and_spacing` 给出 $\lfloor H/a\rfloor\ge2$。
+- `gN`（`Section2.lean`）在 $z=-1$ 处除以 0；它的陈述只在 $|z|<\rho\le1$ 的圆盘上用 $G_N$。
+
+## 两处建模预设
+
+- 原稿第 700 行「故 $j$ 必有限」：钻孔次数 $j$ 是数据 `drillCount`，所以钻孔过程的终止性被数据预设，没有被检验；
+  `final_systole` 是构造的终止条件。`drill_count_bound` 只检验同一句话的定量部分 $j\le V_K/(v_3-7/25)$。
+- 引理 8.1 只对钻孔时的测地线（$i<j$）陈述，没有写成对一般流形的定理。
 -/
 
 @[expose] public section
@@ -90,8 +103,8 @@ theorem qBracket_two_three : qBracket 2 3 = 21 / 4 := by
 theorem v3_bounds : 1 < v3 ∧ v3 < 51 / 50 := by
   sorry
 
-/-- 锚点：$W$ 在 $1$ 个与 $3$ 个尖点时分别为 $3a$ 与 $16a/5$。 -/
-theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 3 = 16 * latA / 5 := by
+/-- 锚点：$W$ 在 $1$、$2$ 个与 $3$ 个尖点时分别为 $3a$ 与 $16a/5$。 -/
+theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waistOf 3 = 16 * latA / 5 := by
   sorry
 
 /-! ### 纽结数据 -/
@@ -131,7 +144,7 @@ structure KnotData where
   pairTheta : ∀ {i : ℕ}, LiftPair i → ℝ
   /-- 两轴夹角之半 $p$。 -/
   pairP : ∀ {i : ℕ}, LiftPair i → ℝ
-  /-- $d(X^nx,Y^nx)$，$X,Y$ 是两轴上同一正幂 $n$ 的共轭螺旋元，$x$ 是公垂中点。 -/
+  /-- $d(X^nx,Y^nx)$，$X,Y$ 是两轴上的本原共轭螺旋元，$x$ 是公垂中点。 -/
   dispFwd : ∀ {i : ℕ}, LiftPair i → ℕ → ℝ
   /-- $d(X^{-n}x,Y^{-n}x)$。 -/
   dispBwd : ∀ {i : ℕ}, LiftPair i → ℕ → ℝ
@@ -222,8 +235,88 @@ structure KnotData where
   shortCyclic : Prop
   /-- 「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交」（原稿第 782 行）。 -/
   deepDisjoint : Prop
+  /-- 「$M_i$ 是完备、可定向、有限体积的双曲三维流形」。 -/
+  hypM : ℕ → Prop
+  /-- 「所造的网是有限 $s$-分离网」（原稿第 714 行）。 -/
+  netSeparated : Prop
+  /-- 「骨架坍缩所得的多面体是 $P$ 的几乎单 spine，真顶点数为 `trueVerts`」（原稿第 768 行）。 -/
+  isSpine : Prop
 
 attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype
+
+
+/-! ### 与纽结数据无关的通用定义（便于锚定）
+
+`KnotData` 上的计数与谓词都由下面的通用定义取特例得到，锚点打在通用定义上。 -/
+
+/-- $j_N=P_N(e^{2\pi i/N})$，对任意系数族。 -/
+noncomputable def jNOf (P : ℕ → ℤ →₀ ℂ) (N : ℕ) : ℂ := laurentEval (P N) (Complex.exp (2 * π * Complex.I / N))
+
+/-- 取 `some` 值的点数。 -/
+def topNumOf {ι C : Type} [Fintype ι] (top : ι → Option C) : ℕ :=
+  (Finset.univ.filter fun v : ι => (top v).isSome).card
+
+open Classical in
+/-- 距离严格小于 $s$ 的无序点对数：有序对计数除以 2。 -/
+noncomputable def excEdgeCountOf {ι : Type} [Fintype ι] (d : ι → ι → ℝ) (s : ℝ) : ℕ :=
+  (Finset.univ.filter fun e : ι × ι => e.1 ≠ e.2 ∧ d e.1 e.2 < s).card / 2
+
+/-- Margulis 数至少为 $\mu$：两个不交换元素在任一点的位移不能同时小于 $\mu$。 -/
+def MargulisAtOf {E X : Type} (comm : E → E → Prop) (disp : E → X → ℝ) (μ : ℝ) : Prop :=
+  ∀ (g h : E) (x : X), ¬ comm g h → μ ≤ max (disp g x) (disp h x)
+
+/-- 在一点位移都小于 $\mu$ 的两个元素交换。 -/
+def ShortCommuteOf {E X : Type} (comm : E → E → Prop) (disp : E → X → ℝ) (μ : ℝ) : Prop :=
+  ∀ (g h : E) (x : X), disp g x < μ → disp h x < μ → comm g h
+
+/-- 命题 2.1 对一个固定的 $a$ 的假设（原稿第 83 至 87 行）：$r\ge r_0$ 的奇数 $r$ 上，偶色状态和中每个可容许着色的
+对称量子 $6j$-符号满足 $|\{6j\}_{e^{ih}}|\le C_ar^{b_a}e^{c/h}$。 -/
+def SixjBoundAtOf (sixj : ℕ → ℕ → (Fin 6 → ℕ) → ℝ) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : Prop :=
+  ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
+    sixj a r col ≤ Ca * (r : ℝ) ^ ba * Real.exp (c / stepH a r)
+
+/-- 锚点：$\{1,2\}^2$ 有 4 个元素；越界的着色 $(3,3)$、$(0,0)$ 不在其中。 -/
+theorem colorBox_anchor :
+    (colorBox 1 2).card = 4 ∧ (fun _ => 3) ∉ colorBox 1 2 ∧ (fun _ => 0) ∉ colorBox 1 2 := by
+  sorry
+
+/-- 锚点：$4$ 是，$2$、$6$ 不是「$\ge4$ 的 2 的幂」。 -/
+theorem isPowTwoGe4_anchor : IsPowTwoGe4 4 ∧ ¬ IsPowTwoGe4 2 ∧ ¬ IsPowTwoGe4 6 := by
+  sorry
+
+/-- 锚点：$P_N\equiv t$ 时 $j_4=e^{2\pi i/4}=i$。 -/
+theorem jNOf_anchor : jNOf (fun _ => Finsupp.single 1 1) 4 = Complex.I := by
+  sorry
+
+/-- 锚点：3 个点里 2 个取 `some`，计数为 2。 -/
+theorem topNumOf_anchor : topNumOf (![some (), none, some ()] : Fin 3 → Option Unit) = 2 := by
+  sorry
+
+/-- 锚点用的距离：$d(0,1)=d(1,0)=1/10$，其余不同点对为 $1$，对角为 $0$。 -/
+noncomputable def anchorDist (i j : Fin 3) : ℝ :=
+  if i = j then 0 else if (i : ℕ) + j = 1 then 1 / 10 else 1
+
+/-- 锚点：阈值 $1/2$ 下恰有一对例外点。 -/
+theorem excEdgeCountOf_anchor : excEdgeCountOf anchorDist (1 / 2) = 1 := by
+  sorry
+
+/-- 锚点用的位移：元素 `true` 位移 $1$，`false` 位移 $2$；只有相同元素交换。 -/
+def anchorDisp (g : Bool) (_ : Unit) : ℝ := if g then 1 else 2
+
+/-- 锚点：Margulis 数至少为 $2$，不到 $5/2$。 -/
+theorem margulisAtOf_anchor :
+    MargulisAtOf (fun g h : Bool => g = h) anchorDisp 2 ∧ ¬ MargulisAtOf (fun g h : Bool => g = h) anchorDisp (5 / 2) := by
+  sorry
+
+/-- 锚点：阈值 $2$ 下位移小于阈值的只有 `true`，命题成立；阈值 $3$ 下 `true`、`false` 都短而不交换，命题不成立。 -/
+theorem shortCommuteOf_anchor :
+    ShortCommuteOf (fun g h : Bool => g = h) anchorDisp 2 ∧ ¬ ShortCommuteOf (fun g h : Bool => g = h) anchorDisp 3 := by
+  sorry
+
+/-- 锚点：模恒为 $1$ 时 $C_a=1$、$b_a=0$、$c=0$ 的界成立；模恒为 $2$ 时不成立（$r=3$、零着色）。 -/
+theorem sixjBoundAtOf_anchor :
+    SixjBoundAtOf (fun _ _ _ => 1) 0 4 1 0 3 ∧ ¬ SixjBoundAtOf (fun _ _ _ => 2) 0 4 1 0 3 := by
+  sorry
 
 namespace KnotData
 
@@ -233,7 +326,7 @@ variable (D : KnotData)
 def volK : ℝ := D.vol 0
 
 /-- $j_N(K)=P_N(K;e^{2\pi i/N})$（原稿第 34 行）。 -/
-noncomputable def jN (N : ℕ) : ℂ := laurentEval (D.coeffP N) (Complex.exp (2 * π * Complex.I / N))
+noncomputable def jN (N : ℕ) : ℂ := jNOf D.coeffP N
 
 /-- 外部 $P=M_j$ 的基本群。 -/
 def groupP : D.Kl := D.groupM D.drillCount
@@ -242,47 +335,46 @@ def groupP : D.Kl := D.groupM D.drillCount
 noncomputable def waist : ℝ := waistOf (D.cusps D.drillCount)
 
 /-- 顶层网点个数 $b$。 -/
-noncomputable def topNum : ℕ := (Finset.univ.filter fun v : D.NetPt => (D.topCusp v).isSome).card
+def topNum : ℕ := topNumOf D.topCusp
 
 /-- 两邻点方向的夹角 $\vartheta$。 -/
 noncomputable def nbrAngle {v : D.NetPt} (h₁ h₂ : D.Nbr v) : ℝ :=
   InnerProductGeometry.angle (D.nbrPos h₁) (D.nbrPos h₂)
 
-open Classical in
 /-- 例外边数：距离严格小于 $s$ 的邻点对数（原稿第 736 行）。 -/
-noncomputable def excEdgeCount (v : D.NetPt) : ℕ :=
-  (Finset.univ.filter fun e : D.Nbr v × D.Nbr v => e.1 ≠ e.2 ∧ D.nbrDist e.1 e.2 < sepS).card / 2
+noncomputable def excEdgeCount (v : D.NetPt) : ℕ := excEdgeCountOf (fun h₁ h₂ : D.Nbr v => D.nbrDist h₁ h₂) sepS
 
 end KnotData
 
 /-! ### 前提里用到的谓词 -/
 
-/-- Margulis 数至少为 $\mu$：两个不交换元素在任一点的位移不能同时小于 $\mu$。 -/
+/-- 群 $G$ 的 Margulis 数至少为 $\mu$。 -/
 def MargulisAt (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
-  ∀ (g h : D.KlElt G) (x : D.HPt), ¬ D.KlComm g h → μ ≤ max (D.KlDisp g x) (D.KlDisp h x)
+  MargulisAtOf (fun g h : D.KlElt G => D.KlComm g h) (fun g x => D.KlDisp g x) μ
 
-/-- 在任一点位移都小于 $\mu$ 的两个元素交换。 -/
+/-- 群 $G$ 里在一点位移都小于 $\mu$ 的两个元素交换。 -/
 def ShortCommute (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
-  ∀ (g h : D.KlElt G) (x : D.HPt), D.KlDisp g x < μ → D.KlDisp h x < μ → D.KlComm g h
+  ShortCommuteOf (fun g h : D.KlElt G => D.KlComm g h) (fun g x => D.KlDisp g x) μ
 
-/-- 命题 2.1 对一个固定的 $a$ 的假设（原稿第 83 至 87 行）：$r\ge r_0$ 的奇数 $r$ 上，偶色状态和中每个可容许着色的
-对称量子 $6j$-符号满足 $|\{6j\}_{e^{ih}}|\le C_ar^{b_a}e^{c/h}$。 -/
-def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : Prop :=
-  ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
-    D.sixj a r col ≤ Ca * (r : ℝ) ^ ba * Real.exp (c / stepH a r)
+/-- 命题 2.1 对一个固定的 $a$ 的假设，取 `D.sixj`。 -/
+def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : Prop := SixjBoundAtOf D.sixj c a Ca ba r₀
 
-/-! ### 文献定理 -/
+/-! ### 文献定理
 
-/-- 原稿引用的文献定理。字段的陈述照原稿的转述写，未对照文献原文，节点 ③ 要逐条核对。 -/
-structure LiteraturePremises (D : KnotData) : Prop where
-  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，第 3.1 节；原稿第 169 至 172 行）：
-  略去与求和指标无关的单位模相位，对称量子 $6j$-符号的模等于式 (3.1) 的显式和的模。 -/
-  racah : ∀ a r : ℕ, ∀ col : Fin 6 → ℕ, 1 ≤ a → Odd r → 3 ≤ r → Nat.Coprime a r → Admissible r col →
-    D.sixj a r col = sixjAbs a r col
+字段的陈述照原稿的转述写，未对照文献原文，节点 ③ 要逐条核对。文献定理的适用条件（$M_i$ 双曲、骨架是 spine、
+网是分离网……）由作者结构的字段供给，文献字段只放定理本身。
+
+Jørgensen 不等式（原稿 [12]）、Hodgson–Kerckhoff 定理 6.2、6.5（[11]）、Gabai–Meyerhoff–Milley 引理 1.9（[10]）
+没有单列文献字段：数据里没有矩阵、闭流形与 Dehn 填充序列，单列的字段不会被用到。原稿用到它们的三处
+（第 704 行的嵌入、第 674 至 680 行的体积增量、第 680 行的钻孔双曲性）都写成作者字段，注释写明依赖哪条文献。 -/
+
+/-- 第 2 节引用的文献定理。 -/
+structure Sec2Literature (D : KnotData) : Prop where
   /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，定理 2.9；原稿第 103 至 107 行）：
   标准 Turaev–Viro 状态和等于 $2^{n-1}U_r(P;q)$，约去公因子后
-  $U_r(P;q)=\frac{|q-q^{-1}|^2}{r}\sum_{\mathbf i\in\{1,\ldots,m\}^n}|J_{K\cup B,\mathbf i}(q^2)|^2$，$m=(r-1)/2$。 -/
-  dky : ∀ a r : ℕ, 1 ≤ a → Odd r → 3 ≤ r → Nat.Coprime a r →
+  $U_r(P;q)=\frac{|q-q^{-1}|^2}{r}\sum_{\mathbf i\in\{1,\ldots,m\}^n}|J_{K\cup B,\mathbf i}(q^2)|^2$，$m=(r-1)/2$。
+  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
+  dky : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r →
     D.U a r = ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
       ∑ i ∈ colorBox D.nB ((r - 1) / 2), ((‖D.Jmulti a r i‖ ^ 2 : ℝ) : ℂ)
   /-- Garoufalidis–Lê（原稿 [9] Geom. Topol. 2011，命题 6.1、定理 6.3；原稿第 123 行）：存在 $A_0\ge1$ 与 $D'_0>0$，
@@ -290,46 +382,77 @@ structure LiteraturePremises (D : KnotData) : Prop where
   garoufalidis_le : ∃ A₀ D₀ : ℝ, 1 ≤ A₀ ∧ 0 < D₀ ∧ ∀ N : ℕ, 1 ≤ N →
     (∀ k ∈ (D.coeffP N).support, |(k : ℝ)| ≤ D₀ * (N : ℝ) ^ 2) ∧
       (D.coeffP N).sum (fun _ c => ‖c‖) ≤ A₀ ^ N
+
+/-- 第 3 节引用的文献定理。 -/
+structure Sec3Literature (D : KnotData) : Prop where
+  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，第 3.1 节；原稿第 169 至 172 行）：
+  略去与求和指标无关的单位模相位，对称量子 $6j$-符号的模等于式 (3.1) 的显式和的模。
+  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
+  racah : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
+    D.sixj a r col = sixjAbs a r col
+
+/-- 第 8、9 节引用的文献定理。 -/
+structure GeomLiterature (D : KnotData) : Prop where
   /-- Futer–Purcell–Schleimer（原稿 [8] Geom. Topol. 2022，定理 1.5(3)；原稿第 599、704 行）：
   无穷体积、或 $\dim H_1(M;\mathbb Q)\ge3$ 的双曲三维流形，Margulis 数至少为 $\log3$。 -/
   margulis_log_three : ∀ G : D.Kl, (D.KlInfVol G ∨ 3 ≤ D.KlB1 G) → MargulisAt D G (Real.log 3)
   /-- Futer–Purcell–Schleimer（原稿 [8]，定理 1.5(4)；原稿第 720 行）：$\dim H_1(M;\mathbb Q)\ge1$ 时 Margulis 数至少为 $0.292$。 -/
   margulis_0292 : ∀ G : D.Kl, 1 ≤ D.KlB1 G → MargulisAt D G (292 / 1000)
-  /-- 管面积定理（原稿 [8]，定理 4.21；原稿第 652 行）：长 $\ell$ 的闭测地线的最大嵌入管半径 $R$ 满足 $2\pi\ell\ge h_1(R)$。
-  这里对每次钻孔的测地线陈述。同处引用的引理 4.22（$h_1$ 的单峰性）不进前提，`tubeH1_unimodal` 已证。 -/
-  tube_area : ∀ i < D.drillCount, tubeH1 (D.tube i) ≤ 2 * π * D.len i
+  /-- 管面积定理（原稿 [8]，定理 4.21；原稿第 652 行）：完备有限体积双曲流形里长 $\ell$ 的闭测地线的最大嵌入管半径 $R$
+  满足 $2\pi\ell\ge h_1(R)$。这里对每次钻孔的测地线陈述。同处引用的引理 4.22（$h_1$ 的单峰性）不进前提，
+  `tubeH1_unimodal` 已证。 -/
+  tube_area : ∀ i < D.drillCount, D.hypM i → tubeH1 (D.tube i) ≤ 2 * π * D.len i
   /-- Adams（原稿 [1] J. London Math. Soc. 1988；原稿第 700 行）：$n$ 尖点双曲流形体积至少为 $nv_3$。
   这里对钻孔序列的每个 $M_i$ 陈述。 -/
-  adams : ∀ i ≤ D.drillCount, (D.cusps i : ℝ) * v3 ≤ D.vol i
+  adams : ∀ i ≤ D.drillCount, D.hypM i → (D.cusps i : ℝ) * v3 ≤ D.vol i
   /-- DeBlois（原稿 [4] Math. Proc. Cambridge Philos. Soc. 2018，定理 6.23、推论 6.26；原稿第 716 行）：
-  网导出等变 Delaunay 分解。 -/
-  deBlois : D.delaunayExists
+  双曲流形里的有限分离网导出等变 Delaunay 分解。 -/
+  deBlois : D.hypM D.drillCount → D.netSeparated → D.delaunayExists
   /-- Boyer–Rolfsen–Wiest（原稿 [3] Ann. Inst. Fourier 2005；原稿第 718 行）：
   $b_1>0$ 的不可约可定向三维流形的基本群可左序。 -/
   boyer_rolfsen_wiest : 0 < D.KlB1 D.groupP → D.irredOrient → D.leftOrd
   /-- Matveev 复杂度定理（原稿 [14] B. Martelli, AGT 2010，定理 7.5；[7] Francaviglia–Frigerio–Martelli,
-  J. Topol. 2012，命题 4.13 的证明；原稿第 774 行）：有尖点有限体积双曲流形的最小理想四面体数等于几乎单骨架的最少
-  真顶点数，所以存在拓扑理想剖分，四面体数不超过所造骨架的真顶点数。 -/
-  matveev : D.T ≤ D.trueVerts
+  J. Topol. 2012，命题 4.13 的证明；原稿第 774 行）：有尖点有限体积双曲流形的最小理想四面体数等于几乎单 spine 的
+  最少真顶点数，所以 $P$ 有拓扑理想剖分，四面体数不超过任一几乎单 spine 的真顶点数。 -/
+  matveev : D.hypM D.drillCount → D.isSpine → D.T ≤ D.trueVerts
+
+/-- 原稿引用的全部文献定理，按节分组。 -/
+structure LiteraturePremises (D : KnotData) : Prop where
+  /-- 第 2 节。 -/
+  sec2 : Sec2Literature D
+  /-- 第 3 节。 -/
+  sec3 : Sec3Literature D
+  /-- 第 8、9 节。 -/
+  geom : GeomLiterature D
 
 /-! ### 作者的论证 -/
 
-open Classical in
-/-- 作者的论证，本形式化未机器验证：原稿第 2、8、9 节里没有文献出处、本项目又不能不靠纽结理论或双曲几何证明的断言，
-以及作者对钻孔过程、网与剖分的构造。 -/
-structure AuthorArgumentsUnverified (D : KnotData) : Prop where
+/-- 作者的论证，本形式化未机器验证：原稿第 2 节里没有文献出处、不靠纽结理论证不了的断言。 -/
+structure Sec2Author (D : KnotData) : Prop where
   /-- 原稿第 97 至 100 行，式 (2.1)：「剖分固定后，边着色的总方案数至多为 $r^{\#\text{边}}$；边权中的量子整数……
   至多按 $r$ 的多项式阶增长……将每个公共三角面的权因子开方分配至两侧四面体……逐项取模并代入假设，得
   $|U_r(P;q)|\le C_{a,P}r^{d_{a,P}}e^{cT/h}$」。 -/
   stateSum_bound : ∀ (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ), 0 ≤ c → IsPowTwoGe4 a →
     SixjBoundAt D c a Ca ba r₀ →
       ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r → ‖D.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * D.T / stepH a r)
-  /-- 原稿第 109 行：「给 $B$ 的每个分支赋以 $1$ 维平凡表示等价于删去 $B$」。 -/
-  trivial_color_deletes_B : ∀ a r N : ℕ, 1 ≤ a → Odd r → 3 ≤ r → Nat.Coprime a r → 1 ≤ N →
+  /-- 原稿第 109 行：「给 $B$ 的每个分支赋以 $1$ 维平凡表示等价于删去 $B$」。量词取原稿用到的范围。 -/
+  trivial_color_deletes_B : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N →
     N ≤ (r - 1) / 2 → D.Jmulti a r (Fin.cons N fun _ => 1) = D.Junred a r N
-  /-- 原稿第 109 行：「此时给 $K$ 赋色 $N$ 对应的未约化值为 $[N]P_N(K;q^2)$」。 -/
-  unreduced_value : ∀ a r N : ℕ, 1 ≤ a → Odd r → 3 ≤ r → Nat.Coprime a r → 1 ≤ N →
-    N ≤ (r - 1) / 2 → D.Junred a r N = qBracket (qOf a r) N * laurentEval (D.coeffP N) (qOf a r ^ 2)
+  /-- 原稿第 109 行：「此时给 $K$ 赋色 $N$ 对应的未约化值为 $[N]P_N(K;q^2)$」。证明链只用模，所以写成模的等式，
+  不受归一化里单位模因子（标架、符号、$A$ 的幂）的影响。量词取原稿用到的范围。 -/
+  unreduced_value : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N →
+    N ≤ (r - 1) / 2 → ‖D.Junred a r N‖ = ‖qBracket (qOf a r) N‖ * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖
+
+open Classical in
+/-- 作者的论证，本形式化未机器验证：原稿第 8、9 节里没有文献出处、不靠双曲几何证不了的断言，
+以及作者对钻孔过程、网与剖分的构造。 -/
+structure GeomAuthor (D : KnotData) : Prop where
+  /-- 定理的前提「$K$ 是双曲纽结」（原稿第 29 行）：$M_0=S^3\setminus K$ 是完备有限体积双曲流形。这不是论证，
+  放在这里是为了让文献字段的适用条件都由本结构供给。 -/
+  knot_hyperbolic : D.hypM 0
+  /-- 原稿第 680 行：钻去短的简单闭测地线后流形仍是双曲的（原稿引 Gabai–Meyerhoff–Milley [10, 引理 1.9]
+  的「简单闭测地线钻孔双曲性」，未单列文献字段）。 -/
+  drill_hyperbolic : ∀ i < D.drillCount, D.hypM i → D.hypM (i + 1)
   /-- 原稿第 666、700 行（构造）：$P$ 是 $K$ 与钻去的 $j$ 条闭测地线组成的链环的外部，$B$ 有 $j$ 个分支。 -/
   link_components : D.nB = D.drillCount
   /-- 原稿第 674、700 行（构造）：「只要当前流形存在长度小于 $L$ 的闭测地线便重复钻孔」，每次钻去最短的本原闭测地线。 -/
@@ -372,8 +495,6 @@ structure AuthorArgumentsUnverified (D : KnotData) : Prop where
   /-- 原稿第 704 行：「由 Jørgensen 不等式 [12]，腰长为 $1$ 的尖点邻域总可同时嵌入（将两抛物不动点置为 $\infty$ 与 $0$，
   对应矩阵最短平移参数 $l,m$ 满足 $|lm|\ge1$）」。Jørgensen 不等式本身（原稿 [12] Amer. J. Math. 1976）没有单列字段。 -/
   jorgensen_embedding : D.cuspEmbeds 1
-  /-- 原稿第 704 行：「当至少有 $3$ 个尖点时，$b_1(P)\ge3$」。 -/
-  b1_ge_three : 3 ≤ D.cusps D.drillCount → 3 ≤ D.KlB1 D.groupP
   /-- 原稿第 704 行：「由 [8, 定理 1.5] 可用 Margulis 数 $\log3$ 将同时嵌入的腰长提至 $2/\sqrt3$
   （否则两扩张极限球相交处两不交换抛物元位移均小于 $\log3$）」。 -/
   margulis_embedding : MargulisAt D D.groupP (Real.log 3) → D.cuspEmbeds (2 / Real.sqrt 3)
@@ -399,6 +520,8 @@ structure AuthorArgumentsUnverified (D : KnotData) : Prop where
       ∃ u : ℝ, D.waist / 3 / 4 ≤ u ∧ u ≤ D.waist / 3 / 2 ∧
         D.planarCovSq c ≤ ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + u ^ 2) *
           ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + (D.waist / 3 - u) ^ 2) / (4 * (D.latH c / ⌊D.latH c / latA⌋) ^ 2)
+  /-- 原稿第 714 行：「逐点添加距已有商流形网点至少为 $s$ 的点直至极大，得有限 $s$-分离网」。 -/
+  net_separated : D.netSeparated
   /-- 原稿第 714 行：「点 $(w,z')$ 到顶层点 $(w_0,1)$ 距离不超过 $s$ 等价于 $|w-w_0|^2\le2z'\cosh s-z'^2-1$……
   知整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」。 -/
   band_covered : (∀ c : D.Cusp, ∀ z : ℝ, zMinus ≤ z → z ≤ zPlus →
@@ -411,8 +534,6 @@ structure AuthorArgumentsUnverified (D : KnotData) : Prop where
     (∀ c : D.Cusp, D.planarCovSq c < 2 * zPlus * Real.cosh sepS - zPlus ^ 2 - 1) → D.delaunaySmall
   /-- 原稿第 718 行：「$P$ 不可约可定向」。 -/
   irreducible_orientable : D.irredOrient
-  /-- 原稿第 718 行：「$b_1(P)>0$」。 -/
-  b1_pos : 0 < D.KlB1 D.groupP
   /-- 原稿第 718 行：「故可赋予全部网点提升一个覆盖变换不变的全序……由此得到兼含有限顶点与理想顶点的混合剖分，
   其中每条有限边的两端点均共处于某颗半径至多为 $s$ 的空支撑球上」。 -/
   support_balls : D.leftOrd → D.delaunaySmall → D.supportBalls
@@ -469,6 +590,9 @@ structure AuthorArgumentsUnverified (D : KnotData) : Prop where
   /-- 原稿第 766 至 772 行：生成森林、挖去对偶面、骨架坍缩，「故真顶点数至多为 $M-2b-(m-b)$」。 -/
   collapse_true_vertices : (D.trueVerts : ℝ) ≤
     D.mixedTetra - 2 * (D.topNum : ℝ) - ((Fintype.card D.NetPt : ℝ) - D.topNum)
+  /-- 原稿第 768 行：「随后在每个穿孔面的特征圆盘内将剩余环带向边界坍缩……得一几乎单骨架」：坍缩所得的多面体是 $P$ 的
+  几乎单 spine（「按森林由根至叶依次接入，补分量保持为边界环面的乘积领」）。 -/
+  collapse_is_spine : D.isSpine
   /-- 原稿第 782 行：「因平坦晶格面积至少为 $\sqrt3W^2/2$，高度 $z_+$ 以上的深尖点体积至少为 $Q=\sqrt3W^2/(4z_+^2)$」。 -/
   deep_cusp_vol : ∀ c : D.Cusp, Real.sqrt 3 * D.waist ^ 2 / (4 * zPlus ^ 2) ≤ D.deepVol c
   /-- 原稿第 782 行：「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交（顶层球顶至多 $e^L<z_+$，非顶层网点高度至多 $z_-$，
@@ -477,5 +601,12 @@ structure AuthorArgumentsUnverified (D : KnotData) : Prop where
   /-- 原稿第 784 行：「不同 Dirichlet 胞与各深尖点两两内部不交」：核心体积与深尖点体积之和不超过 $P$ 的体积。 -/
   volume_disjoint : D.deepDisjoint →
     ∑ v, D.coreVol v + ∑ c, D.deepVol c ≤ D.vol D.drillCount
+
+/-- 作者的论证，本形式化未机器验证，按节分组。 -/
+structure AuthorArgumentsUnverified (D : KnotData) : Prop where
+  /-- 第 2 节。 -/
+  sec2 : Sec2Author D
+  /-- 第 8、9 节。 -/
+  geom : GeomAuthor D
 
 end LinearVolumeBound

@@ -88,6 +88,37 @@ theorem halfTurn_zero_mulVec : halfTurn 0 *ᵥ ![1, 2, 3, 4] = ![1, -2, 3, -4] :
 theorem helix_trivial (n : ℕ) (r : ℝ) : helix n 0 0 r = 1 := by
   sorry
 
+/-- 锚点：`boost1 a` 把原点移到 $(\cosh a,\sinh a,0,0)$。 -/
+theorem boost1_hypOrigin (a : ℝ) : boost1 a *ᵥ hypOrigin = ![Real.cosh a, Real.sinh a, 0, 0] := by
+  sorry
+
+/-- 锚点：`boost2 a` 把原点移到 $(\cosh a,0,\sinh a,0)$。 -/
+theorem boost2_hypOrigin (a : ℝ) : boost2 a *ᵥ hypOrigin = ![Real.cosh a, 0, Real.sinh a, 0] := by
+  sorry
+
+/-- 锚点：`rot13 φ` 把 $e_1$ 转到 $\cos\varphi\,e_1-\sin\varphi\,e_3$，把 $e_3$ 转到 $\sin\varphi\,e_1+\cos\varphi\,e_3$（定向）。 -/
+theorem rot13_basis (φ : ℝ) :
+    rot13 φ *ᵥ ![0, 1, 0, 0] = ![0, Real.cos φ, 0, -Real.sin φ] ∧
+      rot13 φ *ᵥ ![0, 0, 0, 1] = ![0, Real.sin φ, 0, Real.cos φ] := by
+  sorry
+
+/-- 锚点：$r=0$、$\theta=0$ 时 $X^{-1}x=(\cosh n\ell,0,-\sinh n\ell,0)$。 -/
+theorem helixInvPt_r_zero_theta_zero (n : ℕ) (ℓ : ℝ) :
+    helixInvPt n ℓ 0 0 = ![Real.cosh (n * ℓ), 0, -Real.sinh (n * ℓ), 0] := by
+  sorry
+
+/-- 锚点：`helixInv` 在 $\ell=\theta=0$ 时是恒等变换。 -/
+theorem helixInv_trivial (n : ℕ) (r : ℝ) : helixInv n 0 0 r = 1 := by
+  sorry
+
+/-- 锚点：$n=1$、$\ell=0$、$\theta=\pi$ 时时间坐标为 $1+2\sinh^2r$。 -/
+theorem helixTime_anchor (r : ℝ) : helixTime 1 0 π r = 1 + 2 * Real.sinh r ^ 2 := by
+  sorry
+
+/-- 锚点：$p=\pi/4$ 时半转把 $(1,2,3,4)$ 映到 $(1,-2,4,3)$（检验 $2p$）。 -/
+theorem halfTurn_quarter_mulVec : halfTurn (π / 4) *ᵥ ![1, 2, 3, 4] = ![1, -2, 4, 3] := by
+  sorry
+
 /-! ### 第 607 行：$Xx$、$Yx$ 的坐标 -/
 
 /-- 「经 Lorentz 平移、螺旋运动与逆平移，可得 $Xx$ 的空间坐标为 $(A,C+iB)$」（时间坐标为 `helixTime`）。 -/
