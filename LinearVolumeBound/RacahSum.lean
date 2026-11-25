@@ -1262,7 +1262,7 @@ private theorem s3b_c_diff (θ : ℝ) (hθ : 0 < θ) (k : ℕ) :
     rw [hfl]
     simp
 
-/-- 坏格的单格界：$|E_k|\le(1+|C_1|(1+1/\log3))\,h\log r$（$h\le1$，$k+1<r$）。 -/
+/-- 单格界，只用于奇点格（闭格含 $\pi$ 的整数倍，原稿的「邻近 $\pi\mathbb Z$ 的网格区间」）：$|E_k|\le(1+|C_1|(1+1/\log3))\,h\log r$（$h\le1$，$k+1<r$）。 -/
 private theorem s3b_bad_bound {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r)
     (hcop : Nat.Coprime a r) (hh1 : stepH a r ≤ 1) (k : ℕ) (hk : k + 1 < r) (C1 : ℝ)
     (hC1 : ∀ u h : ℝ, 0 < h → h ≤ 1 →
@@ -1601,7 +1601,7 @@ theorem riemann_sum_estimate (a : ℕ) (ha : 1 ≤ a) :
     have hK3 : 0 ≤ Kc * stepH a r * Real.log r :=
       mul_nonneg (mul_nonneg hKc hh0.le) hlogr0
     linarith
-  · -- 粗情形：h ≥ 1，此时 r < 2πa。原稿第 83 行只要 r 充分大（此时 h≤1），第 189 行未给 h>1 的做法；
+  · -- 粗情形：h ≥ 1（h = 1 两支都可走），此时 r ≤ 2πa。原稿第 83 行只要 r 充分大（此时 h≤1），第 189 行未给 h>1 的做法；
     -- 本陈述对一切奇数 r≥3 成立，此处为推断：r<2πa 只有有限个，用 |Λ|≤Λ(π/6)（原稿第 272 行）把这些情形并入常数，
     -- 与原稿第 151、199 行把有限个较小阶数并入常数的惯例一致。
     have hcr : ∀ k ∈ Finset.range n,
