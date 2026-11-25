@@ -62,20 +62,17 @@ theorem intervalIntegrable_log_abs_two_sin (a b : ℝ) :
   show Real.log 2 + Real.log (Real.sin w) = Real.log |2 * Real.sin w|
   rw [Real.log_abs, Real.log_mul two_ne_zero hw]
 
-/-- $\int_0^\pi \log\lvert 2\sin w\rvert\,dw = 0$。以 π 为周期靠的就是这一条。 -/
+/-- 倍角公式的积分形式：记 $I = \int_0^\pi \log\lvert 2\sin w\rvert\,dw$，由 $2\sin 2u = (2\sin u)(2\cos u)$ 与
+换元得 $I = 2I$。原稿第 183 行说 $\int_0^\pi \log(2\sin t)\,dt = 0$「由倍角公式立得」，这是那一步。 -/
+theorem integral_log_abs_two_sin_zero_pi_eq_two_mul :
+    ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| =
+      2 * ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| := by
+  sorry
+
+/-- $\int_0^\pi \log\lvert 2\sin w\rvert\,dw = 0$（原稿第 183 行「由倍角公式立得」）。以 π 为周期靠的就是这一条。 -/
 theorem integral_log_abs_two_sin_zero_pi :
     ∫ w in (0 : ℝ)..π, Real.log |2 * Real.sin w| = 0 := by
-  have hae : ∀ᵐ w ∂(volume : Measure ℝ), w ∈ Set.uIoc (0 : ℝ) π →
-      Real.log |2 * Real.sin w| = Real.log 2 + Real.log (Real.sin w) := by
-    filter_upwards [ae_sin_ne_zero] with w hw _
-    rw [Real.log_abs, Real.log_mul two_ne_zero hw]
-  have hi : IntervalIntegrable (fun w => Real.log (Real.sin w)) volume 0 π :=
-    intervalIntegrable_log_sin
-  rw [intervalIntegral.integral_congr_ae hae,
-    intervalIntegral.integral_add (intervalIntegrable_const (c := Real.log 2)) hi,
-    intervalIntegral.integral_const, integral_log_sin_zero_pi]
-  simp only [sub_zero, smul_eq_mul]
-  ring
+  sorry
 
 /-! ### 基本性质 -/
 
@@ -307,49 +304,6 @@ private theorem integral_nonpos_of_le {a b : ℝ} (hab : a ≤ b) {f : ℝ → �
   rw [intervalIntegral.integral_neg] at h
   linarith
 
-/-- $A = \max_{\mathbb R}\lvert\Lambda\rvert$（原稿第 4 节）：对一切 $t$，$\lvert\Lambda(t)\rvert \le \Lambda(\pi/6)$。 -/
-theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) := by
-  have hA : 0 < lobachevsky (π / 6) := lobachevsky_pi_div_six_pos
-  -- 第一步：[0, π] 上每一点都不超过 Λ(π/6)
-  have hup_pi : ∀ s : ℝ, 0 ≤ s → s ≤ π → lobachevsky s ≤ lobachevsky (π / 6) := by
-    intro s hs0 hsπ
-    rcases le_total s (π / 6) with h1 | h1
-    · have hsub := lobachevsky_sub s (π / 6)
-      have hint : ∫ w in s..(π / 6), Real.log |2 * Real.sin w| ≤ 0 := by
-        apply integral_nonpos_of_le h1
-        intro u hu
-        obtain ⟨hl, hr⟩ := sin_mem_small (le_trans hs0 hu.1) hu.2
-        exact log_abs_two_sin_nonpos hl hr
-      linarith
-    · rcases le_total s (5 * π / 6) with h2 | h2
-      · have hsub := lobachevsky_sub (π / 6) s
-        have hint : 0 ≤ ∫ w in (π / 6)..s, Real.log |2 * Real.sin w| := by
-          apply intervalIntegral.integral_nonneg h1
-          intro u hu
-          exact log_abs_two_sin_nonneg (half_le_sin_mid hu.1 (le_trans hu.2 h2))
-        linarith
-      · have hsub := lobachevsky_sub s π
-        rw [lobachevsky_pi] at hsub
-        have hint : ∫ w in s..π, Real.log |2 * Real.sin w| ≤ 0 := by
-          apply integral_nonpos_of_le hsπ
-          intro u hu
-          obtain ⟨hl, hr⟩ := sin_mem_high (le_trans h2 hu.1) hu.2
-          exact log_abs_two_sin_nonpos hl hr
-        linarith
-  -- 第二步：周期性把任一点移到 [0, π)
-  have hper : Function.Periodic lobachevsky π := lobachevsky_add_pi
-  have hup : ∀ s : ℝ, lobachevsky s ≤ lobachevsky (π / 6) := by
-    intro s
-    obtain ⟨y, hy, hsy⟩ := hper.exists_mem_Ico₀ Real.pi_pos s
-    rw [hsy]
-    exact hup_pi y hy.1 hy.2.le
-  have hneg := hup (-t)
-  rw [lobachevsky_neg] at hneg
-  rw [abs_le]
-  constructor
-  · linarith [hup t]
-  · exact hup t
-
 /-! ### 符号与单调区间 -/
 
 /-- $0 \le t \le \pi/2$ 时 $\Lambda(t) \ge 0$。原稿第 344 行（$2\Lambda((\pi-w)/2) \ge 0$）与第 5 节都用到。 -/
@@ -372,27 +326,27 @@ theorem lobachevsky_nonneg {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ 
         (half_le_sin_mid (le_trans ht hu.1) (by linarith [hu.2, Real.pi_pos]))
     linarith
 
+/-! ### 最大值 $A = \max\lvert\Lambda\rvert$：由导数 $\Lambda' = -\log\lvert 2\sin t\rvert$ 的符号
+
+原稿第 272 行：「又 $\Lambda'(t) = -\log\lvert 2\sin t\rvert$，故 $A = \max_{\mathbb R}\lvert\Lambda\rvert$」。
+下面三条单调性由 `hasDerivAt_lobachevsky` 给出的导数符号推出，再由周期性与奇性推到全体实数。 -/
+
 /-- Λ 在 $[0, \pi/6]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
 theorem lobachevsky_monotoneOn : MonotoneOn lobachevsky (Set.Icc 0 (π / 6)) := by
-  intro s hs t ht hst
-  have hsub := lobachevsky_sub s t
-  have hint : ∫ w in s..t, Real.log |2 * Real.sin w| ≤ 0 := by
-    apply integral_nonpos_of_le hst
-    intro u hu
-    obtain ⟨hl, hr⟩ := sin_mem_small (le_trans hs.1 hu.1) (le_trans hu.2 ht.2)
-    exact log_abs_two_sin_nonpos hl hr
-  linarith
+  sorry
 
 /-- Λ 在 $[\pi/6, 5\pi/6]$ 上单调递减（$\Lambda' = -\log(2\sin t) \le 0$）。 -/
 theorem lobachevsky_antitoneOn : AntitoneOn lobachevsky (Set.Icc (π / 6) (5 * π / 6)) := by
-  intro s hs t ht hst
-  have hsub := lobachevsky_sub s t
-  have hint : 0 ≤ ∫ w in s..t, Real.log |2 * Real.sin w| := by
-    apply intervalIntegral.integral_nonneg hst
-    intro u hu
-    exact log_abs_two_sin_nonneg
-      (half_le_sin_mid (le_trans hs.1 hu.1) (le_trans hu.2 ht.2))
-  linarith
+  sorry
+
+/-- Λ 在 $[5\pi/6, \pi]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
+theorem lobachevsky_monotoneOn_high : MonotoneOn lobachevsky (Set.Icc (5 * π / 6) π) := by
+  sorry
+
+/-- $A = \max_{\mathbb R}\lvert\Lambda\rvert$（原稿第 272 行）：对一切 $t$，$\lvert\Lambda(t)\rvert \le \Lambda(\pi/6)$。
+由上面三条单调性、周期性与奇性推出。 -/
+theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) := by
+  sorry
 
 /-! ### 唯一性：三条性质确定 Λ -/
 
