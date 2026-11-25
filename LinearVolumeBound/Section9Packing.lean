@@ -158,7 +158,7 @@ theorem exists_offset {p x₀ : ℝ} (hp : 0 < p) {n : ℕ} (hn : 2 ≤ n) :
     · rw [hv, abs_of_neg (by linarith)]
       linarith
 
-/-- 「当 $u(p-u)<h^2$ 时左端随 $h$ 增、随 $u(p-u)$ 减」：记 $P=u(p-u)$，左端等于 $\frac{(h^2-P)^2}{4h^2}+\frac{p^2}{4}$。 -/
+/-- 记 $P=u(p-u)$，左端 $\frac{(h^2+u^2)(h^2+(p-u)^2)}{4h^2}$ 等于 $\frac{(h^2-P)^2}{4h^2}+\frac{p^2}{4}$。 -/
 theorem cover_radius_eq {h p u : ℝ} (hh : h ≠ 0) :
     (h ^ 2 + u ^ 2) * (h ^ 2 + (p - u) ^ 2) / (4 * h ^ 2) =
       (h ^ 2 - u * (p - u)) ^ 2 / (4 * h ^ 2) + p ^ 2 / 4 := by
@@ -237,7 +237,15 @@ theorem cover_radius_le {a h p u : ℝ} (ha : 0 < a) (hh0 : a ≤ h) (hh1 : h �
 /-- 「代入……及 $9/4+(4/15)^2<7/3$ 即得」$<\frac34$。 -/
 theorem cover_radius_numeric :
     (9 / 4 + (4 / 15 : ℝ) ^ 2) < 7 / 3 ∧ (9 / 4 + (4 / 15 : ℝ) ^ 2) * (9 / 4 + (4 / 5) ^ 2) / 9 < 3 / 4 := by
-  norm_num
+  have h1 : (9 / 4 + (4 / 15 : ℝ) ^ 2) < 7 / 3 := by norm_num
+  refine ⟨h1, ?_⟩
+  have hpos : (0 : ℝ) ≤ 9 / 4 + (4 / 5) ^ 2 := by norm_num
+  have h2 : (9 / 4 + (4 / 15 : ℝ) ^ 2) * (9 / 4 + (4 / 5) ^ 2) / 9 ≤
+      7 / 3 * (9 / 4 + (4 / 5) ^ 2) / 9 := by
+    apply div_le_div_of_nonneg_right _ (by norm_num)
+    exact mul_le_mul_of_nonneg_right h1.le hpos
+  have h3 : (7 / 3 : ℝ) * (9 / 4 + (4 / 5) ^ 2) / 9 < 3 / 4 := by norm_num
+  exact lt_of_le_of_lt h2 h3
 
 /-- $z_-=25/28$。 -/
 noncomputable def zMinus : ℝ := 25 / 28
@@ -736,6 +744,190 @@ private theorem lt_of_sq_lt_sq_left {b x : ℝ} (hb : 0 ≤ b) (hx : 0 ≤ x) (h
 private theorem lt_of_sq_lt_sq_right {x b : ℝ} (hx : 0 ≤ x) (hb : 0 ≤ b) (h : x ^ 2 < b ^ 2) : x < b := by
   nlinarith
 
+/-- $\sin(\pi/6+d)=\frac12\cos d+\frac{\sqrt3}2\sin d$（两角和公式）。 -/
+private lemma sin_pi_div_six_add (d : ℝ) :
+    Real.sin (π / 6 + d) = Real.cos d / 2 + Real.sqrt 3 / 2 * Real.sin d := by
+  rw [Real.sin_add, Real.sin_pi_div_six, Real.cos_pi_div_six]
+  ring
+
+/-- $1.732<\sqrt3<1.7321$。 -/
+private lemma sqrt_three_bounds_tight :
+    (1732 / 1000 : ℝ) < Real.sqrt 3 ∧ Real.sqrt 3 < 17321 / 10000 := by
+  constructor
+  · rw [Real.lt_sqrt (show (0 : ℝ) ≤ 1732 / 1000 by norm_num)]
+    norm_num
+  · rw [Real.sqrt_lt' (show (0 : ℝ) < 17321 / 10000 by norm_num)]
+    norm_num
+
+/-- 当 $-1/50\le d\le0$ 时 $-10^{-6}\le\sin d-d\le2\cdot10^{-6}$。 -/
+private lemma sin_sub_self_bounds {d : ℝ} (h1 : -(1 / 50 : ℝ) ≤ d) (h2 : d ≤ 0) :
+    -(1 / 1000000 : ℝ) ≤ Real.sin d - d ∧ Real.sin d - d ≤ 2 / 1000000 := by
+  have hb := Real.sin_bound (x := d) (by rw [abs_le]; constructor <;> linarith)
+  rw [abs_of_nonpos h2, abs_le] at hb
+  obtain ⟨hb1, hb2⟩ := hb
+  have hneg : 0 ≤ -d := by linarith
+  have h3u : (-d) ^ 3 ≤ 1 / 125000 :=
+    (pow_le_pow_left₀ hneg (show -d ≤ (1 / 50 : ℝ) by linarith) 3).trans (by norm_num)
+  have h3l : 0 ≤ (-d) ^ 3 := pow_nonneg hneg 3
+  have h5u : (-d) ^ 5 ≤ 1 / 312500000 :=
+    (pow_le_pow_left₀ hneg (show -d ≤ (1 / 50 : ℝ) by linarith) 5).trans (by norm_num)
+  have h5l : 0 ≤ (-d) ^ 5 := pow_nonneg hneg 5
+  have e3 : d ^ 3 = -((-d) ^ 3) := by ring
+  constructor <;> linarith
+
+/-- 当 $|d|\le1/50$ 时 $|\cos d-(1-d^2/2)|\le10^{-8}$。 -/
+private lemma cos_sub_quadratic_bound {d : ℝ} (h1 : -(1 / 50 : ℝ) ≤ d) (h2 : d ≤ 1 / 50) :
+    |Real.cos d - (1 - d ^ 2 / 2)| ≤ 1 / 100000000 := by
+  have habs : |d| ≤ 1 / 50 := abs_le.2 ⟨h1, h2⟩
+  have hb := Real.cos_bound (x := d) (by linarith)
+  have h4 : |d| ^ 4 ≤ 1 / 6250000 :=
+    (pow_le_pow_left₀ (abs_nonneg d) habs 4).trans (by norm_num)
+  linarith
+
+/-- 当 $-1/50\le d\le-1/1000$ 时，$\sin(\pi/6+d)$ 的上界。 -/
+private lemma sin_pi_div_six_add_le {d : ℝ} (h1 : -(1 / 50 : ℝ) ≤ d) (h2 : d ≤ -(1 / 1000)) :
+    Real.sin (π / 6 + d) ≤ (1 - d ^ 2 / 2 + 1 / 100000000) / 2 + 1732 / 2000 * (d + 2 / 1000000) := by
+  rw [sin_pi_div_six_add]
+  have hc := (abs_le.1 (cos_sub_quadratic_bound h1 (by linarith))).2
+  have hs := (sin_sub_self_bounds h1 (by linarith)).2
+  have hsn : Real.sin d ≤ 0 := by linarith
+  have hprod := mul_nonneg (sub_nonneg.2 sqrt_three_bounds_tight.1.le) (neg_nonneg.2 hsn)
+  nlinarith [hc, hprod, hs]
+
+/-- 当 $-1/50\le d\le-1/1000$ 时，$\sin(\pi/6+d)$ 的下界。 -/
+private lemma le_sin_pi_div_six_add {d : ℝ} (h1 : -(1 / 50 : ℝ) ≤ d) (h2 : d ≤ -(1 / 1000)) :
+    (1 - d ^ 2 / 2 - 1 / 100000000) / 2 + 17321 / 20000 * (d - 1 / 1000000) ≤ Real.sin (π / 6 + d) := by
+  rw [sin_pi_div_six_add]
+  have hc := (abs_le.1 (cos_sub_quadratic_bound h1 (by linarith))).1
+  have hs := (sin_sub_self_bounds h1 (by linarith)).1
+  have hsn : Real.sin d ≤ 0 := by linarith [(sin_sub_self_bounds h1 (by linarith)).2]
+  have hprod := mul_nonneg (sub_nonneg.2 sqrt_three_bounds_tight.2.le) (neg_nonneg.2 hsn)
+  nlinarith [hc, hprod, hs]
+
+/-- 若 $\sin\theta<v$ 且 $v\in[-1,1]$、$\theta\in[-\pi/2,\pi/2]$，则 $\theta<\arcsin v$。 -/
+private lemma lt_arcsin_of_sin_lt {v θ : ℝ} (hv : v ∈ Set.Icc (-1 : ℝ) 1)
+    (hθ : θ ∈ Set.Icc (-(π / 2)) (π / 2)) (h : Real.sin θ < v) : θ < Real.arcsin v :=
+  (Real.strictMonoOn_sin.lt_iff_lt hθ (Real.arcsin_mem_Icc v)).1
+    (by rw [Real.sin_arcsin hv.1 hv.2]; exact h)
+
+/-- 若 $v<\sin\theta$ 且 $v\in[-1,1]$、$\theta\in[-\pi/2,\pi/2]$，则 $\arcsin v<\theta$。 -/
+private lemma arcsin_lt_of_lt_sin {v θ : ℝ} (hv : v ∈ Set.Icc (-1 : ℝ) 1)
+    (hθ : θ ∈ Set.Icc (-(π / 2)) (π / 2)) (h : v < Real.sin θ) : Real.arcsin v < θ :=
+  (Real.strictMonoOn_sin.lt_iff_lt (Real.arcsin_mem_Icc v) hθ).1
+    (by rw [Real.sin_arcsin hv.1 hv.2]; exact h)
+
+/-- 锚点：$A$、$O$ 的数值（$A\approx0.17984$、$O\approx0.07165$），钉住两个定义。 -/
+theorem capArea_lensArea_bounds :
+    179 / 1000 < capArea ∧ capArea < 181 / 1000 ∧ 71 / 1000 < lensArea ∧ lensArea < 72 / 1000 := by
+  obtain ⟨hs3lo, hs3hi⟩ := sqrt_three_bounds_tight
+  have hsepS0 : 0 < sepS := by
+    unfold sepS
+    exact Real.log_pos (by norm_num)
+  have hlenL0 : 0 < lenL := by
+    rw [lenL_eq_half_sepS]
+    linarith
+  have hPi1 : (31415 / 10000 : ℝ) < π := lt_of_eq_of_lt (by norm_num) Real.pi_gt_d4
+  have hPi2 : π < 31416 / 10000 := lt_of_lt_of_eq Real.pi_lt_d4 (by norm_num)
+  -- U、sin β、v0、t 的正性与上界
+  have hU2 := capU_sq_eq
+  have hUpos : 0 < capU := by
+    unfold capU
+    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.sinh_pos_iff.2 (by linarith))
+  have hUlt : capU < 1 := by nlinarith
+  have hSBpos : 0 < capSinBeta := by
+    unfold capSinBeta
+    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.sinh_pos_iff.2 (by linarith))
+  have hSBlt : capSinBeta < 1 := by
+    unfold capSinBeta
+    rw [div_lt_one (Real.sinh_pos_iff.2 (by linarith))]
+    exact Real.sinh_lt_sinh.2 (by rw [lenL_eq_half_sepS]; linarith)
+  have hV0pos : 0 < capV0 := by
+    rw [capV0_eq]
+    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.sinh_pos_iff.2 (by linarith))
+  have hTpos : 0 < capT := by
+    unfold capT
+    exact div_pos
+      (Real.tan_pos_of_pos_of_lt_pi_div_two (Real.arcsin_pos.2 hSBpos)
+        (Real.arcsin_lt_pi_div_two.2 hSBlt))
+      (Real.tan_pos_of_pos_of_lt_pi_div_two (Real.arcsin_pos.2 hUpos)
+        (Real.arcsin_lt_pi_div_two.2 hUlt))
+  -- v0² = 2√3/(4√3+7) 与 t² 的精确式，代入 √3 的界
+  have hyLo : (4987 / 10000 : ℝ) ^ 2 < capV0 ^ 2 := by
+    rw [cap_exact.2.1, lt_div_iff₀ (by positivity)]
+    nlinarith
+  have hyHi : capV0 ^ 2 < (49872 / 100000 : ℝ) ^ 2 := by
+    rw [cap_exact.2.1, div_lt_iff₀ (by positivity)]
+    nlinarith
+  have hV_lo : (4987 / 10000 : ℝ) < capV0 := by nlinarith
+  have hV_hi : capV0 < 49872 / 100000 := by nlinarith
+  have hT2 := cap_exact.2.2
+  rw [hU2] at hT2
+  have hTlo2 : (487861 / 1000000 : ℝ) ^ 2 < capT ^ 2 := by
+    rw [hT2, lt_div_iff₀ (by nlinarith)]
+    nlinarith
+  have hTlo : (487861 / 1000000 : ℝ) < capT := by nlinarith
+  have hThi2 : capT ^ 2 < (487884 / 1000000 : ℝ) ^ 2 := by
+    rw [hT2, div_lt_iff₀ (by nlinarith)]
+    nlinarith
+  have hThi : capT < 487884 / 1000000 := by nlinarith
+  -- capC = √(1 − U²)
+  have hCdef : capC = Real.sqrt (1 - capU ^ 2) := Real.cos_arcsin capU
+  have hC_lo : (971378 / 1000000 : ℝ) < capC := by
+    rw [hCdef, hU2, Real.lt_sqrt (show (0 : ℝ) ≤ 971378 / 1000000 by norm_num)]
+    norm_num
+  have hC_hi : capC < 971379 / 1000000 := by
+    rw [hCdef, hU2, Real.sqrt_lt' (show (0 : ℝ) < 971379 / 1000000 by norm_num)]
+    norm_num
+  -- arcsin v0 与 arcsin t 的角度界（经 sin(π/6+d) 与小角估计）
+  have hS1 : Real.sin (π / 6 + -(151 / 100000 : ℝ)) < 4987 / 10000 :=
+    (sin_pi_div_six_add_le (by norm_num) (by norm_num)).trans_lt (by norm_num)
+  have hS2 : (49872 / 100000 : ℝ) < Real.sin (π / 6 + -(147 / 100000 : ℝ)) :=
+    lt_of_lt_of_le (by norm_num) (le_sin_pi_div_six_add (by norm_num) (by norm_num))
+  have hT1 : Real.sin (π / 6 + -(1397 / 100000 : ℝ)) < 487861 / 1000000 :=
+    (sin_pi_div_six_add_le (by norm_num) (by norm_num)).trans_lt (by norm_num)
+  have hT2' : (487884 / 1000000 : ℝ) < Real.sin (π / 6 + -(1393 / 100000 : ℝ)) :=
+    lt_of_lt_of_le (by norm_num) (le_sin_pi_div_six_add (by norm_num) (by norm_num))
+  have hA_lo : π / 6 + -(151 / 100000 : ℝ) < Real.arcsin capV0 :=
+    lt_arcsin_of_sin_lt ⟨by linarith, by linarith⟩
+      ⟨by linarith [Real.pi_gt_three], by linarith [Real.pi_gt_three]⟩ (lt_trans hS1 hV_lo)
+  have hA_hi : Real.arcsin capV0 < π / 6 + -(147 / 100000 : ℝ) :=
+    arcsin_lt_of_lt_sin ⟨by linarith, by linarith⟩
+      ⟨by linarith [Real.pi_gt_three], by linarith [Real.pi_gt_three]⟩ (lt_trans hV_hi hS2)
+  have hB_lo : π / 6 + -(1397 / 100000 : ℝ) < Real.arcsin capT :=
+    lt_arcsin_of_sin_lt ⟨by linarith, by linarith⟩
+      ⟨by linarith [Real.pi_gt_three], by linarith [Real.pi_gt_three]⟩ (lt_trans hT1 hTlo)
+  have hB_hi : Real.arcsin capT < π / 6 + -(1393 / 100000 : ℝ) :=
+    arcsin_lt_of_lt_sin ⟨by linarith, by linarith⟩
+      ⟨by linarith [Real.pi_gt_three], by linarith [Real.pi_gt_three]⟩ (lt_trans hThi hT2')
+  -- arccos t = π/2 − arcsin t
+  have hacos : Real.arccos capT = π / 2 - Real.arcsin capT :=
+    Real.arccos_eq_pi_div_two_sub_arcsin capT
+  have hBc_lo : π / 3 + 1393 / 100000 ≤ Real.arccos capT := by
+    rw [hacos]
+    linarith
+  have hBc_hi : Real.arccos capT ≤ π / 3 + 1397 / 100000 := by
+    rw [hacos]
+    linarith
+  have hL1 : (971378 / 1000000 : ℝ) * (π / 3 + 1393 / 100000) ≤ capC * Real.arccos capT :=
+    mul_le_mul hC_lo.le hBc_lo (by linarith [Real.pi_gt_three]) (by linarith)
+  have hL2 : capC * Real.arccos capT ≤ (971379 / 1000000 : ℝ) * (π / 3 + 1397 / 100000) :=
+    mul_le_mul hC_hi.le hBc_hi (by linarith [Real.pi_gt_three, hBc_lo]) (by linarith)
+  have hArea1 : (179 / 1000 : ℝ) < capArea := by
+    unfold capArea
+    have hm := mul_le_mul_of_nonneg_right hPi1.le (show (0 : ℝ) ≤ 1 - capC by linarith)
+    linarith
+  have hArea2 : capArea < 181 / 1000 := by
+    unfold capArea
+    have hm := mul_le_mul_of_nonneg_right hPi2.le (show (0 : ℝ) ≤ 1 - capC by linarith)
+    linarith
+  have hLens1 : (71 / 1000 : ℝ) < lensArea := by
+    unfold lensArea
+    linarith [hA_hi, hL2, hPi1]
+  have hLens2 : lensArea < 72 / 1000 := by
+    unfold lensArea
+    linarith [hA_lo, hL1, hPi2]
+  exact ⟨hArea1, hArea2, hLens1, hLens2⟩
+
 /-- 「易核验 $9713<10^4c<9714$、$10^4v_0>4987$、$4878<10^4t<4879$，且 $\sqrt{1-t^2}<7/8$、$2/\sqrt3<7/6$」。 -/
 theorem cap_numeric :
     9713 < 10 ^ 4 * capC ∧ 10 ^ 4 * capC < 9714 ∧ 4987 < 10 ^ 4 * capV0 ∧
@@ -1162,8 +1354,8 @@ theorem heights_lt : Real.exp lenL < zPlus ∧ zMinus * Real.exp lenL < zPlus :=
   · nlinarith
   · nlinarith
 
-/-- 「高度 $z_+$ 以上的深尖点体积至少为 $Q=\sqrt3W^2/(4z_+^2)$：有 $1$ 或 $2$ 个尖点时（$W=3a$）有 $Q>11/50$；
-至少 $3$ 个尖点时（$W=16a/5$）有 $Q>13/50$」。 -/
+/-- 原稿第 782 行的 $Q=\sqrt3W^2/(4z_+^2)$ 的数值界：$1$ 或 $2$ 个尖点时（$W=3a$）$Q>11/50$；
+至少 $3$ 个尖点时（$W=16a/5$）$Q>13/50$。本定理只证这两个数值界；「深尖点体积至少为 $Q$」是几何主张，留到阶段 4。 -/
 theorem deep_cusp_volume :
     (11 / 50 : ℝ) < Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ∧
       (13 / 50 : ℝ) < Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) := by

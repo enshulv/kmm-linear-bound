@@ -18,8 +18,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 与 Margulis 数 $\log 3$ 给出的 $S^2\ge 1/3$（式 (8.1)）矛盾；再用管面积函数 $h_1$ 的数值推出 $R>r_1$。
 
 本文件只做不涉及双曲几何的部分：
-- $X x$、$Y x$ 的坐标公式（第 607 行）、Margulis 数（第 599 行）、管面积定理（第 652 行）属于拓扑几何层，
-  阶段 4 以文献公理接入；这里把 $A,B,C$ 与 $S^2=A^2+(C\sin p-B\cos p)^2$ 当作给定的实数式。
+- Margulis 数（第 599 行）与管面积定理（第 652 行）是文献定理，属于拓扑几何层，阶段 4 以文献公理接入。
+  $X x$、$Y x$ 的坐标公式（第 607 行）是作者在双曲面模型里的计算，不是文献定理；阶段 4 要证明它，不当公理。
+  这里把 $A,B,C$ 与 $S^2=A^2+(C\sin p-B\cos p)^2$ 当作给定的实数式。
 - 第 613 至 650 行：恒等式、(8.2)、(8.3)、八块表、精确值与有理界，结论是「处处与 (8.1) 矛盾」。
 - 第 652 行：$h_1(r_0)$、$h_1(r_1)$ 的值与 $2\pi L$ 的比较。
 - 第 654 至 658 行附注的数值。
@@ -85,7 +86,6 @@ theorem sinh_sq_half_log_three : Real.sinh (1 / 2 * Real.log 3) ^ 2 = 1 / 3 := b
   rw [Real.sinh_eq, Real.exp_neg, hinv]
   linear_combination (1 / 9 : ℝ) * hsq
 
-/-- 「反设 $r\le r_0$，则 $\sinh r\le 1/(2\sqrt2)$、$\cosh r\le 3/(2\sqrt2)$」。 -/
 private lemma sqrt_two_mul_self : Real.sqrt 2 * Real.sqrt 2 = 2 :=
   Real.mul_self_sqrt (by norm_num)
 
@@ -108,6 +108,7 @@ private lemma sinh_cosh_tubeR0 :
   rw [Real.sinh_eq, Real.cosh_eq, hE, hinv]
   constructor <;> ring
 
+/-- 由 $0\le r\le r_0$ 得 $\sinh r\le 1/(2\sqrt2)$、$\cosh r\le 3/(2\sqrt2)$（原稿第 613 行）。 -/
 theorem sinh_cosh_le_of_le_r0 {r : ℝ} (h0 : 0 ≤ r) (h1 : r ≤ tubeR0) :
     Real.sinh r ≤ 1 / (2 * Real.sqrt 2) ∧ Real.cosh r ≤ 3 / (2 * Real.sqrt 2) := by
   obtain ⟨hs, hc⟩ := sinh_cosh_tubeR0
@@ -536,7 +537,7 @@ theorem eight_three_rhs_one {v : ℝ} (hv0 : 0 ≤ v) (hv1 : v ≤ 3 / 4) :
   have hB : v ^ 2 / 8 ≤ 9 / 128 := by linarith
   linarith [max_le hA hB, hsq]
 
-/-- $n=2$（第 7、8 行，$q\in\{-1/9,1/3\}$，$v\in[-1,1]$）。 -/
+/-- $n=2$，对应原稿表第 7 行（$q=-1/9$，$v\in[-1,0]$）。陈述把 $q$ 放宽到 $-1/9\le q\le a_2$、把 $v$ 放宽到 $[-1,1]$，证的是这个更宽的范围。 -/
 theorem eight_three_rhs_two {q v : ℝ} (hq : -1 / 9 ≤ q) (hqa : q ≤ aN 2) (hv0 : -1 ≤ v) (hv1 : v ≤ 1) :
     9 / 64 * (aN 2 - q) ^ 2 + max (9 / 8 * bN 2 ^ 2 * (1 - v ^ 2)) (v ^ 2 / 8) ≤
       9 / 64 * (17 / 16 + 1 / 9) ^ 2 + 1 / 8 := by
@@ -919,7 +920,7 @@ private lemma artanh_lt_add_cube_strict {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
   norm_num at h
   linarith
 
-/-- $\operatorname{artanh}x\le x+x^3/[3(1-x^2)]$（$0\le x<1$；原稿第 682 行，第 652 行的估计也由它得到）。 -/
+/-- $\operatorname{artanh}x\le x+x^3/[3(1-x^2)]$（$0\le x<1$；原稿第 682 行）。第 652 行的严格不等号由严格版 `artanh_lt_add_cube_strict` 给出（见 `log_four_thirds_lt`）。 -/
 theorem artanh_le_add_cube {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
     Real.artanh x ≤ x + x ^ 3 / (3 * (1 - x ^ 2)) := by
   rcases eq_or_lt_of_le h0 with h | h
@@ -1012,6 +1013,15 @@ theorem tubeH1_gt_on {r : ℝ} (h0 : tubeR0 ≤ r) (h1 : r ≤ tubeR1) : 2 * π 
   · have hle : tubeH1 tubeR1 ≤ tubeH1 r :=
       hanti.antitoneOn (show rs ≤ r from hr) (show rs ≤ tubeR1 from hr.trans h1) h1
     linarith
+
+/-- 「结合 $R\ge r_0$ 必有 $R>r_1$」（原稿第 652 行）：管面积定理给出 $2\pi\ell\ge h_1(R)$（文献 [8]，阶段 4 接入，这里作前提）。 -/
+theorem tube_radius_gt_r1 {R ℓ : ℝ} (hR : tubeR0 ≤ R) (hℓ : ℓ ≤ lenL) (harea : tubeH1 R ≤ 2 * π * ℓ) :
+    tubeR1 < R := by
+  by_contra h
+  have hR1 : R ≤ tubeR1 := not_lt.mp h
+  have hgt : 2 * π * lenL < tubeH1 R := tubeH1_gt_on hR hR1
+  have hmul : 2 * π * ℓ ≤ 2 * π * lenL := mul_le_mul_of_nonneg_left hℓ (by positivity)
+  linarith
 
 /-- $r_0<r_1$（区间 $[r_0,r_1]$ 非空；见证）。 -/
 theorem tubeR0_lt_tubeR1 : tubeR0 < tubeR1 := by
