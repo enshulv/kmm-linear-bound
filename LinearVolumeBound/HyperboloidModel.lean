@@ -377,7 +377,7 @@ theorem helixInvPt_eq (n : ℕ) (ℓ θ r : ℝ) :
   · simp [s4a_boost1_apply, s4a_boost2_apply, s4a_rot13_apply, hypOrigin, coordB,
       Real.cosh_neg, Real.sinh_neg, Real.cos_neg, Real.sin_neg]
 
-/-- 「距离不变」：$\sinh^2(d(X^{-1}x,Y^{-1}x)/2)$ 同样等于 $A^2+(C\sin p-B\cos p)^2$。 -/
+/-- 式 (8.1) 对逆元的等式部分（原稿「距离不变」）：$\tfrac12(-\langle X^{-1}x,\rho X^{-1}x\rangle-1)=A^2+(C\sin p-B\cos p)^2$。 -/
 theorem helixInv_halfTurn_sSq (n : ℕ) (ℓ θ r p : ℝ) :
     (-lorentzInner (helixInvPt n ℓ θ r) (halfTurn p *ᵥ helixInvPt n ℓ θ r) - 1) / 2 = sSq n ℓ θ r p := by
   have hu : lorentzInner (helixInvPt n ℓ θ r) (helixInvPt n ℓ θ r) = -1 := by
