@@ -278,10 +278,12 @@ private theorem pairF_le_neg_lobachevsky_of_nonneg {x y t : ℝ} (hx1 : x ≤ π
   unfold pairF
   linarith
 
-/-- 角和 $x + y = \pi + t$（$x, y \in [0, \pi]$）时，$f(x,y) \le -\Lambda(t)$，在端点取到（原稿第 4 节第 282 行）。 -/
+/-- 角和 $x + y = \pi + t$（$x, y \in [0, \pi]$，$t \ge 0$）时，$f(x,y) \le -\Lambda(t)$，在端点取到
+（原稿第 4 节第 282 行「当 $w = \pi + t$（$0 \le t \le \pi$）时」；$t \le \pi$ 由 $x, y \le \pi$ 推出）。
+前提可满足，例如 $x = y = \pi$、$t = \pi$。 -/
 theorem pairF_le_neg_lobachevsky {x y t : ℝ} (hx0 : 0 ≤ x) (hx1 : x ≤ π) (hy0 : 0 ≤ y) (hy1 : y ≤ π)
-    (ht : x + y = π + t) : pairF x y ≤ -lobachevsky t := by
-  sorry
+    (ht0 : 0 ≤ t) (ht : x + y = π + t) : pairF x y ≤ -lobachevsky t := by
+  exact pairF_le_neg_lobachevsky_of_nonneg hx1 hy1 ht0 ht
 
 /-- $0 \le w \le \pi$ 时 $-\Lambda(w) \le g(w)$（原稿第 4' 节第 344 行，由倍角公式）。 -/
 theorem neg_lobachevsky_le_gFun {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
