@@ -354,15 +354,45 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
 
 /-- $0 \le t \le \pi/2$ 时 $\Lambda(t) \ge 0$。原稿第 344 行（$2\Lambda((\pi-w)/2) \ge 0$）与第 5 节都用到。 -/
 theorem lobachevsky_nonneg {t : ℝ} (h0 : 0 ≤ t) (h1 : t ≤ π / 2) : 0 ≤ lobachevsky t := by
-  sorry
+  rcases le_total t (π / 6) with ht | ht
+  · have hsub := lobachevsky_sub 0 t
+    rw [lobachevsky_zero] at hsub
+    have hint : ∫ w in (0 : ℝ)..t, Real.log |2 * Real.sin w| ≤ 0 := by
+      apply integral_nonpos_of_le h0
+      intro u hu
+      obtain ⟨hl, hr⟩ := sin_mem_small hu.1 (le_trans hu.2 ht)
+      exact log_abs_two_sin_nonpos hl hr
+    linarith
+  · have hsub := lobachevsky_sub t (π / 2)
+    rw [lobachevsky_pi_div_two] at hsub
+    have hint : 0 ≤ ∫ w in t..(π / 2), Real.log |2 * Real.sin w| := by
+      apply intervalIntegral.integral_nonneg h1
+      intro u hu
+      exact log_abs_two_sin_nonneg
+        (half_le_sin_mid (le_trans ht hu.1) (by linarith [hu.2, Real.pi_pos]))
+    linarith
 
 /-- Λ 在 $[0, \pi/6]$ 上单调递增（$\Lambda' = -\log(2\sin t) \ge 0$）。 -/
 theorem lobachevsky_monotoneOn : MonotoneOn lobachevsky (Set.Icc 0 (π / 6)) := by
-  sorry
+  intro s hs t ht hst
+  have hsub := lobachevsky_sub s t
+  have hint : ∫ w in s..t, Real.log |2 * Real.sin w| ≤ 0 := by
+    apply integral_nonpos_of_le hst
+    intro u hu
+    obtain ⟨hl, hr⟩ := sin_mem_small (le_trans hs.1 hu.1) (le_trans hu.2 ht.2)
+    exact log_abs_two_sin_nonpos hl hr
+  linarith
 
 /-- Λ 在 $[\pi/6, 5\pi/6]$ 上单调递减（$\Lambda' = -\log(2\sin t) \le 0$）。 -/
 theorem lobachevsky_antitoneOn : AntitoneOn lobachevsky (Set.Icc (π / 6) (5 * π / 6)) := by
-  sorry
+  intro s hs t ht hst
+  have hsub := lobachevsky_sub s t
+  have hint : 0 ≤ ∫ w in s..t, Real.log |2 * Real.sin w| := by
+    apply intervalIntegral.integral_nonneg hst
+    intro u hu
+    exact log_abs_two_sin_nonneg
+      (half_le_sin_mid (le_trans hs.1 hu.1) (le_trans hu.2 ht.2))
+  linarith
 
 /-! ### 唯一性：三条性质确定 Λ -/
 
