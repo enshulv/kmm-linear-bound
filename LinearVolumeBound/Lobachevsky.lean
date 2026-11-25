@@ -348,4 +348,19 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
   · linarith [hup t]
   · exact hup t
 
+/-! ### 唯一性：三条性质确定 Λ -/
+
+/-- 连续、在 0 处为 0、在 $\sin t \ne 0$ 处满足导数公式的函数只有 Λ 一个。
+所以只改坏 `lobachevsky` 的定义、不改这三条陈述，一定有陈述证不过。 -/
+theorem eq_lobachevsky_of_hasDerivAt (f : ℝ → ℝ) (hc : Continuous f) (h0 : f 0 = 0)
+    (hd : ∀ t : ℝ, Real.sin t ≠ 0 → HasDerivAt f (-Real.log |2 * Real.sin t|) t) :
+    f = lobachevsky := by
+  sorry
+
+/-- 见证：`eq_lobachevsky_of_hasDerivAt` 的前提可以满足（Λ 本身满足）。 -/
+theorem lobachevsky_satisfies_characterization :
+    Continuous lobachevsky ∧ lobachevsky 0 = 0 ∧
+      ∀ t : ℝ, Real.sin t ≠ 0 → HasDerivAt lobachevsky (-Real.log |2 * Real.sin t|) t := by
+  sorry
+
 end LinearVolumeBound
