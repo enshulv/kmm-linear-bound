@@ -1754,12 +1754,8 @@ theorem abs_racahTerm_le (a : ℕ) (ha : 1 ≤ a) :
         rw [Real.exp_add, Real.rpow_def_of_pos hrpos, mul_comm C]
     _ = (r : ℝ) ^ C * Real.exp (cAbs / stepH a r) := mul_comm _ _
 
-/-- 求和项数至多 $r$。 -/
-theorem card_range_le {r : ℕ} {c : Fin 6 → ℕ} : (Finset.Icc (kMin c) (kMax r c)).card ≤ r := by
-  sorry
-
-/-- 求和项数至多 $r$，前提 $1\le r$。`card_range_le` 无此前提，在 $r=0$、$c\equiv0$ 时基数为 $1>0$。 -/
-theorem s3a_card_le {r : ℕ} {c : Fin 6 → ℕ} (hr1 : 1 ≤ r) :
+/-- 求和项数至多 $r$（$r\ge1$；$r=0$、$c\equiv0$ 时基数为 $1$，所以要这个前提。陈述最初漏了它，阶段 3 实现时发现）。 -/
+theorem card_range_le {r : ℕ} {c : Fin 6 → ℕ} (hr1 : 1 ≤ r) :
     (Finset.Icc (kMin c) (kMax r c)).card ≤ r := by
   rw [Nat.card_Icc]
   have hk : kMax r c ≤ r - 2 := min_le_left _ _
@@ -1780,7 +1776,7 @@ theorem sixjAbs_le (a : ℕ) (ha : 1 ≤ a) :
     rw [Finset.mem_Icc] at hk
     exact hC r hr hr3 hcop c hc k hk.1 hk.2
   have hcard : ((Finset.Icc (kMin c) (kMax r c)).card : ℝ) ≤ r := by
-    exact_mod_cast s3a_card_le (c := c) (by omega : 1 ≤ r)
+    exact_mod_cast card_range_le (c := c) (by omega : 1 ≤ r)
   unfold sixjAbs
   calc |∑ k ∈ Finset.Icc (kMin c) (kMax r c), racahTerm (stepH a r) c k|
       ≤ ∑ k ∈ Finset.Icc (kMin c) (kMax r c), |racahTerm (stepH a r) c k| :=
