@@ -709,6 +709,14 @@ $E_{e^{-6}}\le 8A+4/299<41/10$。」 -/
 noncomputable def lobachevskyRho (ρ t : ℝ) : ℝ :=
   1 / 2 * ∑' n : ℕ, ρ ^ (n + 1) * Real.sin (2 * (n + 1) * t) / ((n : ℝ) + 1) ^ 2
 
+/-- 锚点：「显然 $\Lambda_1=\Lambda$」（原稿第 233 行）对本文件的定义成立。由 `hasSum_lobachevsky`。 -/
+theorem lobachevskyRho_one (t : ℝ) : lobachevskyRho 1 t = lobachevsky t := by
+  unfold lobachevskyRho
+  rw [← (hasSum_lobachevsky t).tsum_eq, ← tsum_mul_left]
+  refine tsum_congr fun n => ?_
+  simp only [one_pow, one_mul, div_eq_mul_inv, mul_inv]
+  ring
+
 /-- $E_\rho=\sum_i\Lambda_\rho(x_i)+\sum_j\Lambda_\rho(y_j)-\frac12\sum_{i,j}\Lambda(x_i+y_j)$（原稿式 (3.3) 之后，
 第 254 行）。 -/
 noncomputable def eRho (ρ : ℝ) (x y : Fin 4 → ℝ) : ℝ :=
@@ -813,5 +821,31 @@ theorem eRho_exp_neg_six_lt (x y : Fin 4 → ℝ) :
   refine ⟨?_, by linarith⟩
   unfold eRho
   linarith
+
+/-- 见证：命题 4.1 第一类前提可满足（八角全为 0，$n=0$）。 -/
+theorem prop41_witness_zero :
+    Reduced (fun _ => 0) (fun _ => 0) ∧ totalAngle (fun _ => 0) (fun _ => 0) = (0 : ℕ) * π := by
+  refine ⟨⟨fun _ => ⟨le_refl _, Real.pi_pos⟩, fun _ => ⟨le_refl _, Real.pi_pos⟩⟩, ?_⟩
+  simp [totalAngle]
+
+/-- 见证：命题 4.1 的 $S=4\pi$ 分支前提可满足（八角全为 $\pi/2$）。 -/
+theorem prop41_witness_four :
+    Reduced (fun _ => π / 2) (fun _ => π / 2) ∧
+      totalAngle (fun _ => π / 2) (fun _ => π / 2) = (4 : ℕ) * π ∧
+      (∀ i : Fin 4, (fun _ => π / 2) i ≤ 5 * π / 6) := by
+  have hpi := Real.pi_pos
+  refine ⟨⟨fun _ => ⟨show (0 : ℝ) ≤ π / 2 by linarith, show π / 2 < π by linarith⟩,
+    fun _ => ⟨show (0 : ℝ) ≤ π / 2 by linarith, show π / 2 < π by linarith⟩⟩, ?_,
+    fun _ => show π / 2 ≤ 5 * π / 6 by linarith⟩
+  simp only [totalAngle, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  push_cast
+  ring
+
+/-- 见证：`pairF_le_hFun` 的前提可满足（$x=5\pi/6$、$y=\pi/3$、$t=\pi/6$）。 -/
+theorem pairF_le_hFun_witness :
+    (0 : ℝ) ≤ 5 * π / 6 ∧ 5 * π / 6 ≤ 5 * π / 6 ∧ (0 : ℝ) ≤ π / 3 ∧ π / 3 ≤ 5 * π / 6 ∧
+      (0 : ℝ) < π / 6 ∧ 5 * π / 6 + π / 3 = π + π / 6 := by
+  have hpi := Real.pi_pos
+  exact ⟨by linarith, le_refl _, by linarith, by linarith, by linarith, by ring⟩
 
 end LinearVolumeBound

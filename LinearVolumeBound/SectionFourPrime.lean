@@ -50,6 +50,14 @@ theorem two_lobachevsky_pi_sub_half_nonneg {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ 
     0 ≤ 2 * lobachevsky ((π - w) / 2) := by
   exact mul_nonneg (by norm_num) (lobachevsky_nonneg (by linarith) (by linarith))
 
+/-- 「故 $-\Lambda(w)\le g(w)$ 恒成立」（原稿第 344 行），由上两条推出。 -/
+theorem neg_lobachevsky_le_gFun_of_double {w : ℝ} (h0 : 0 ≤ w) (h1 : w ≤ π) :
+    -lobachevsky w ≤ gFun w := by
+  have h2 := two_lobachevsky_half_sub_eq w
+  have h3 := two_lobachevsky_pi_sub_half_nonneg h0 h1
+  unfold gFun
+  linarith
+
 /-- 「若原配对和为 $w$，贡献至多 $g(w)$；若为 $w+\pi$，贡献至多 $-\Lambda(w)$……故」每个配对
 $f(x,y)\le g(\bar w)$，$\bar w$ 是折后的角和。 -/
 theorem pairF_le_gFun_foldPi {x y : ℝ} (hx : x ∈ Set.Ico 0 π) (hy : y ∈ Set.Ico 0 π) :
@@ -66,7 +74,7 @@ theorem pairF_le_gFun_foldPi {x y : ℝ} (hx : x ∈ Set.Ico 0 π) (hy : y ∈ S
     have ht1 : x + y - π ≤ π := by linarith
     have hA : pairF x y ≤ -lobachevsky (x + y - π) :=
       pairF_le_neg_lobachevsky hx0 hx1.le hy0 hy1.le ht0 (by ring)
-    have hB := neg_lobachevsky_le_gFun ht0 ht1
+    have hB := neg_lobachevsky_le_gFun_of_double ht0 ht1
     linarith
 
 /-- 折后的角和在 $[0,\pi)$ 内。 -/

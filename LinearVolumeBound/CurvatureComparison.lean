@@ -22,7 +22,7 @@ $|\Lambda|\le A$ 与前述有理界，表中每项均严格小于 $41/10$。」
 第 4' 节（第 344 行）对总和 $3\pi$ 也「套用第 4 节的曲率比较」，所以本文件的一般结论不限 $l\le 2$，
 只要求 $l\le n$（总和 $n\pi$），$l\le 2$ 的表留给命题 4.1。
 
-**检验发现（待登记）**：括号里的因式分解有笔误。平方后 $b(b+2)^2-(1+2b)^2=b^3-1=(b-1)(b^2+b+1)$，
+**检验发现（已登记在 `docs/证明分析/推断登记.md`〈一、检验发现〉）**：括号里的因式分解有笔误。平方后 $b(b+2)^2-(1+2b)^2=b^3-1=(b-1)(b^2+b+1)$，
 不是 $(b-1)(b^2-b+1)$（取 $b=2$：前者 $7$，后者 $3$）。两个因式在 $b>1$ 时都为正，结论不受影响。
 本文件照正确的因式陈述（`ratio_sq_sub_one_eq`）。
 -/
@@ -316,7 +316,7 @@ theorem exists_isMaxOn_gSlice {S : ℝ} (h0 : 0 ≤ S) (h1 : S ≤ 4 * π) :
     ring
   exact (isCompact_gSlice S).exists_isMaxOn hne gSum_continuous_aux.continuousOn
 
-/-- 本模块内部：`w` 在紧切片上取最大，且 `w i`、`w j` 都在开区间 $(0,\pi)$ 内（$i\ne j$）时，沿
+/-- `w` 在紧切片上取最大，且 `w i`、`w j` 都在开区间 $(0,\pi)$ 内（$i\ne j$）时，沿
 $(w_i+\varepsilon,\ w_j-\varepsilon)$ 微调仍在切片里，于是 $\varepsilon\mapsto g(w_i+\varepsilon)+g(w_j-\varepsilon)$
 在 $0$ 处局部极大。 -/
 theorem isLocalMax_pair_of_isMaxOn {S : ℝ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice S)
@@ -585,7 +585,7 @@ theorem candidate_table_lt :
   have hC := lobachevsky_pi_div_four_lt
   have hB := lobachevsky_pi_div_three_lt
   have hA := lobachevsky_pi_div_six_lt
-  have hC4 := four_ninths_lt_lobachevsky_pi_div_four
+  have hC0 := zero_lt_lobachevsky_pi_div_four
   have hL8 := abs_lobachevsky_le (π / 8)
   have hL8' := le_abs_self (lobachevsky (π / 8))
   refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
