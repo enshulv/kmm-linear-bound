@@ -24,6 +24,10 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Series
 - 第 613 至 650 行：恒等式、(8.2)、(8.3)、八块表、精确值与有理界，结论是「处处与 (8.1) 矛盾」。
 - 第 652 行：$h_1(r_0)$、$h_1(r_1)$ 的值与 $2\pi L$ 的比较。
 - 第 654 至 658 行附注的数值。
+
+原稿第 595 至 597 行（同调核、两元不交换）与第 656 行的位移上界也是作者自己的论证：本文件对前者没有陈述，
+对后者只证末尾的有理数不等式。原稿第 607 行说「绕公垂半转」，但它给出的 $Yx$ 坐标对应的是绕过公垂中点的角平分线半转
+（推演与数值核对见 `docs/证明分析/推断登记.md`）；$S^2$ 的表达式与式 (8.1) 本身正确。
 -/
 
 @[expose] public section
@@ -62,6 +66,18 @@ noncomputable def coordC (n : ℕ) (ℓ r : ℝ) : ℝ := Real.sinh (n * ℓ) * 
 /-- $S^2=A^2+(C\sin p-B\cos p)^2$（原稿式 (8.1) 左端）。 -/
 noncomputable def sSq (n : ℕ) (ℓ θ r p : ℝ) : ℝ :=
   coordA n ℓ θ r ^ 2 + (coordC n ℓ r * Real.sin p - coordB n θ r * Real.cos p) ^ 2
+
+/-- 锚点：$p=0$ 时 $S^2=A^2+B^2$，$p=\pi/2$ 时 $S^2=A^2+C^2$（式 (8.1) 左端在两个特殊角的值）。 -/
+theorem sSq_zero_pi_div_two (n : ℕ) (ℓ θ r : ℝ) :
+    sSq n ℓ θ r 0 = coordA n ℓ θ r ^ 2 + coordB n θ r ^ 2 ∧
+      sSq n ℓ θ r (π / 2) = coordA n ℓ θ r ^ 2 + coordC n ℓ r ^ 2 := by
+  constructor
+  · unfold sSq
+    rw [Real.sin_zero, Real.cos_zero]
+    ring
+  · unfold sSq
+    rw [Real.sin_pi_div_two, Real.cos_pi_div_two]
+    ring
 
 /-- 两个非负数之差的平方不超过各自平方的较大者。 -/
 private lemma sq_sub_le_max_sq_of_nonneg {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
@@ -725,7 +741,7 @@ noncomputable def tubeH1 (r : ℝ) : ℝ := tubeK * Real.tanh r / Real.cosh (2 *
 
 private lemma tubeK_pos : 0 < tubeK := by unfold tubeK; norm_num
 
-/-- $h_1$ 的导数：$k(\cosh 2r-\sinh^2 2r)/(\cosh r\cosh 2r)^2$（商法则，原稿第 652 行）。 -/
+/-- $h_1$ 的导数：$k(\cosh 2r-\sinh^2 2r)/(\cosh r\cosh 2r)^2$（商法则计算；原稿第 652 行没有给出导数，此处为常规补全）。 -/
 private lemma hasDerivAt_tubeH1 (r : ℝ) :
     HasDerivAt tubeH1
       (tubeK * (Real.cosh (2 * r) - Real.sinh (2 * r) ^ 2) / (Real.cosh r * Real.cosh (2 * r)) ^ 2) r := by
@@ -1068,5 +1084,54 @@ theorem artanh_forty_nine_hundredths_gt : (531 / 1000 : ℝ) < Real.artanh (49 /
   have h := add_cube_fifth_le_artanh (x := 49 / 100) (by norm_num) (by norm_num)
   norm_num at h
   linarith
+
+/-- 见证：`exists_sSq_lt` 的前提可满足（$\ell=r=\theta=p=0$）。 -/
+theorem exists_sSq_lt_witness :
+    (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ lenL ∧ (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ tubeR0 ∧
+      (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ π ∧ (0 : ℝ) ≤ 0 ∧ (0 : ℝ) ≤ π := by
+  have hpi := Real.pi_pos
+  refine ⟨le_rfl, ?_, le_rfl, ?_, le_rfl, hpi.le, le_rfl, hpi.le⟩
+  · unfold lenL
+    have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 4 / 3)
+    linarith
+  · unfold tubeR0
+    have := Real.log_nonneg (by norm_num : (1 : ℝ) ≤ 2)
+    linarith
+
+/-- 见证：`tube_radius_gt_r1` 的前提可满足（取 $R=2$、$\ell=L$，需证 $h_1(2)\le2\pi L$）。
+$h_1(2)\le k/\cosh 4\le k/5<3/4\le\pi/4\le\pi\log(4/3)=2\pi L$，其中 $k=33957/10000$。 -/
+theorem tube_radius_gt_r1_witness :
+    tubeR0 ≤ 2 ∧ lenL ≤ lenL ∧ tubeH1 2 ≤ 2 * π * lenL := by
+  refine ⟨?_, le_rfl, ?_⟩
+  · unfold tubeR0
+    have := Real.log_le_sub_one_of_pos (by norm_num : (0 : ℝ) < 2)
+    linarith
+  · have hc : (5 : ℝ) ≤ Real.cosh 4 := by
+      rw [Real.cosh_eq]
+      have h4 : (13 : ℝ) ≤ Real.exp 4 := by
+        have := Real.quadratic_le_exp_of_nonneg (by norm_num : (0 : ℝ) ≤ 4)
+        norm_num at this ⊢
+        linarith
+      have hpos : 0 < Real.exp (-4) := Real.exp_pos _
+      linarith
+    have ht : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
+    have hk : tubeH1 2 ≤ tubeK / 5 := by
+      unfold tubeH1
+      have e4 : (2 : ℝ) * 2 = 4 := by norm_num
+      rw [e4]
+      have hpos : 0 < Real.cosh 4 := by linarith
+      rw [div_le_iff₀ hpos]
+      nlinarith [mul_le_mul_of_nonneg_left ht tubeK_pos.le,
+        mul_le_mul_of_nonneg_left hc tubeK_pos.le]
+    have hL : 1 / 4 ≤ Real.log (4 / 3) := by
+      have := Real.one_sub_inv_le_log_of_pos (by norm_num : (0 : ℝ) < 4 / 3)
+      norm_num at this ⊢
+      linarith
+    have hK : tubeK / 5 ≤ 3 / 4 := by unfold tubeK; norm_num
+    have h2 : 2 * π * lenL = π * Real.log (4 / 3) := by unfold lenL; ring
+    have hpi3 : 3 ≤ π := Real.pi_gt_three.le
+    have hmul := mul_le_mul_of_nonneg_left hL (Real.pi_pos.le)
+    rw [h2]
+    linarith
 
 end LinearVolumeBound

@@ -384,7 +384,8 @@ theorem eq_of_isMaxOn {S : ℝ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice S)
 
 /-- 「若恰有 $m$ 个内点坐标……只可能 $2\le m\le 4$，其公共值为 $l\pi/m$」（无内点时和为 $0$）：
 总和 $n\pi$ 的切片上，最大点处的 `gSum` 等于某个候选值 $m\,g(l\pi/m)$。非内点坐标是 $0$ 或 $\pi$，
-那里 $g=0$；$m=1$ 时公共值是 $\pi$ 的整数倍，落不进 $(0,\pi)$。 -/
+那里 $g=0$；$m=1$ 时公共值是 $\pi$ 的整数倍，落不进 $(0,\pi)$。候选值 $m\,g(l\pi/m)$ 在 $m=0$ 时，Lean 中
+`l * π / m` 按约定为 $0$，乘以 $m=0$ 后为 $0$，与无内点时的和 $0$ 一致。 -/
 theorem exists_candidate_of_isMaxOn {n : ℕ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice (n * π))
     (hmax : IsMaxOn gSum (gSlice (n * π)) w) :
     ∃ m l : ℕ, IsCandidate n m l ∧ gSum w = m * gFun (l * π / m) := by
@@ -523,7 +524,7 @@ theorem exists_candidate_of_isMaxOn {n : ℕ} {w : Fin 4 → ℝ} (hw : w ∈ gS
     simp
 
 /-- 曲率比较的结论：总和为 $n\pi$ 的任一点，`gSum` 不超过某个候选值。命题 4.1（$n\le 2$）与第 4' 节
-（$n\le 3$）都用这一条。 -/
+（$n\le 3$）都用这一条。`m = 0` 时候选值 $m\,g(l\pi/m)$ 为 $0$（Lean 中 `l * π / m` 按约定为 $0$，乘以 $m=0$ 后仍为 $0$），结论不受影响。 -/
 theorem gSum_le_candidate {n : ℕ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice (n * π)) :
     ∃ m l : ℕ, IsCandidate n m l ∧ gSum w ≤ m * gFun (l * π / m) := by
   have hle4 : (n : ℝ) * π ≤ 4 * π := by
@@ -590,7 +591,7 @@ theorem candidate_table_lt :
   have hL8' := le_abs_self (lobachevsky (π / 8))
   refine ⟨by linarith, by linarith, by linarith, by linarith, by linarith⟩
 
-/-- 汇总：总和 $n\pi$、$n\le 2$ 时，每个候选值严格小于 $41/10$（`m = 0` 时候选值为 $0$）。 -/
+/-- 汇总：总和 $n\pi$、$n\le 2$ 时，每个候选值严格小于 $41/10$（`m = 0` 时候选值为 $0$：Lean 中 `l * π / m` 按约定为 $0$，乘以 $m=0$ 后仍为 $0$）。 -/
 theorem candidate_lt {n m l : ℕ} (hn : n ≤ 2) (h : IsCandidate n m l) :
     (m : ℝ) * gFun (l * π / m) < 41 / 10 := by
   obtain ⟨T1, T2, T3, T4, T5⟩ := candidate_table_lt
