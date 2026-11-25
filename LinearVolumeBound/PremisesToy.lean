@@ -878,7 +878,18 @@ theorem s4d_toy1_disjoint' : ∑ v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * 
 
 theorem s4d_toy2_disjoint : ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
     ∑ _c : Fin 3, Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) ≤ 51 / 5 := by
-  sorry
+  have h1 := s4d_core_le
+  have h2 := s4d_deep_three
+  have hl := s4d_lenL_le
+  have hpi := Real.pi_lt_d2
+  have hpi0 := Real.pi_pos
+  have hlπ : lenL * π ≤ 3 / 20 * 3.15 := mul_le_mul hl hpi.le hpi0.le (by norm_num)
+  have hEq : (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) =
+      4 * π * ∫ x in (0 : ℝ)..lenL, Real.sinh x ^ 2 := by
+    rw [intervalIntegral.integral_const_mul]
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
+  norm_num
+  linarith [hEq, h1, h2, hlπ]
 
 open Classical in
 theorem s4d_toy1_top (c : Unit) :
