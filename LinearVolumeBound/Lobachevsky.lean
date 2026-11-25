@@ -15,7 +15,8 @@ $$\Lambda(t) = -\int_0^t \log\lvert 2\sin w\rvert\,dw$$
 
 与它的基本性质：奇函数、以 π 为周期、导数 $\Lambda'(t) = -\log\lvert 2\sin t\rvert$、倍角公式
 $\frac12\Lambda(2x) = \Lambda(x) + \Lambda(x+\pi/2)$、$\Lambda(\pi/3) = \frac23\Lambda(\pi/6)$，
-以及 $\lvert\Lambda\rvert$ 的最大值 $A = \Lambda(\pi/6)$。第 4 至 7 节都建在这些性质上。
+以及 $\lvert\Lambda\rvert$ 的最大值 $A = \Lambda(\pi/6)$；最后一节证明连续、$\Lambda(0) = 0$、导数公式
+三条合起来唯一确定 Λ。第 4 至 7 节都建在这些性质上。
 
 ## Lean 的约定值
 
@@ -87,8 +88,8 @@ theorem lobachevsky_zero : lobachevsky 0 = 0 := by
   unfold lobachevsky
   rw [intervalIntegral.integral_same, neg_zero]
 
-/-- 本模块内部：两点处 Λ 之差等于一段区间上的积分（取负）。 -/
-private theorem lobachevsky_sub (s t : ℝ) :
+/-- 两点处 Λ 之差等于一段区间上的积分（取负）：$\Lambda(t) - \Lambda(s) = -\int_s^t \log\lvert 2\sin w\rvert\,dw$。 -/
+theorem lobachevsky_sub (s t : ℝ) :
     lobachevsky t - lobachevsky s = -∫ w in s..t, Real.log |2 * Real.sin w| := by
   have h := intervalIntegral.integral_interval_sub_left
     (intervalIntegrable_log_abs_two_sin 0 t) (intervalIntegrable_log_abs_two_sin 0 s)
@@ -355,7 +356,7 @@ theorem abs_lobachevsky_le (t : ℝ) : |lobachevsky t| ≤ lobachevsky (π / 6) 
 所以只改坏 `lobachevsky` 的定义、不改 `continuous_lobachevsky`、`lobachevsky_zero`、
 `hasDerivAt_lobachevsky` 这三条陈述，三条里一定有证不过的。
 这个保证以导数公式 $-\log\lvert 2\sin t\rvert$ 本身写对为前提：定义与导数公式一起写错时，
-本定理照样成立，要靠 `LobachevskyBounds` 的数值界来抓。 -/
+本定理照样成立，要靠与原稿逐字对照来抓。 -/
 theorem eq_lobachevsky_of_hasDerivAt (f : ℝ → ℝ) (hc : Continuous f) (h0 : f 0 = 0)
     (hd : ∀ t : ℝ, Real.sin t ≠ 0 → HasDerivAt f (-Real.log |2 * Real.sin t|) t) :
     f = lobachevsky := by
