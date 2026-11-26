@@ -28,6 +28,10 @@ import LinearVolumeBound.Section5NumericN1
 import LinearVolumeBound.Section5NumericN2
 import LinearVolumeBound.Section5NumericN3
 import LinearVolumeBound.Section5NumericN4
+import LinearVolumeBound.Section7Poly
+import LinearVolumeBound.Section7Lemma
+import LinearVolumeBound.Section6PiEnd
+import LinearVolumeBound.Section6Lemma
 import LinearVolumeBound.PremisesToy
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary

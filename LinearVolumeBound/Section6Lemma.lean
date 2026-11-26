@@ -1,0 +1,456 @@
+module
+
+public import LinearVolumeBound.Section6PiEnd
+
+/-!
+# 第 6 节（二）：$0$-端角与引理 6.1（原稿第 460 至 506 行）
+
+接 `Section6PiEnd.lean`。第四行角为 $0$、余下七角之和为 $3\pi$。次序照原稿：
+
+1. 第 462 行：引理 6.1 的陈述。
+2. 第 466 行：$\rho=0$，四个循环匹配与 $E_0<93/25$。
+3. 第 468 至 480 行：低径向段 $[0,3/4]$，$\mathrm{Li}_2$ 插值、切线、两端点与三个有理界。
+4. 第 482 至 498 行：高径向段 $[3/4,1]$，十二项平均 $G_\rho$、$A_x$、径向导数恒等式与 $G_\rho-G$ 的积分式。
+5. 第 500 至 504 行：$A_x$ 的上界与四个区域的估计。
+6. 第 506 行：$D>0$、$D=0$ 两种情形与紧性。
+
+证明全部留 `sorry`。
+
+记号：第 460 行的 $U=\Lambda(\pi/6)$ 直接写 `lobachevsky (π / 6)`（与第 7 节的 $U=4\sin^2s$ 不同）；$\ell_2=\log2$ 写
+`Real.log 2`；第 482 行的倾斜系数 $\lambda=-u+D/2$ 叫 `highTilt`，$D=-\log\rho$ 直接写 `-Real.log ρ`。
+
+## Lean 的约定值
+
+- `Real.log 0 = 0`：`highTilt` 与 `gRho` 里的 $\log\rho$ 只在 $\rho\in[3/4,1]$ 上使用，$\rho>0$。
+- `Real.cot` 在 $\sin=0$ 处取 $0$：`aX x θ` 在 $\theta\in\{0,\pi\}$ 时按约定为 $0$。径向导数恒等式与 $G_\rho-G$ 的积分式只在
+  $\theta\in(0,\pi)$ 上陈述（在端点上 Lean 的值使等式不成立）；四个区域的估计在闭区间上陈述，原稿第 500 行写「端点由连续性覆盖」。
+- `tsum` 对不可和级数取 $0$：`dilog` 只在 $[0,3/4]$ 上使用，级数由几何级数控制；`lobRhoRadial` 只在 $0<w<1$ 上使用。
+- 区间积分对不可积函数取 $0$：$x\mapsto A_x(\theta)$ 在 $[0,D]$ 上连续，可积。
+-/
+
+@[expose] public section
+
+namespace LinearVolumeBound
+
+open Real Set
+
+/-! ### 定义（第 468、482、491、494 行） -/
+
+/-- 二重对数 $\operatorname{Li}_2(x)=\sum_{n\ge1}x^n/n^2$（第 468 行）。求和下标从 $0$ 起，第 $n$ 项对应原稿的 $n+1$。 -/
+noncomputable def dilog (x : ℝ) : ℝ := ∑' n : ℕ, x ^ (n + 1) / ((n : ℝ) + 1) ^ 2
+
+/-- 倾斜系数 $\lambda=-u+D/2$，$D=-\log\rho$（第 482 行）。 -/
+noncomputable def highTilt (ρ : ℝ) : ℝ := -uConst + -Real.log ρ / 2
+
+/-- $G_\rho(s,t)=3\Lambda_\rho(s)+4\Lambda_\rho(t)-6\Lambda(s+t)-2\Lambda(t)-\lambda(3s+4t-3\pi)$（第 491 行），即
+$F_\rho(s,t)-\lambda(3s+4t-3\pi)$。 -/
+noncomputable def gRho (ρ s t : ℝ) : ℝ := fRho ρ s t - highTilt ρ * (3 * s + 4 * t - 3 * π)
+
+/-- $A_x(\theta)=\arctan(\tanh(x/2)\cot\theta)$，$0<\theta<\pi$（第 494 行）。 -/
+noncomputable def aX (x θ : ℝ) : ℝ := Real.arctan (Real.tanh (x / 2) * Real.cot θ)
+
+/-! ### 定义的锚点 -/
+
+/-- 锚点：$\operatorname{Li}_2(1/4)\approx0.267653$。 -/
+theorem dilog_quarter : 2676 / 10000 < dilog (1 / 4) ∧ dilog (1 / 4) < 2677 / 10000 := by
+  sorry
+
+/-- 锚点：$\rho=1$ 时 $\lambda=-u$；$\rho=3/4$ 时 $\lambda=-u+\log(4/3)/2\approx-0.050159$。 -/
+theorem highTilt_anchor :
+    highTilt 1 = -uConst ∧ -51 / 1000 < highTilt (3 / 4) ∧ highTilt (3 / 4) < -50 / 1000 := by
+  sorry
+
+/-- 锚点：「特别地 $G_1=G$」（第 492 行）。 -/
+theorem gRho_one (s t : ℝ) : gRho 1 s t = GFn s t := by
+  sorry
+
+/-- 锚点：$G_{3/4}(0.83,1.728)\approx3.926295$（$G(0.83,1.728)\approx4.130571$）。 -/
+theorem gRho_three_quarters_anchor :
+    392 / 100 < gRho (3 / 4) (83 / 100) (1728 / 1000) ∧ gRho (3 / 4) (83 / 100) (1728 / 1000) < 393 / 100 := by
+  sorry
+
+/-- 锚点：$\tanh(\log3/2)=1/2$，$A_{\log3}(\pi/4)=\arctan(1/2)\approx0.463648$。 -/
+theorem aX_log_three_pi_div_four :
+    463 / 1000 < aX (Real.log 3) (π / 4) ∧ aX (Real.log 3) (π / 4) < 464 / 1000 := by
+  sorry
+
+/-- 锚点：$A_{\log3}(3\pi/4)=-\arctan(1/2)$（$\cot\theta<0$，钉住符号）。 -/
+theorem aX_log_three_three_pi_div_four :
+    -464 / 1000 < aX (Real.log 3) (3 * π / 4) ∧ aX (Real.log 3) (3 * π / 4) < -463 / 1000 := by
+  sorry
+
+/-- 见证：第 460 行的前提可满足：$x=(\pi,\pi,\pi,0)$、$y=(0,0,0,0)$，第四行角为 $0$，总角 $3\pi$。 -/
+theorem zero_end_witness :
+    AnglesIcc ![π, π, π, 0] ![0, 0, 0, 0] ∧ (![π, π, π, 0] : Fin 4 → ℝ) 3 = 0 ∧
+      totalAngle ![π, π, π, 0] ![0, 0, 0, 0] = 3 * π := by
+  sorry
+
+/-! ### 第 466 行：$\rho=0$
+
+原文：「当 $\rho=0$ 时，$E_0=-\frac12\sum_{i,j=1}^4\Lambda(x_i+y_j)$。拆为四个循环匹配，每组四个模 $\pi$ 角和 $w_i$ 之和为 $\pi$ 的整数倍。
+在给定总和的紧切片上取极值，非端点坐标必有相同的导数 $-\log(2\sin w)$，故只能取某 $\theta$ 或 $\pi-\theta$。逐对删去互补角不改变
+函数和与总和的模 $\pi$ 同余类，余下 $k\in\{2,3,4\}$ 个相等角 $m\pi/k$，逐一核验得 $\sum_{i=1}^4\Lambda(w_i)\le\max\{4\Lambda(\pi/4),3U\}$；
+取补角得负和亦受此界控制。利用 $\Lambda(\pi/4)<(1-1/9+1/25)/2$，有 $E_0<93/25$。」 -/
+
+/-- 第 466 行：$E_0=-\frac12\sum_{i,j}\Lambda(x_i+y_j)$。 -/
+theorem eRho_zero_eq (x y : Fin 4 → ℝ) : eRho 0 x y = -(1 / 2) * ∑ i, ∑ j, lobachevsky (x i + y j) := by
+  sorry
+
+/-- 第 466 行「拆为四个循环匹配」：$\sum_{i,j}\Lambda(x_i+y_j)=\sum_k\sum_i\Lambda(x_i+y_{i+k})$，每个匹配的角和之和是总角。 -/
+theorem sum_lob_eq_sum_matchings (x y : Fin 4 → ℝ) :
+    ∑ i, ∑ j, lobachevsky (x i + y j) = ∑ k : Fin 4, ∑ i, lobachevsky (x i + y (i + k)) ∧
+      ∀ k : Fin 4, ∑ i, (x i + y (i + k)) = totalAngle x y := by
+  sorry
+
+/-- 常规补全：$\sum_i\Lambda(w_i)$ 在紧切片 `gSlice c` 上取到最大值（切片非空时）。 -/
+theorem exists_isMaxOn_sum_lob_slice {c : ℝ} (hc : c ∈ Icc 0 (4 * π)) :
+    ∃ w ∈ gSlice c, IsMaxOn (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) (gSlice c) w := by
+  sorry
+
+/-- 第 466 行「非端点坐标必有相同的导数 $-\log(2\sin w)$，故只能取某 $\theta$ 或 $\pi-\theta$」：最大点处任意两个落在 $(0,\pi)$
+内的坐标正弦相等。 -/
+theorem sin_eq_of_isMaxOn_slice {c : ℝ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice c)
+    (hmax : IsMaxOn (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) (gSlice c) w) {i j : Fin 4}
+    (hi : w i ∈ Ioo 0 π) (hj : w j ∈ Ioo 0 π) : Real.sin (w i) = Real.sin (w j) := by
+  sorry
+
+/-- 第 466 行「逐对删去互补角……余下 $k\in\{2,3,4\}$ 个相等角 $m\pi/k$，逐一核验」：坐标在 $[0,\pi]$ 内、总和是 $\pi$ 的整数倍、
+内点坐标正弦两两相等时，$\sum_i\Lambda(w_i)\le\max\{4\Lambda(\pi/4),3U\}$。 -/
+theorem sum_lob_le_of_sin_eq {w : Fin 4 → ℝ} (hw : ∀ i, w i ∈ Icc 0 π) (hsum : ∃ n : ℤ, ∑ i, w i = n * π)
+    (hsin : ∀ i j, w i ∈ Ioo 0 π → w j ∈ Ioo 0 π → Real.sin (w i) = Real.sin (w j)) :
+    ∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
+  sorry
+
+/-- 第 466 行：四个实数之和是 $\pi$ 的整数倍时 $\sum_i\Lambda(w_i)\le\max\{4\Lambda(\pi/4),3U\}$（先模 $\pi$ 归约到 $[0,\pi)$）。
+随机取样的最大值约 $1.83091$，$4\Lambda(\pi/4)\approx1.83193$。 -/
+theorem sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i, w i = n * π) :
+    ∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
+  sorry
+
+/-- 第 466 行「取补角得负和亦受此界控制」：$\Lambda(\pi-w)=-\Lambda(w)$，$\sum(\pi-w_i)$ 仍是 $\pi$ 的整数倍。 -/
+theorem neg_sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i, w i = n * π) :
+    -∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
+  sorry
+
+/-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$（交错级数截在正项 $1/25$ 处）。 -/
+theorem lobachevsky_pi_div_four_lt_three_terms : lobachevsky (π / 4) < (1 - 1 / 9 + 1 / 25) / 2 := by
+  sorry
+
+/-- 第 466 行：总角为 $3\pi$ 时 $E_0<93/25$（$\max\{8C,6U\}\approx3.6639$）。 -/
+theorem eRho_zero_lt {x y : Fin 4 → ℝ} (hS : totalAngle x y = 3 * π) : eRho 0 x y < 93 / 25 := by
+  sorry
+
+/-! ### 第 468 至 471 行：$\mathrm{Li}_2$ 插值
+
+原文：「令 $\rho=3v/4$（$0\le v\le 1$）。对七个自由角的 Fourier 级数逐项减去端点线性插值，因 $v-v^n\ge 0$，以二重对数函数控制得
+$E_{3v/4}\le(1-v)E_0+vE_{3/4}+\frac72[v\operatorname{Li}_2(3/4)-\operatorname{Li}_2(3v/4)]$。」 -/
+
+/-- 第 468 行：单个角的插值误差。$\Lambda_{3v/4}(\theta)-v\Lambda_{3/4}(\theta)=\frac12\sum_n(3/4)^n(v^n-v)\sin(2n\theta)/n^2$，
+用 $v-v^n\ge0$、$\lvert\sin\rvert\le1$ 控制。 -/
+theorem lobachevskyRho_interp_le {v : ℝ} (hv : v ∈ Icc 0 1) (θ : ℝ) :
+    lobachevskyRho (3 * v / 4) θ - v * lobachevskyRho (3 / 4) θ ≤
+      1 / 2 * (v * dilog (3 / 4) - dilog (3 * v / 4)) := by
+  sorry
+
+/-- 第 471 行：第四行角为 $0$ 时（$\Lambda_\rho(0)=0$，自由角七个）的插值不等式。 -/
+theorem eRho_interp_le {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
+    eRho (3 * v / 4) x y ≤
+      (1 - v) * eRho 0 x y + v * eRho (3 / 4) x y + 7 / 2 * (v * dilog (3 / 4) - dilog (3 * v / 4)) := by
+  sorry
+
+/-! ### 第 474 至 477 行：切线与仿射端点
+
+原文：「因 $\operatorname{Li}_2$ 在 $[0,3/4]$ 上凸，以 $1/2$ 处切线（斜率 $2\log 2$）作为 $-\operatorname{Li}_2(3v/4)$ 的上界，右端化为 $v$ 的
+仿射函数，其最大值仅需检视两个端点」。 -/
+
+/-- $\operatorname{Li}_2'(x)=-\log(1-x)/x$，$0<x<1$。 -/
+theorem hasDerivAt_dilog {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
+    HasDerivAt dilog (-Real.log (1 - x) / x) x := by
+  sorry
+
+/-- 第 474 行：$\operatorname{Li}_2$ 在 $[0,3/4]$ 上凸。 -/
+theorem convexOn_dilog : ConvexOn ℝ (Icc 0 (3 / 4)) dilog := by
+  sorry
+
+/-- 第 474 行：$1/2$ 处切线的斜率 $-\log(1/2)/(1/2)=2\log2$。 -/
+theorem dilog_slope_half : -Real.log (1 - 1 / 2) / (1 / 2) = 2 * Real.log 2 := by
+  sorry
+
+/-- 第 474 行：$[0,3/4]$ 上 $\operatorname{Li}_2(x)\ge\operatorname{Li}_2(1/2)+2\log2\,(x-1/2)$。 -/
+theorem dilog_tangent_le {x : ℝ} (hx : x ∈ Icc 0 (3 / 4)) :
+    dilog (1 / 2) + 2 * Real.log 2 * (x - 1 / 2) ≤ dilog x := by
+  sorry
+
+/-- 第 477 行：右端化为仿射函数后，在 $v\in[0,1]$ 上不超过两个端点值的较大者。 -/
+theorem eRho_low_le_max {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
+    eRho (3 * v / 4) x y ≤
+      max (eRho 0 x y + 7 / 2 * (Real.log 2 - dilog (1 / 2)))
+        (eRho (3 / 4) x y + 7 / 2 * (dilog (3 / 4) - dilog (1 / 2) - 1 / 2 * Real.log 2)) := by
+  sorry
+
+/-! ### 第 480 行：$E_{3/4}$ 与三个有理界
+
+原文：「由第 7 节引理 7.1 按列展开知 $E_{3/4}<79/20$。再取有限级数：$\operatorname{Li}_2(1/2)$ 取前七项得 $>582/1000$；
+$\operatorname{Li}_2(3/4)$ 取前十项加尾项界 $(3/4)^{11}/[11^2(1-3/4)]$ 得 $<979/1000$；由 $\log 2=2\sum_{j\ge 0}3^{-2j-1}/(2j+1)$ 取前四项加
+几何余项得 $693/1000<\log 2<694/1000$。两仿射端点依次小于 $93/25+7(694-582)/2000$ 与 $79/20+7(2\cdot 979-2\cdot 582-693)/4000$，均严格小于
+$413/100<C_*$。」 -/
+
+/-- 第 480 行「按列展开」：第四行角为 $0$ 时 $E_\rho=\frac1{12}\sum_{i\le3,j\le4}F_\rho(x_i,y_j)$（不用总角）。 -/
+theorem eRho_eq_avg_fRho (ρ : ℝ) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
+    eRho ρ x y = 1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4, fRho ρ (x i.castSucc) (y j) := by
+  sorry
+
+/-- 第 480 行：$E_{3/4}<79/20$（由引理 7.1）。 -/
+theorem eRho_three_quarters_lt {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0) :
+    eRho (3 / 4) x y < 79 / 20 := by
+  sorry
+
+/-- 第 480 行：$\operatorname{Li}_2(1/2)$ 不小于前七项之和（各项为正）。 -/
+theorem dilog_half_ge_partial :
+    ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ dilog (1 / 2) := by
+  sorry
+
+/-- 第 480 行：$\operatorname{Li}_2(1/2)>582/1000$（前七项之和约 $0.582139$，真值约 $0.582241$）。 -/
+theorem dilog_half_gt : 582 / 1000 < dilog (1 / 2) := by
+  sorry
+
+/-- 第 480 行：$\operatorname{Li}_2(3/4)$ 不超过前十项加尾项界 $(3/4)^{11}/[11^2(1-3/4)]$。 -/
+theorem dilog_three_quarters_le_partial :
+    dilog (3 / 4) ≤ ∑ n ∈ Finset.range 10, (3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 +
+      (3 / 4 : ℝ) ^ 11 / (11 ^ 2 * (1 - 3 / 4)) := by
+  sorry
+
+/-- 第 480 行：$\operatorname{Li}_2(3/4)<979/1000$（前十项加尾项约 $0.978886$，真值约 $0.978469$）。 -/
+theorem dilog_three_quarters_lt : dilog (3 / 4) < 979 / 1000 := by
+  sorry
+
+/-- 第 480 行：$\log2=2\sum_{j\ge0}3^{-2j-1}/(2j+1)$。 -/
+theorem hasSum_log_two :
+    HasSum (fun j : ℕ => 2 * ((1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1))) (Real.log 2) := by
+  sorry
+
+/-- 第 480 行：取前四项加几何余项。余项 $2\sum_{j\ge4}3^{-2j-1}/(2j+1)\le2\cdot\frac{3^{-9}}{9}\cdot\frac{1}{1-1/9}$。 -/
+theorem log_two_partial_bounds :
+    2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) ≤ Real.log 2 ∧
+      Real.log 2 ≤ 2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) +
+        2 * ((1 / 3 : ℝ) ^ 9 / 9 / (1 - 1 / 9)) := by
+  sorry
+
+/-- 第 480 行：$693/1000<\log2<694/1000$。 -/
+theorem log_two_bounds_series : 693 / 1000 < Real.log 2 ∧ Real.log 2 < 694 / 1000 := by
+  sorry
+
+/-- 第 480 行：两个仿射端点的数值上界 $4.112$ 与 $4.12675$ 都小于 $413/100$。 -/
+theorem low_endpoint_nums :
+    (93 / 25 : ℝ) + 7 * (694 - 582) / 2000 < 413 / 100 ∧
+      (79 / 20 : ℝ) + 7 * (2 * 979 - 2 * 582 - 693) / 4000 < 413 / 100 := by
+  sorry
+
+/-- 第 480 行的结论：低径向段 $\rho\in[0,3/4]$ 上 $E_\rho<413/100$。 -/
+theorem eRho_low_lt {ρ : ℝ} (hρ : ρ ∈ Icc 0 (3 / 4)) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0)
+    (hS : totalAngle x y = 3 * π) : eRho ρ x y < 413 / 100 := by
+  sorry
+
+/-! ### 第 482 至 498 行：高径向段的改写
+
+原文：「令 $D=-\log\rho\in[0,\log(4/3))\subset[0,29/100)$，取倾斜系数 $\lambda=-u+D/2<0$。由总角为 $3\pi$，可将 $E_\rho$ 精确表为十二项平均
+$E_\rho=\frac{1}{12}\sum_{i=1}^3\sum_{j=1}^4 G_\rho(x_i,y_j)$……特别地 $G_1=G$。对 $0<\theta<\pi$ 置 $A_x(\theta)=\arctan(\tanh(x/2)\cot\theta)$。将径向
+导数恒等式 $2w\partial_w\Lambda_w(\theta)=\pi/2-\theta-A_{-\log w}(\theta)$ 从 $\rho$ 积分至 $1$，并代入 $\lambda=-u+D/2$ 消去 $s,t$ 的线性项，得
+$G_\rho(s,t)-G(s,t)=-\frac{\pi D}{4}+\frac12\int_0^D[3A_x(s)+4A_x(t)]\,dx$。」
+
+原稿写 $D\in[0,\log(4/3))$，但 $\rho=3/4$ 时 $D=\log(4/3)$；下面写成闭区间，不影响 $D<29/100$。 -/
+
+/-- 第 482 行：$\log(4/3)<29/100$（约 $0.287682$）。 -/
+theorem log_four_thirds_lt_29 : Real.log (4 / 3) < 29 / 100 := by
+  sorry
+
+/-- 第 482 行：$\rho\in[3/4,1]$ 时 $0\le D\le\log(4/3)$。 -/
+theorem neg_log_mem {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) : -Real.log ρ ∈ Icc 0 (Real.log (4 / 3)) := by
+  sorry
+
+/-- 第 482 行：$\lambda=-u+D/2<0$。 -/
+theorem highTilt_neg {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) : highTilt ρ < 0 := by
+  sorry
+
+/-- 第 485 行：第四行角为 $0$、总角 $3\pi$ 时 $E_\rho=\frac1{12}\sum_{i\le3,j\le4}G_\rho(x_i,y_j)$（倾斜项的平均为 $0$）。 -/
+theorem eRho_eq_avg_gRho (ρ : ℝ) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) :
+    eRho ρ x y = 1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4, gRho ρ (x i.castSucc) (y j) := by
+  sorry
+
+/-- 第 494 行「径向导数恒等式」：$0<w<1$、$0<\theta<\pi$ 时 $2w\,\partial_w\Lambda_w(\theta)=\pi/2-\theta-A_{-\log w}(\theta)$
+（导数见 `hasDerivAt_lobachevskyRho_radial`）。原稿没有给推导。 -/
+theorem two_mul_lobRhoRadial_eq {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 1) (hθ : θ ∈ Ioo 0 π) :
+    2 * w * lobRhoRadial w θ = π / 2 - θ - aX (-Real.log w) θ := by
+  sorry
+
+/-- 第 497 行：$\rho\in[3/4,1]$、$s,t\in(0,\pi)$ 时 $G_\rho(s,t)-G(s,t)=-\pi D/4+\frac12\int_0^D[3A_x(s)+4A_x(t)]\,dx$。 -/
+theorem gRho_sub_GFn {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Ioo 0 π) (ht : t ∈ Ioo 0 π) :
+    gRho ρ s t - GFn s t =
+      -(π * -Real.log ρ) / 4 + 1 / 2 * ∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t) := by
+  sorry
+
+/-! ### 第 500 至 504 行：四个区域
+
+原文：「利用 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+ x/2)$ 分区域估计（端点由连续性覆盖）」。四个区域覆盖 $[0,\pi]^2$：
+$s,t\le\pi/4$；$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$；$s\le\pi/12$ 且 $t\ge\pi/4$；$t\le\pi/12$ 且 $s\ge\pi/4$。 -/
+
+/-- 第 500 行：$x\ge0$、$0<\theta<\pi$ 时 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+x/2)$。 -/
+theorem aX_le {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Ioo 0 π) :
+    aX x θ ≤ min (π / 2) (max (Real.cot θ) 0 * x / 2) := by
+  sorry
+
+/-- 第 500 行「端点由连续性覆盖」：$G_\rho$ 对 $(s,t)$ 连续。 -/
+theorem continuous_gRho_pair {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) :
+    Continuous (fun p : ℝ × ℝ => gRho ρ p.1 p.2) := by
+  sorry
+
+/-- 第 501 行：$s,t\le\pi/4$ 时倾斜项非正（$\lambda<0$、$3s+4t-3\pi<0$）。 -/
+theorem highTilt_term_nonpos {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 4))
+    (ht : t ∈ Icc 0 (π / 4)) : -(highTilt ρ * (3 * s + 4 * t - 3 * π)) ≤ 0 := by
+  sorry
+
+/-- 第 501 行：$s,t\le\pi/4$ 时 $G_\rho\le7U$（$\Lambda(t),\Lambda(s+t)\ge0$，$\Lambda_\rho\le\Lambda_+\le U$）。 -/
+theorem gRho_le_case_low {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 4))
+    (ht : t ∈ Icc 0 (π / 4)) : gRho ρ s t ≤ 7 * lobachevsky (π / 6) := by
+  sorry
+
+/-- 第 501 行：$7U<4.13$（约 $3.5523$）。 -/
+theorem seven_U_lt : 7 * lobachevsky (π / 6) < 413 / 100 := by
+  sorry
+
+/-- 第 502 行：$\cot(\pi/12)=2+\sqrt3$。 -/
+theorem cot_pi_div_twelve : Real.cot (π / 12) = 2 + Real.sqrt 3 := by
+  sorry
+
+/-- 第 502 行：$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$ 时，积分项除以 $D$ 至多 $[4(2+\sqrt3)+3]D/4$（$D>0$）。 -/
+theorem integral_aX_div_le {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
+    (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) :
+    (∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t)) / -Real.log ρ ≤
+      (4 * (2 + Real.sqrt 3) + 3) * -Real.log ρ / 4 := by
+  sorry
+
+/-- 第 502 行：$D<29/100$ 时 $[4(2+\sqrt3)+3]D/4<\pi/2$（$D=29/100$ 时约 $1.2998$）。 -/
+theorem case_mid_const_lt {D : ℝ} (hD0 : 0 ≤ D) (hD : D < 29 / 100) : (4 * (2 + Real.sqrt 3) + 3) * D / 4 < π / 2 := by
+  sorry
+
+/-- 第 502 行「故 $G_\rho\le G$」。 -/
+theorem gRho_le_GFn_case_mid {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
+    (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) : gRho ρ s t ≤ GFn s t := by
+  sorry
+
+/-- 第 502 行「且 $D>0$ 时严格小于 $G$」。端点上的严格号要用一致的负上界 $-\pi D/4+[4(2+\sqrt3)+3]D^2/8<0$ 取极限，
+单靠连续性只得非严格号。 -/
+theorem gRho_lt_GFn_case_mid {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
+    (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) : gRho ρ s t < GFn s t := by
+  sorry
+
+/-- 第 503 行：$s\le\pi/12$、$t\ge\pi/4$ 时 $G_\rho\le G+\pi D/2+D^2/2$（$A_x(s)\le\pi/2$、$A_x(t)\le x/2$）。 -/
+theorem gRho_le_case_s_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 12))
+    (ht : t ∈ Icc (π / 4) π) :
+    gRho ρ s t ≤ GFn s t + π * -Real.log ρ / 2 + (-Real.log ρ) ^ 2 / 2 := by
+  sorry
+
+/-- 第 503 行：$18/5+(22/7)(29/100)/2+(29/100)^2/2<4.11$（约 $4.09776$）。 -/
+theorem case_s_small_num : (18 / 5 : ℝ) + 22 / 7 * (29 / 100) / 2 + (29 / 100) ^ 2 / 2 < 411 / 100 := by
+  sorry
+
+/-- 第 503 行的结论：$G_\rho<4.11$（用命题 5.1(2)）。 -/
+theorem gRho_lt_case_s_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 12))
+    (ht : t ∈ Icc (π / 4) π) : gRho ρ s t < 411 / 100 := by
+  sorry
+
+/-- 第 504 行：$3\Lambda(s)-6\Lambda(s+t)=-3\Lambda(s+t)+3[\Lambda(s)-\Lambda(s+t)]$。 -/
+theorem three_lob_sub_six_lob (s t : ℝ) :
+    3 * lobachevsky s - 6 * lobachevsky (s + t) =
+      -3 * lobachevsky (s + t) + 3 * (lobachevsky s - lobachevsky (s + t)) := by
+  sorry
+
+/-- 第 504 行「由 $\Lambda'\ge-\ell_2$」：$t\ge0$ 时 $\Lambda(s)-\Lambda(s+t)\le\ell_2t$。 -/
+theorem lob_sub_lob_add_le (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
+    lobachevsky s - lobachevsky (s + t) ≤ Real.log 2 * t := by
+  sorry
+
+/-- 第 504 行：$t\le\pi/12$、$s\ge\pi/4$ 时 $G\le5U+(3\ell_2+4u)t$。 -/
+theorem GFn_le_case_t_small {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
+    GFn s t ≤ 5 * lobachevsky (π / 6) + (3 * Real.log 2 + 4 * uConst) * t := by
+  sorry
+
+/-- 第 504 行：上式 $<3.31$（$t=\pi/12$ 时约 $3.2985$，用 $U<51/100$、$\ell_2<694/1000$、$\pi<22/7$）。 -/
+theorem GFn_lt_case_t_small {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
+    GFn s t < 331 / 100 := by
+  sorry
+
+/-- 第 504 行：$G_\rho\le G+3\pi D/4+3D^2/8$（$A_x(s)\le x/2$、$A_x(t)\le\pi/2$）。 -/
+theorem gRho_le_case_t_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 4) π)
+    (ht : t ∈ Icc 0 (π / 12)) :
+    gRho ρ s t ≤ GFn s t + 3 * π * -Real.log ρ / 4 + 3 * (-Real.log ρ) ^ 2 / 8 := by
+  sorry
+
+/-- 第 504 行：$3.31+3(22/7)(29/100)/4+3(29/100)^2/8<4.03$（约 $4.02511$）。 -/
+theorem case_t_small_num : (331 / 100 : ℝ) + 3 * (22 / 7) * (29 / 100) / 4 + 3 * (29 / 100) ^ 2 / 8 < 403 / 100 := by
+  sorry
+
+/-- 第 504 行的结论：$G_\rho<4.03$。 -/
+theorem gRho_lt_case_t_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 4) π)
+    (ht : t ∈ Icc 0 (π / 12)) : gRho ρ s t < 403 / 100 := by
+  sorry
+
+/-! ### 第 506 行：结论
+
+原文：「于是当 $D>0$ 时恒有 $G_\rho<C_*$；当 $D=0$ 时 $G_1=G\le C_*$。若 $E_1=C_*$，则十二项均须取到 $G$ 的唯一全局极大点
+$(s_*,t_*)$（第 5 节），即三行角全为 $s_*<0.831$、四列角全为 $t_*<1.729$，此时总角 $3s_*+4t_*<9.409<3\pi$，矛盾。因此对全体容许参数均有
+$E_\rho<C_*$，由紧集上连续函数取最大值即得 $\sup E_\rho<C_*$。」 -/
+
+/-- 第 506 行：$D>0$（$3/4\le\rho<1$）时 $[0,\pi]^2$ 上 $G_\rho<C_*$（四个区域合起来，用 $C_*>4.13$）。 -/
+theorem gRho_lt_cStar {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) :
+    gRho ρ s t < cStar := by
+  sorry
+
+/-- 第 506 行：$D=0$ 时 $G_1=G\le C_*$。 -/
+theorem gRho_one_le_cStar {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) : gRho 1 s t ≤ cStar := by
+  sorry
+
+/-- 第 506 行：$3s_*+4t_*<9.409<3\pi$。 -/
+theorem three_sStar_add_four_tStar_lt : 3 * sStar + 4 * tStar < 9409 / 1000 ∧ (9409 / 1000 : ℝ) < 3 * π := by
+  sorry
+
+/-- 第 506 行：$\rho=1$ 时 $E_1<C_*$（等号要求三行角全为 $s_*$、四列角全为 $t_*$，与总角 $3\pi$ 矛盾）。 -/
+theorem eRho_one_lt_cStar {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) :
+    eRho 1 x y < cStar := by
+  sorry
+
+/-- 第 506 行：高径向段 $\rho\in[3/4,1]$ 上 $E_\rho<C_*$。 -/
+theorem eRho_high_lt_cStar {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
+    (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
+  sorry
+
+/-- 第 506 行「对全体容许参数均有 $E_\rho<C_*$」：第四行角为 $0$ 时，低径向段（`eRho_low_lt` 与 `cStar_gt`）与高径向段合起来。 -/
+theorem eRho_lt_cStar_of_row_zero {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
+    (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
+  sorry
+
+/-- 常规补全：任一角为 $0$ 时由置换与行列互换（`eRho_perm`、`eRho_swap`）归到第四行角为 $0$。 -/
+theorem eRho_lt_cStar_of_zero_end {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
+    (hzero : (∃ i, x i = 0) ∨ (∃ j, y j = 0)) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
+  sorry
+
+/-- 第 506 行与第 575 行所用的联合连续性：$(\rho,x,y)\mapsto E_\rho(x,y)$ 在 $[0,1]\times\mathbb R^4\times\mathbb R^4$ 上连续
+（第 575 行「因 $\Lambda_\rho$ 的级数一致受控于 $1/(2n^2)$」）。 -/
+theorem continuousOn_eRho :
+    ContinuousOn (fun p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) => eRho p.1 p.2.1 p.2.2) (Icc 0 1 ×ˢ univ) := by
+  sorry
+
+/-- 第 506 行「紧集」：$\rho\in[0,1]$、八角在 $[0,\pi]$ 内、总角 $3\pi$、至少一角为 $0$ 的参数集是紧集。 -/
+theorem isCompact_zero_end_set :
+    IsCompact {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | p.1 ∈ Icc 0 1 ∧ AnglesIcc p.2.1 p.2.2 ∧
+      totalAngle p.2.1 p.2.2 = 3 * π ∧ ((∃ i, p.2.1 i = 0) ∨ (∃ j, p.2.2 j = 0))} := by
+  sorry
+
+/-- **引理 6.1**（第 462 行）：在 $S=3\pi$ 且至少一角为 $0$ 的全体配置与 $0\le\rho\le1$ 上，$\sup E_\rho<C_*$。
+写成「存在小于 $C_*$ 的一致上界」。 -/
+theorem lemma_6_1 :
+    ∃ c < cStar, ∀ ρ ∈ Icc (0 : ℝ) 1, ∀ x y : Fin 4 → ℝ, AnglesIcc x y → totalAngle x y = 3 * π →
+      ((∃ i, x i = 0) ∨ (∃ j, y j = 0)) → eRho ρ x y ≤ c := by
+  sorry
+
+end LinearVolumeBound
