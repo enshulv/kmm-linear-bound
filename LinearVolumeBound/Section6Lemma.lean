@@ -99,51 +99,348 @@ theorem zero_end_witness :
 
 /-- 第 466 行：$E_0=-\frac12\sum_{i,j}\Lambda(x_i+y_j)$。 -/
 theorem eRho_zero_eq (x y : Fin 4 → ℝ) : eRho 0 x y = -(1 / 2) * ∑ i, ∑ j, lobachevsky (x i + y j) := by
-  sorry
+  have h0 : ∀ t : ℝ, lobachevskyRho 0 t = 0 := fun t => by
+    unfold lobachevskyRho
+    simp
+  unfold eRho
+  simp only [h0, Finset.sum_const_zero]
+  ring
 
 /-- 第 466 行「拆为四个循环匹配」：$\sum_{i,j}\Lambda(x_i+y_j)=\sum_k\sum_i\Lambda(x_i+y_{i+k})$，每个匹配的角和之和是总角。 -/
 theorem sum_lob_eq_sum_matchings (x y : Fin 4 → ℝ) :
     ∑ i, ∑ j, lobachevsky (x i + y j) = ∑ k : Fin 4, ∑ i, lobachevsky (x i + y (i + k)) ∧
       ∀ k : Fin 4, ∑ i, (x i + y (i + k)) = totalAngle x y := by
-  sorry
+  refine ⟨?_, fun k => ?_⟩
+  · calc ∑ i, ∑ j, lobachevsky (x i + y j)
+        = ∑ i, ∑ k : Fin 4, lobachevsky (x i + y (i + k)) :=
+          Finset.sum_congr rfl fun i _ =>
+            (Equiv.sum_comp (Equiv.addLeft i) (fun j => lobachevsky (x i + y j))).symm
+      _ = ∑ k : Fin 4, ∑ i, lobachevsky (x i + y (i + k)) := Finset.sum_comm
+  · have h2 : ∑ i, y (i + k) = ∑ j, y j := Equiv.sum_comp (Equiv.addRight k) y
+    simp only [totalAngle, Finset.sum_add_distrib, h2]
 
 /-- 常规补全：$\sum_i\Lambda(w_i)$ 在紧切片 `gSlice c` 上取到最大值（切片非空时）。 -/
 theorem exists_isMaxOn_sum_lob_slice {c : ℝ} (hc : c ∈ Icc 0 (4 * π)) :
     ∃ w ∈ gSlice c, IsMaxOn (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) (gSlice c) w := by
-  sorry
+  have hne : (gSlice c).Nonempty := by
+    refine ⟨fun _ => c / 4, fun i => ⟨by dsimp only; linarith [hc.1],
+      by dsimp only; linarith [hc.2, Real.pi_pos]⟩, ?_⟩
+    simp only [Fin.sum_univ_four]
+    ring
+  have hcont : Continuous (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) :=
+    continuous_finsetSum _ fun i _ => continuous_lobachevsky.comp (continuous_apply i)
+  exact (isCompact_gSlice c).exists_isMaxOn hne hcont.continuousOn
+
+/-- 本模块内部：两点同和微调的和，形式同 `CurvatureComparison.lean` 中的同名私有引理。 -/
+private theorem s6b1_sum_update_two (g : ℝ → ℝ) (w : Fin 4 → ℝ) {i j : Fin 4} (hij : i ≠ j) (a b : ℝ) :
+    ∑ k, g (Function.update (Function.update w i a) j b k) =
+      ∑ k, g (w k) - g (w i) - g (w j) + g a + g b := by
+  fin_cases i <;> fin_cases j <;> simp_all [Fin.sum_univ_four, Function.update_apply] <;> ring
+
+/-- 本模块内部：最大点处两个内点坐标沿保和方向微调，$\varepsilon\mapsto\Lambda(w_i+\varepsilon)+\Lambda(w_j-\varepsilon)$ 在 $0$ 处局部极大。 -/
+private theorem s6b1_isLocalMax_pair {S : ℝ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice S)
+    (hmax : IsMaxOn (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) (gSlice S) w) {i j : Fin 4}
+    (hij : i ≠ j) (hi : w i ∈ Set.Ioo 0 π) (hj : w j ∈ Set.Ioo 0 π) :
+    IsLocalMax (fun ε => lobachevsky (w i + ε) + lobachevsky (w j - ε)) 0 := by
+  have hA : Set.Ioo (-w i) (π - w i) ∈ nhds (0 : ℝ) :=
+    Ioo_mem_nhds (by linarith [hi.1]) (by linarith [hi.2])
+  have hB : Set.Ioo (w j - π) (w j) ∈ nhds (0 : ℝ) :=
+    Ioo_mem_nhds (by linarith [hj.2]) (by linarith [hj.1])
+  unfold IsLocalMax IsMaxFilter
+  filter_upwards [hA, hB] with ε hε1 hε2
+  have hpt : Function.update (Function.update w i (w i + ε)) j (w j - ε) ∈ gSlice S := by
+    refine ⟨fun k => ?_, ?_⟩
+    · by_cases hkj : k = j
+      · rw [hkj, Function.update_self]
+        exact ⟨by linarith [hε2.2], by linarith [hε2.1]⟩
+      · rw [Function.update_of_ne hkj]
+        by_cases hki : k = i
+        · rw [hki, Function.update_self]
+          exact ⟨by linarith [hε1.1], by linarith [hε1.2]⟩
+        · rw [Function.update_of_ne hki]
+          exact hw.1 k
+    · have hs := s6b1_sum_update_two (fun x => x) w hij (w i + ε) (w j - ε)
+      linarith [hw.2]
+  have hle : ∑ k, lobachevsky (Function.update (Function.update w i (w i + ε)) j (w j - ε) k) ≤
+      ∑ k, lobachevsky (w k) := isMaxOn_iff.mp hmax _ hpt
+  have hgs := s6b1_sum_update_two lobachevsky w hij (w i + ε) (w j - ε)
+  show lobachevsky (w i + ε) + lobachevsky (w j - ε) ≤ lobachevsky (w i + 0) + lobachevsky (w j - 0)
+  rw [add_zero, sub_zero]
+  linarith
 
 /-- 第 466 行「非端点坐标必有相同的导数 $-\log(2\sin w)$，故只能取某 $\theta$ 或 $\pi-\theta$」：最大点处任意两个落在 $(0,\pi)$
 内的坐标正弦相等。 -/
 theorem sin_eq_of_isMaxOn_slice {c : ℝ} {w : Fin 4 → ℝ} (hw : w ∈ gSlice c)
     (hmax : IsMaxOn (fun v : Fin 4 → ℝ => ∑ i, lobachevsky (v i)) (gSlice c) w) {i j : Fin 4}
     (hi : w i ∈ Ioo 0 π) (hj : w j ∈ Ioo 0 π) : Real.sin (w i) = Real.sin (w j) := by
-  sorry
+  by_cases hij : i = j
+  · rw [hij]
+  have hloc := s6b1_isLocalMax_pair hw hmax hij hi hj
+  have hpi : 0 < Real.sin (w i) := Real.sin_pos_of_pos_of_lt_pi hi.1 hi.2
+  have hpj : 0 < Real.sin (w j) := Real.sin_pos_of_pos_of_lt_pi hj.1 hj.2
+  have hfi : HasDerivAt lobachevsky (-Real.log |2 * Real.sin (w i)|) (w i + 0) := by
+    rw [add_zero]
+    exact hasDerivAt_lobachevsky hpi.ne'
+  have hfj : HasDerivAt lobachevsky (-Real.log |2 * Real.sin (w j)|) (w j - 0) := by
+    rw [sub_zero]
+    exact hasDerivAt_lobachevsky hpj.ne'
+  have hd := (hfi.comp_const_add (w i) 0).add (hfj.comp_const_sub (w j) 0)
+  have h0 := hloc.hasDerivAt_eq_zero hd
+  rw [abs_of_pos (mul_pos two_pos hpi), abs_of_pos (mul_pos two_pos hpj)] at h0
+  have hlog : Real.log (2 * Real.sin (w i)) = Real.log (2 * Real.sin (w j)) := by linarith
+  have h2 : 2 * Real.sin (w i) = 2 * Real.sin (w j) :=
+    Real.log_injOn_pos (Set.mem_Ioi.2 (mul_pos two_pos hpi)) (Set.mem_Ioi.2 (mul_pos two_pos hpj)) hlog
+  linarith
+
+/-- 本模块内部：闭区间 $[0,\pi]$ 上不在开区间内的点只能是端点 $0$ 或 $\pi$。 -/
+private theorem s6b1_endpoint {x : ℝ} (hx : x ∈ Icc 0 π) (hn : x ∉ Ioo 0 π) : x = 0 ∨ x = π := by
+  rcases eq_or_lt_of_le hx.1 with h0 | h0
+  · exact Or.inl h0.symm
+  rcases eq_or_lt_of_le hx.2 with h1 | h1
+  · exact Or.inr h1
+  exact absurd ⟨h0, h1⟩ hn
+
+/-- 本模块内部：$x,y\in(0,\pi)$ 且 $\sin x=\sin y$ 时 $x=y$ 或 $x=\pi-y$。 -/
+private theorem s6b1_eq_or_eq_pi_sub {x y : ℝ} (hx : x ∈ Ioo 0 π) (hy : y ∈ Ioo 0 π)
+    (h : Real.sin x = Real.sin y) : x = y ∨ x = π - y := by
+  have hpi := Real.pi_pos
+  obtain ⟨k, hk | hk⟩ := Real.sin_eq_sin_iff.mp h
+  · have h1 : (k : ℝ) < 1 := by nlinarith [hx.1, hx.2, hy.1, hy.2, hpi, hk]
+    have h2 : (-1 : ℝ) < k := by nlinarith [hx.1, hx.2, hy.1, hy.2, hpi, hk]
+    have h1' : k < 1 := by exact_mod_cast h1
+    have h2' : -1 < k := by exact_mod_cast h2
+    have hk0 : k = 0 := by omega
+    left
+    rw [hk0] at hk
+    norm_num at hk
+    linarith
+  · have h1 : (k : ℝ) < 1 := by nlinarith [hx.1, hx.2, hy.1, hy.2, hpi, hk]
+    have h2 : (-1 : ℝ) < k := by nlinarith [hx.1, hx.2, hy.1, hy.2, hpi, hk]
+    have h1' : k < 1 := by exact_mod_cast h1
+    have h2' : -1 < k := by exact_mod_cast h2
+    have hk0 : k = 0 := by omega
+    right
+    rw [hk0] at hk
+    norm_num at hk
+    linarith
 
 /-- 第 466 行「逐对删去互补角……余下 $k\in\{2,3,4\}$ 个相等角 $m\pi/k$，逐一核验」：坐标在 $[0,\pi]$ 内、总和是 $\pi$ 的整数倍、
 内点坐标正弦两两相等时，$\sum_i\Lambda(w_i)\le\max\{4\Lambda(\pi/4),3U\}$。 -/
 theorem sum_lob_le_of_sin_eq {w : Fin 4 → ℝ} (hw : ∀ i, w i ∈ Icc 0 π) (hsum : ∃ n : ℤ, ∑ i, w i = n * π)
     (hsin : ∀ i j, w i ∈ Ioo 0 π → w j ∈ Ioo 0 π → Real.sin (w i) = Real.sin (w j)) :
     ∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
-  sorry
+  obtain ⟨n, hn⟩ := hsum
+  have hM0 : 0 ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) :=
+    le_max_of_le_left (by linarith [zero_lt_lobachevsky_pi_div_four])
+  by_cases hI : ∃ i0, w i0 ∈ Ioo 0 π
+  swap
+  · push_neg at hI
+    have h0 : ∀ i, lobachevsky (w i) = 0 := by
+      intro i
+      rcases s6b1_endpoint (hw i) (hI i) with h | h <;> rw [h] <;> simp [lobachevsky_zero, lobachevsky_pi]
+    simp only [h0, Finset.sum_const_zero]
+    exact hM0
+  obtain ⟨i0, hi0⟩ := hI
+  -- 取 θ ∈ (0, π/2]，使 sin θ = sin w_{i0}（θ 与 π-θ 同正弦，取较小者）
+  obtain ⟨θ, hθI, hθs⟩ : ∃ θ : ℝ, θ ∈ Ioc 0 (π / 2) ∧ Real.sin θ = Real.sin (w i0) := by
+    by_cases h : w i0 ≤ π / 2
+    · exact ⟨w i0, ⟨hi0.1, h⟩, rfl⟩
+    · push_neg at h
+      exact ⟨π - w i0, ⟨by linarith [hi0.2], by linarith [hi0.1]⟩, Real.sin_pi_sub _⟩
+  have hθ0 : 0 < θ := hθI.1
+  have hθπ : θ ≤ π / 2 := hθI.2
+  have hθO : θ ∈ Ioo 0 π := ⟨hθ0, by linarith [Real.pi_pos]⟩
+  have hLθ : 0 ≤ lobachevsky θ := lobachevsky_nonneg hθ0.le hθπ
+  -- 每个坐标 w_i = a_i θ + b_i π，且 Λ(w_i) = a_i Λ(θ)，a_i ≤ 1
+  have hclaim : ∀ i, ∃ a b : ℤ, a ≤ 1 ∧ w i = (a : ℝ) * θ + (b : ℝ) * π ∧
+      lobachevsky (w i) = (a : ℝ) * lobachevsky θ := by
+    intro i
+    by_cases hi : w i ∈ Ioo 0 π
+    · have hs : Real.sin (w i) = Real.sin θ := (hsin i i0 hi hi0).trans hθs.symm
+      rcases s6b1_eq_or_eq_pi_sub hi hθO hs with h | h
+      · exact ⟨1, 0, by norm_num, by rw [h]; norm_num, by rw [h]; norm_num⟩
+      · refine ⟨-1, 1, by norm_num, ?_, ?_⟩
+        · rw [h]; push_cast; ring
+        · rw [h, show π - θ = -θ + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+          norm_num
+    · rcases s6b1_endpoint (hw i) hi with h | h
+      · refine ⟨0, 0, by norm_num, ?_, ?_⟩
+        · rw [h]; norm_num
+        · rw [h, lobachevsky_zero]; norm_num
+      · refine ⟨0, 1, by norm_num, ?_, ?_⟩
+        · rw [h]; norm_num
+        · rw [h, lobachevsky_pi]; norm_num
+  choose a b ha hwab hΛ using hclaim
+  obtain ⟨D, hD⟩ : ∃ D : ℤ, D = ∑ i, a i := ⟨_, rfl⟩
+  have hDθ : (D : ℝ) * θ = ((n - ∑ i, b i : ℤ) : ℝ) * π := by
+    have h1 : ∑ i, w i = ∑ i, ((a i : ℝ) * θ + (b i : ℝ) * π) :=
+      Finset.sum_congr rfl fun i _ => hwab i
+    rw [Finset.sum_add_distrib, ← Finset.sum_mul, ← Finset.sum_mul, hn] at h1
+    have hD' : (D : ℝ) = ∑ i, (a i : ℝ) := by rw [hD, Int.cast_sum]
+    rw [hD']
+    push_cast
+    linarith
+  have hΛsum : ∑ i, lobachevsky (w i) = (D : ℝ) * lobachevsky θ := by
+    rw [Finset.sum_congr rfl fun i _ => hΛ i, ← Finset.sum_mul, hD, Int.cast_sum]
+  rw [hΛsum]
+  have hDle : D ≤ 4 := by
+    rw [hD]
+    simp only [Fin.sum_univ_four]
+    linarith [ha 0, ha 1, ha 2, ha 3]
+  by_cases hD0 : D ≤ 0
+  · have hD0' : (D : ℝ) ≤ 0 := by exact_mod_cast hD0
+    nlinarith [hLθ, hD0', hM0]
+  have hD1 : 1 ≤ D := by omega
+  have hDpos : (0 : ℝ) < D := by exact_mod_cast (show (0 : ℤ) < D by omega)
+  have hDnn : (0 : ℝ) ≤ D := hDpos.le
+  obtain ⟨m, hm⟩ : ∃ m : ℤ, n - ∑ i, b i = m := ⟨_, rfl⟩
+  rw [hm] at hDθ
+  have hmpos : (0 : ℝ) < m := by
+    by_contra hc
+    push_neg at hc
+    nlinarith [mul_pos hDpos hθ0, Real.pi_pos]
+  have hm2 : 2 * (m : ℝ) ≤ D := by
+    nlinarith [mul_nonneg hDnn (sub_nonneg.2 hθπ), Real.pi_pos]
+  have hmZ : 0 < m := by exact_mod_cast hmpos
+  have hm2Z : 2 * m ≤ D := by exact_mod_cast hm2
+  interval_cases D
+  · omega
+  · have hm1 : m = 1 := by omega
+    subst hm1
+    have hθv : θ = π / 2 := by push_cast at hDθ; linarith
+    rw [hθv, lobachevsky_pi_div_two]
+    push_cast
+    linarith
+  · have hm1 : m = 1 := by omega
+    subst hm1
+    have hθv : θ = π / 3 := by push_cast at hDθ; linarith
+    rw [hθv, lobachevsky_pi_div_three]
+    have := le_max_right (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6))
+    push_cast
+    linarith [lobachevsky_pi_div_six_pos]
+  · rcases (show m = 1 ∨ m = 2 by omega) with rfl | rfl
+    · have hθv : θ = π / 4 := by push_cast at hDθ; linarith
+      rw [hθv]
+      have := le_max_left (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6))
+      push_cast
+      linarith
+    · have hθv : θ = π / 2 := by push_cast at hDθ; linarith
+      rw [hθv, lobachevsky_pi_div_two]
+      push_cast
+      linarith
+
+/-- 本模块内部：$\Lambda$ 对整数倍 $\pi$ 的平移不变。 -/
+private theorem s6b1_lob_periodic_int (k : ℤ) (t : ℝ) : lobachevsky (t + k * π) = lobachevsky t :=
+  (Function.Periodic.int_mul (show Function.Periodic lobachevsky π from fun s => lobachevsky_add_pi s) k) t
+
+/-- 本模块内部：$[0,\pi]^4$ 内、和为 $\pi$ 的整数倍时的上界。取切片上的最大点，再由候选核验（`sum_lob_le_of_sin_eq`）。 -/
+private theorem s6b1_sum_lob_le_box {w : Fin 4 → ℝ} (hw : ∀ i, w i ∈ Icc 0 π)
+    (hsum : ∃ n : ℤ, ∑ i, w i = n * π) :
+    ∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
+  obtain ⟨n, hn⟩ := hsum
+  have hc : ∑ i, w i ∈ Icc (0 : ℝ) (4 * π) := by
+    have h0 := hw 0
+    have h1 := hw 1
+    have h2 := hw 2
+    have h3 := hw 3
+    simp only [Fin.sum_univ_four]
+    constructor <;> linarith [h0.1, h0.2, h1.1, h1.2, h2.1, h2.2, h3.1, h3.2]
+  obtain ⟨v, hv, hmax⟩ := exists_isMaxOn_sum_lob_slice hc
+  have hvsum : ∃ m : ℤ, ∑ i, v i = m * π := ⟨n, hv.2.trans hn⟩
+  have hle := sum_lob_le_of_sin_eq hv.1 hvsum
+    (fun i j hi hj => sin_eq_of_isMaxOn_slice hv hmax hi hj)
+  have hwmem : w ∈ gSlice (∑ i, w i) := ⟨hw, rfl⟩
+  have hcmp : ∑ i, lobachevsky (w i) ≤ ∑ i, lobachevsky (v i) := isMaxOn_iff.mp hmax w hwmem
+  exact hcmp.trans hle
 
 /-- 第 466 行：四个实数之和是 $\pi$ 的整数倍时 $\sum_i\Lambda(w_i)\le\max\{4\Lambda(\pi/4),3U\}$（先模 $\pi$ 归约到 $[0,\pi)$）。
 随机取样的最大值约 $1.83091$，$4\Lambda(\pi/4)\approx1.83193$。 -/
 theorem sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i, w i = n * π) :
     ∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
-  sorry
+  obtain ⟨n, hn⟩ := hsum
+  have hpi := Real.pi_pos
+  have hfl : ∀ i, ((⌊w i / π⌋ : ℤ) : ℝ) * π ≤ w i ∧ w i < (((⌊w i / π⌋ : ℤ) : ℝ) + 1) * π := by
+    intro i
+    exact ⟨(le_div_iff₀ hpi).mp (Int.floor_le _), (div_lt_iff₀ hpi).mp (Int.lt_floor_add_one _)⟩
+  have hu_mem : ∀ i, w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π ∈ Icc 0 π := by
+    intro i
+    obtain ⟨h1, h2⟩ := hfl i
+    exact ⟨by linarith, by linarith⟩
+  have hu_lob : ∀ i, lobachevsky (w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π) = lobachevsky (w i) := by
+    intro i
+    have h := s6b1_lob_periodic_int (-⌊w i / π⌋) (w i)
+    have e : w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π = w i + (((-⌊w i / π⌋ : ℤ)) : ℝ) * π := by
+      push_cast
+      ring
+    rw [e]
+    exact h
+  have hsu : ∑ i, (w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π) = ((n - ∑ i, ⌊w i / π⌋ : ℤ) : ℝ) * π := by
+    rw [Finset.sum_sub_distrib, hn, ← Finset.sum_mul]
+    push_cast
+    ring
+  have hbox : ∑ i, lobachevsky (w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π) ≤
+      max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) :=
+    s6b1_sum_lob_le_box (w := fun i => w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π) hu_mem
+      ⟨n - ∑ i, ⌊w i / π⌋, hsu⟩
+  calc ∑ i, lobachevsky (w i) = ∑ i, lobachevsky (w i - ((⌊w i / π⌋ : ℤ) : ℝ) * π) :=
+        Finset.sum_congr rfl fun i _ => (hu_lob i).symm
+    _ ≤ _ := hbox
 
 /-- 第 466 行「取补角得负和亦受此界控制」：$\Lambda(\pi-w)=-\Lambda(w)$，$\sum(\pi-w_i)$ 仍是 $\pi$ 的整数倍。 -/
 theorem neg_sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i, w i = n * π) :
     -∑ i, lobachevsky (w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
-  sorry
+  obtain ⟨n, hn⟩ := hsum
+  have hrefl : ∀ t, lobachevsky (π - t) = -lobachevsky t := fun t => by
+    rw [show π - t = -t + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+  have hs : ∃ m : ℤ, ∑ i, (π - w i) = m * π := by
+    refine ⟨4 - n, ?_⟩
+    simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul, hn]
+    push_cast
+    ring
+  have h : ∑ i, lobachevsky (π - w i) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) :=
+    sum_lob_le_of_sum_mem (w := fun i => π - w i) hs
+  have e : ∑ i, lobachevsky (π - w i) = -∑ i, lobachevsky (w i) := by
+    rw [← Finset.sum_neg_distrib]
+    exact Finset.sum_congr rfl fun i _ => hrefl (w i)
+  rw [e] at h
+  exact h
 
 /-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$（交错级数截在正项 $1/25$ 处）。 -/
 theorem lobachevsky_pi_div_four_lt_three_terms : lobachevsky (π / 4) < (1 - 1 / 9 + 1 / 25) / 2 := by
-  sorry
+  exact lt_of_lt_of_le lobachevsky_pi_div_four_lt (by norm_num)
 
 /-- 第 466 行：总角为 $3\pi$ 时 $E_0<93/25$（$\max\{8C,6U\}\approx3.6639$）。 -/
 theorem eRho_zero_lt {x y : Fin 4 → ℝ} (hS : totalAngle x y = 3 * π) : eRho 0 x y < 93 / 25 := by
-  sorry
+  have hk : ∀ k : Fin 4,
+      -(max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6))) ≤ ∑ i, lobachevsky (x i + y (i + k)) ∧
+      ∑ i, lobachevsky (x i + y (i + k)) ≤ max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) := by
+    intro k
+    have hsum : ∃ n : ℤ, ∑ i, (x i + y (i + k)) = n * π :=
+      ⟨3, by rw [(sum_lob_eq_sum_matchings x y).2 k, hS]; push_cast; ring⟩
+    have h1 : -∑ i, lobachevsky (x i + y (i + k)) ≤
+        max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) :=
+      neg_sum_lob_le_of_sum_mem (w := fun i => x i + y (i + k)) hsum
+    have h2 : ∑ i, lobachevsky (x i + y (i + k)) ≤
+        max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) :=
+      sum_lob_le_of_sum_mem (w := fun i => x i + y (i + k)) hsum
+    exact ⟨by linarith, h2⟩
+  have hE : eRho 0 x y = -(1 / 2) * ∑ k : Fin 4, ∑ i, lobachevsky (x i + y (i + k)) := by
+    rw [eRho_zero_eq, (sum_lob_eq_sum_matchings x y).1]
+  have hM2 : 2 * max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) < 93 / 25 := by
+    have hC := lobachevsky_pi_div_four_lt
+    have hU := lobachevsky_pi_div_six_lt
+    rcases le_total (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) with h | h
+    · rw [max_eq_right h]
+      linarith
+    · rw [max_eq_left h]
+      linarith
+  rw [hE, Fin.sum_univ_four]
+  have h0 := hk 0
+  have h1 := hk 1
+  have h2 := hk 2
+  have h3 := hk 3
+  linarith [h0.1, h1.1, h2.1, h3.1]
 
 /-! ### 第 468 至 471 行：$\mathrm{Li}_2$ 插值
 
