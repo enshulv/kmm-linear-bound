@@ -13,8 +13,10 @@ $|\{6j\}|\le C_ar^{b_a}e^{c_{\mathrm{abs}}/h}$。交替分支（第 197 行以�
 ## 6j 符号的定义
 
 按 [`docs/证明分析/证明结构.md`](../docs/证明分析/证明结构.md)〈采用的做法〉，本项目直接拿式 (3.1) 的显式和当作
-对称量子 $6j$-符号的模：`sixjAbs`。式 (3.1) 与真正的量子 $6j$-符号相等（Racah 阶乘公式，文献 [5]）属于拓扑几何层，
-阶段 4 以公理接入。原稿说「略去与求和指标无关的单位模相位」，所以模不受相位影响。
+对称量子 $6j$-符号的模：`sixjAbs`。式 (3.1) 与真正的量子 $6j$-符号相等（Racah 阶乘公式，文献 [5]）是前提字段：
+[5] 第 3.1 节原文的情形 $q=e^{2\pi i/r}$ 是 `Sec3Literature.racah`，原稿第 169 行用到 $a=2^k$ 的一步是
+`Sec2Author.racah_pow_two`。两个字段的求和上限都是 $\min_jQ_j$（`qMin`），`abs_sum_qMin_eq_sixjAbs` 用第 175 行的
+截断换成 `sixjAbs` 的上限。原稿说「略去与求和指标无关的单位模相位」，所以模不受相位影响。
 
 ## 约定值
 
@@ -195,6 +197,13 @@ def kMin (c : Fin 6 → ℕ) : ℕ := Finset.univ.sup (tHalf c)
 /-- 求和上限 $k_+=\min(r-2,Q_1,Q_2,Q_3)$。 -/
 def kMax (r : ℕ) (c : Fin 6 → ℕ) : ℕ := min (r - 2) (min (qHalf c 0) (min (qHalf c 1) (qHalf c 2)))
 
+/-- 文献 [5] 第 3.1 节式 (4)、[6] 第 2 节的求和上限 $\min_jQ_j$。 -/
+def qMin (c : Fin 6 → ℕ) : ℕ := min (qHalf c 0) (min (qHalf c 1) (qHalf c 2))
+
+/-- 锚点：着色 $(4,4,2,4,4,2)$ 的 $Q=(6,6,8)$，$\min_jQ_j=6$；$r=7$ 时 $\min(r-2,Q_1,Q_2,Q_3)=5$，两个上限不同。 -/
+theorem qMin_anchor : qMin ![4, 4, 2, 4, 4, 2] = 6 ∧ kMax 7 ![4, 4, 2, 4, 4, 2] = 5 := by
+  constructor <;> decide
+
 /-- 和式里与 $k$ 有关的部分 $(-1)^k[k+1]!/\left(\prod_i[k-T_i]!\prod_j[Q_j-k]!\right)$。 -/
 noncomputable def racahInner (h : ℝ) (c : Fin 6 → ℕ) (k : ℕ) : ℝ :=
   (-1) ^ k * qFact h (k + 1) / ((∏ i, qFact h (k - tHalf c i)) * ∏ j, qFact h (qHalf c j - k))
@@ -250,6 +259,33 @@ theorem racahInner_eq_zero_of_le (a : ℕ) {r : ℕ} (hr : r ≠ 0) (c : Fin 6 �
     · exact qInt_r_eq_zero a r hr
   unfold racahInner
   rw [hz, mul_zero, zero_div]
+
+/-- 「非零求和范围为 $k_-\le k\le k_+=\min(r-2,Q_1,Q_2,Q_3)$（当 $k\ge r-1$ 时分子出现因子 $[r]=0$）」（第 175 行）：
+上限取 $\min_jQ_j$ 的和等于上限取 $\min(r-2,Q_1,Q_2,Q_3)$ 的和。 -/
+theorem sum_qMin_eq_sum_kMax (a : ℕ) {r : ℕ} (hr : r ≠ 0) (c : Fin 6 → ℕ) :
+    ∑ k ∈ Finset.Icc (kMin c) (qMin c), racahTerm (stepH a r) c k =
+      ∑ k ∈ Finset.Icc (kMin c) (kMax r c), racahTerm (stepH a r) c k := by
+  symm
+  apply Finset.sum_subset
+  · intro k hk
+    simp only [Finset.mem_Icc] at hk ⊢
+    unfold kMax at hk
+    unfold qMin
+    omega
+  · intro k hk hk'
+    simp only [Finset.mem_Icc] at hk hk'
+    have hle : r - 1 ≤ k := by
+      unfold kMax at hk'
+      unfold qMin at hk
+      omega
+    unfold racahTerm
+    rw [racahInner_eq_zero_of_le a hr c hle, mul_zero]
+
+/-- 第 175 行的截断：上限取 $\min_jQ_j$ 的和取模，就是 `sixjAbs`。 -/
+theorem abs_sum_qMin_eq_sixjAbs (a : ℕ) {r : ℕ} (hr : r ≠ 0) (c : Fin 6 → ℕ) :
+    |∑ k ∈ Finset.Icc (kMin c) (qMin c), racahTerm (stepH a r) c k| = sixjAbs a r c := by
+  rw [sum_qMin_eq_sum_kMax a hr c]
+  rfl
 
 /-- $r$ 为奇数、与 $a$ 互素、$1\le m<r$ 时 $r\nmid 2am$。 -/
 private theorem s3b_not_dvd_two_mul {a r m : ℕ} (hr : Odd r) (hcop : Nat.Coprime a r) (hm1 : 1 ≤ m)
@@ -611,15 +647,6 @@ private theorem s3b_log_two_sin_le_one_outer {t : ℝ} (h1 : π / 2 ≤ |t|) (h2
   have h3 : Real.log 2 ≤ 1 := by
     have := Real.log_le_sub_one_of_pos two_pos; linarith
   linarith
-
-/-- 对 $|t|\le 9/4$：$|\log|2\sin t||\le|\log t|+1$。 -/
-private theorem s3b_log_two_sin_le {t : ℝ} (ht : |t| ≤ 9 / 4) :
-    abs (Real.log |2 * Real.sin t|) ≤ |Real.log t| + 1 := by
-  have hpi3 := Real.pi_gt_three
-  rcases le_total |t| (π / 2) with h | h
-  · exact s3b_log_two_sin_le_small h
-  · have := s3b_log_two_sin_le_one_outer h (by linarith)
-    linarith [abs_nonneg (Real.log t)]
 
 /-- $|\log s|$ 在任何有界区间上可积。 -/
 private theorem s3b_intervalIntegrable_abs_log (a b : ℝ) :

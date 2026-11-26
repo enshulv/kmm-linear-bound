@@ -5,18 +5,32 @@ public import LinearVolumeBound.MainShort
 /-!
 # 两个前提结构的相容性：玩具模型
 
-两个前提结构的字段若互相矛盾，主定理就空成立。本文件给一组具体数据 `toyData`，断言它同时满足两个结构
-（`premises_consistent`），作为主定理的见证。
+两个前提结构的字段若互相矛盾，主定理就空成立。本文件给一组具体数据 `toyData`，断言它在 `SphereCapArea` 与
+`LensFacts` 成立时同时满足两个结构（`premises_consistent`），作为主定理的有条件见证。
 
 玩具模型不是任何真实纽结，只用来说明字段之间没有矛盾：
 
-- $P_N\equiv1$，$T=0$，没有辅助链环（$n_B=0$），$U_r$ 按 Detcherry–Kalfagianni–Yang 公式由 $J_{K,N}=[N]$ 定义；
+- $P_N\equiv1$，没有辅助链环（$n_B=0$），$J_{K,N}=[N]$（平凡纽结）。理想剖分是空的（$T=0$，没有边和面），
+  状态和 $U_r=1$；Detcherry–Kalfagianni–Yang 公式右边是 $\frac1r\sum_{N=1}^{(r-1)/2}|q^N-q^{-N}|^2=1$（`s4d_toy_dky`）。
   $6j$-符号的模取 `sixjAbs`。
 - 不钻孔（$j=0$），$V_K=10$，一个尖点；引理 8.1 与第一步的字段都只对 $i<j$ 断言，空成立。
   Klein 群元素的类型取空类型，Margulis 数的两个字段空成立。
 - 一个尖点、6 个顶层网点（$H=\frac{27}{10}a$，$n=\lfloor H/a\rfloor=2$），每点 4 个邻点，
   在 Poincaré 球里位于 $\pm\tanh s\,e_1$、$\pm\tanh s\,e_2$；两两距离都大于 $s$，没有例外边。
-  混合剖分 $M=12=2b$，真顶点 $0$。所有定性命题字段取 `True`。
+  混合剖分 $M=12=2b$：12 个四面体各有一个理想角、三个角落在网点上，每个网点落 6 个角（链环 5 个顶点），
+  尖点链环 6 个顶点、12 个三角形。真顶点 $0$，复杂度 $0$。所有定性命题字段取 `True`。
+
+两个模型共用的标准事实（`GeomStandard`）：平面晶格的覆盖半径由 `lattice_covers_circumradius` 证明；球面面积测度取
+真正的 `sphereArea`，总面积 $4\pi$ 与不交球冠已证；透镜的外转角、弧长、测地曲率积分与直角三角形的角取边角关系给出的真值，
+重叠面积 `toyCapOverlap` 取透镜面积公式 `lensFormula` 的值。两种三角剖分谓词取它们的面数公式。
+
+见证是有条件的：`premises_consistent`、`premises_consistent₂`、`exists_premises` 以 `SphereCapArea`（球冠面积）与
+`LensFacts`（透镜面积公式、透镜面积随冠心角距单调）为前提。条件里只有关于单位球面面积测度、与纽结数据无关的事实，
+它们为真不靠玩具模型：`SphereCapArea` 是教科书事实（Archimedes 的球冠面积）；`LensFacts` 的透镜面积是由 Gauss–Bonnet
+公式与球面三角推导出的公式，它为真靠这一推导与数值核对（30 位精度的数值积分）。在 Lean 里把真实测度的积分硬算出来，
+原则上可以证出这两条，那是证明工作，本项目没有做。玩具模型只说明在这些事实成立时，两个前提结构可以同时满足。
+`lensFormula` 与 `LensFacts` 只在本文件里，前提结构不引用它们：透镜面积 $O$ 在命题 9.1 的推导里由 Gauss–Bonnet 等字段
+照原稿推出（`lens_overlap`）。
 -/
 
 @[expose] public section
@@ -30,15 +44,40 @@ noncomputable def toyPos : Fin 4 → EuclideanSpace ℝ (Fin 3) :=
   ![EuclideanSpace.single 0 (Real.tanh sepS), EuclideanSpace.single 0 (-Real.tanh sepS),
     EuclideanSpace.single 1 (Real.tanh sepS), EuclideanSpace.single 1 (-Real.tanh sepS)]
 
-/-- 玩具模型的 $U_r$：按 Detcherry–Kalfagianni–Yang 公式，由 $J_{K,N}(q^2)=[N]$ 求和。 -/
-noncomputable def toyU (nB a r : ℕ) : ℂ :=
-  ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
-    ∑ i ∈ colorBox nB ((r - 1) / 2), ((‖qBracket (qOf a r) (i 0)‖ ^ 2 : ℝ) : ℂ)
+/-- 玩具模型的多色 Jones 值：$K$ 赋色 $N$ 时为 $[N]$；$B$ 的分支都赋色 $1$ 时乘 $1$，否则乘 $0$。 -/
+noncomputable def toyJ (nB a r : ℕ) (i : Fin (nB + 1) → ℕ) : ℂ :=
+  qBracket (qOf a r) (i 0) * ∏ j : Fin nB, if i j.succ = 1 then 1 else 0
 
 /-- 玩具模型的邻点距离：由 Poincaré 距离公式定义。 -/
 noncomputable def toyDist (h₁ h₂ : Fin 4) : ℝ :=
   2 * Real.arsinh (‖toyPos h₁ - toyPos h₂‖ /
     Real.sqrt ((1 - ‖toyPos h₁‖ ^ 2) * (1 - ‖toyPos h₂‖ ^ 2)))
+
+/-- 玩具模型的直角球面三角形在透镜角点处的角：$\arcsin(\sin(\vartheta/2)/\sin\alpha)$，$\sin\alpha=U$。 -/
+noncomputable def toyHalfCorner (ϑ : ℝ) : ℝ := Real.arcsin (Real.sin (ϑ / 2) / capU)
+
+/-- 玩具模型的直角球面三角形在冠心处的角：$\arccos(\tan(\vartheta/2)/\tan\alpha)$。 -/
+noncomputable def toyHalfCenter (ϑ : ℝ) : ℝ := Real.arccos (Real.tan (ϑ / 2) / Real.tan (Real.arcsin capU))
+
+/-- 玩具模型的透镜外转角：角点处的角的两倍。 -/
+noncomputable def toyLensExt (ϑ : ℝ) : ℝ := 2 * toyHalfCorner ϑ
+
+/-- 玩具模型的透镜边界弧张角：冠心处的角的两倍。 -/
+noncomputable def toyLensArc (ϑ : ℝ) : ℝ := 2 * toyHalfCenter ϑ
+
+/-- 玩具模型的透镜边界弧长：$\sin\alpha$ 乘张角。 -/
+noncomputable def toyLensArcLen (ϑ : ℝ) : ℝ := capU * toyLensArc ϑ
+
+/-- 玩具模型的透镜边界弧测地曲率积分：$\cos\alpha$ 乘张角。 -/
+noncomputable def toyLensArcCurv (ϑ : ℝ) : ℝ := capC * toyLensArc ϑ
+
+/-- 玩具模型的两球冠重叠面积：冠心角距小于 $2\alpha$ 时取 Gauss–Bonnet 公式的值，否则为 $0$。 -/
+noncomputable def toyCapOverlap (ϑ : ℝ) : ℝ :=
+  if ϑ < 2 * Real.arcsin capU then 2 * π - 2 * toyLensArcCurv ϑ - 2 * toyLensExt ϑ else 0
+
+/-- 玩具模型的混合剖分：第 $t$ 个四面体的第 0 个角落在理想顶点，第 $i=1,2,3$ 个角落在网点 $(t+i-1)\bmod6$。 -/
+def toyCorner (t : Fin 12) (i : Fin 4) : Fin 6 ⊕ Unit :=
+  if i = 0 then Sum.inr () else Sum.inl ⟨(t.val + i.val - 1) % 6, Nat.mod_lt _ (by norm_num)⟩
 
 /-- 玩具模型。 -/
 noncomputable def toyData : KnotData where
@@ -46,14 +85,21 @@ noncomputable def toyData : KnotData where
   sixj := sixjAbs
   nB := 0
   T := 0
-  U := toyU 0
-  Jmulti := fun a r i => qBracket (qOf a r) (i 0)
+  Edge := Empty
+  Face := Empty
+  tetEdge := Fin.elim0
+  tetFace := Fin.elim0
+  faceEdge := Empty.elim
+  tetFace_edges := fun t => Fin.elim0 t
+  face_two := fun f => Empty.elim f
+  Jmulti := toyJ 0
   Junred := fun a r N => qBracket (qOf a r) N
   drillCount := 0
   vol := fun _ => 10
   cusps := fun i => i + 1
   len := fun _ => 1 / 10
   tube := fun _ => 1
+  drillSimple := fun _ => True
   LiftPair := fun _ => Empty
   pairR := fun e => Empty.elim e
   pairTheta := fun e => Empty.elim e
@@ -76,7 +122,6 @@ noncomputable def toyData : KnotData where
   Cusp := Unit
   latH := fun _ => 27 / 10 * latA
   latTau := fun _ => 0
-  planarCovSq := fun _ => 0
   topCount := fun _ => 6
   NetPt := Fin 6
   topCusp := fun _ => some ()
@@ -87,11 +132,26 @@ noncomputable def toyData : KnotData where
   nbrDist := fun h₁ h₂ => toyDist h₁ h₂
   chainCount := fun _ => 4
   chainSize := fun _ _ => 1
-  capOverlap := fun _ => 0
+  capOverlap := toyCapOverlap
+  lensExt := toyLensExt
+  lensArc := toyLensArc
+  lensArcLen := toyLensArcLen
+  lensArcCurv := toyLensArcCurv
+  lensHalfCorner := toyHalfCorner
+  lensHalfCenter := toyHalfCenter
   coreVol := fun _ => ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
   deepVol := fun _ => Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2)
-  mixedTetra := 12
+  Tet := Fin 12
+  tetFintype := inferInstanceAs (Fintype (Fin 12))
+  cornerAt := toyCorner
+  linkVerts := fun _ => 5
+  cuspLinkVerts := fun _ => 6
+  IsSphereTriangulation := fun p f => f + 4 = 2 * p
+  IsTorusTriangulation := fun p f => f = 2 * p
   trueVerts := 0
+  complexity := 0
+  complexityAlm := 0
+  minIdealTets := 0
   topSep := True
   bandCovered := True
   netCovers := True
@@ -218,63 +278,6 @@ theorem s4d_norm_qBracket (q : ℂ) (hq : ‖q‖ = 1) (N : ℕ) :
         rw [norm_pow, norm_pow, hq, hqi]
         norm_num
 
-/-- 玩具 $U_r$ 的模：$\|U_r\|\le 4\,m^{n_B+1}/r$，$m=(r-1)/2$。 -/
-theorem s4d_toyU_norm_le (nB a r : ℕ) (hr : 1 ≤ r) :
-    ‖toyU nB a r‖ ≤ 4 * ((((r - 1) / 2 : ℕ) : ℝ)) ^ (nB + 1) / r := by
-  have hq := s4d_norm_qOf a r
-  have hterm : ∀ i ∈ colorBox nB ((r - 1) / 2),
-      ‖qBracket (qOf a r) (i 0)‖ ^ 2 * ‖qOf a r - (qOf a r)⁻¹‖ ^ 2 ≤ 4 := by
-    intro i _
-    have h := s4d_norm_qBracket (qOf a r) hq (i 0)
-    have h0 : 0 ≤ ‖qBracket (qOf a r) (i 0)‖ * ‖qOf a r - (qOf a r)⁻¹‖ := by positivity
-    nlinarith
-  have hnorm : ‖toyU nB a r‖ = ‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r *
-      ∑ i ∈ colorBox nB ((r - 1) / 2), ‖qBracket (qOf a r) (i 0)‖ ^ 2 := by
-    unfold toyU
-    rw [← Complex.ofReal_sum, ← Complex.ofReal_mul, Complex.norm_real,
-      Real.norm_of_nonneg (by positivity)]
-  have key : ∑ i ∈ colorBox nB ((r - 1) / 2), ‖qBracket (qOf a r) (i 0)‖ ^ 2 * ‖qOf a r - (qOf a r)⁻¹‖ ^ 2
-      = ‖qOf a r - (qOf a r)⁻¹‖ ^ 2 * ∑ i ∈ colorBox nB ((r - 1) / 2), ‖qBracket (qOf a r) (i 0)‖ ^ 2 := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ => mul_comm _ _
-  have hsum_le : ∑ i ∈ colorBox nB ((r - 1) / 2), ‖qBracket (qOf a r) (i 0)‖ ^ 2 * ‖qOf a r - (qOf a r)⁻¹‖ ^ 2
-      ≤ ((colorBox nB ((r - 1) / 2)).card : ℝ) * 4 := by
-    calc _ ≤ ∑ _i ∈ colorBox nB ((r - 1) / 2), (4 : ℝ) := Finset.sum_le_sum hterm
-      _ = ((colorBox nB ((r - 1) / 2)).card : ℝ) * 4 := by
-        rw [Finset.sum_const, nsmul_eq_mul]
-  rw [s4d_colorBox_card] at hsum_le
-  push_cast at hsum_le
-  rw [hnorm, div_mul_eq_mul_div, ← key]
-  apply div_le_div_of_nonneg_right _ (by positivity)
-  linarith
-
-/-- 玩具 $U_r$ 的模在 $n_B\in\{0,2\}$ 时不超过 $2r^2$。 -/
-theorem s4d_toyU_le_two (nB a r : ℕ) (hr : 1 ≤ r) (hnB : nB = 0 ∨ nB = 2) :
-    ‖toyU nB a r‖ ≤ 2 * (r : ℝ) ^ (2 : ℝ) := by
-  have h := s4d_toyU_norm_le nB a r hr
-  have hm2 : (((r - 1) / 2 : ℕ) : ℝ) * 2 ≤ r := by
-    have : (r - 1) / 2 * 2 ≤ r := by omega
-    exact_mod_cast this
-  have hr' : (1 : ℝ) ≤ r := by exact_mod_cast hr
-  have hm0 : (0 : ℝ) ≤ (((r - 1) / 2 : ℕ) : ℝ) := Nat.cast_nonneg _
-  rw [Real.rpow_two]
-  rcases hnB with rfl | rfl
-  · refine h.trans ?_
-    rw [div_le_iff₀ (by positivity)]
-    norm_num
-    nlinarith
-  · refine h.trans ?_
-    have hm3 : (((r - 1) / 2 : ℕ) : ℝ) ^ (2 + 1) ≤ ((r : ℝ) / 2) ^ (2 + 1) :=
-      pow_le_pow_left₀ hm0 (by linarith) _
-    rw [div_le_iff₀ (by positivity)]
-    nlinarith [pow_nonneg (show (0 : ℝ) ≤ r by positivity) 2]
-
-theorem s4d_toy1_bound (a r : ℕ) (hr : 1 ≤ r) : ‖toyU 0 a r‖ ≤ 2 * (r : ℝ) ^ (2 : ℝ) :=
-  s4d_toyU_le_two 0 a r hr (Or.inl rfl)
-
-theorem s4d_toy2_bound (a r : ℕ) (hr : 1 ≤ r) : ‖toyU 2 a r‖ ≤ 2 * (r : ℝ) ^ (2 : ℝ) :=
-  s4d_toyU_le_two 2 a r hr (Or.inr rfl)
-
 /-- 玩具模型 $P_N=t^0$（与 $N$ 无关）的支撑与系数和：对所有 $N\ge1$，支撑满足 $|k|\le D_0N^2$，系数的模之和不超过 $A_0^N$。 -/
 theorem s4d_gar : ∃ A₀ D₀ : ℝ, 1 ≤ A₀ ∧ 0 < D₀ ∧ ∀ N : ℕ, 1 ≤ N →
     (∀ k ∈ (Finsupp.single (0 : ℤ) (1 : ℂ)).support, |(k : ℝ)| ≤ D₀ * (N : ℝ) ^ 2) ∧
@@ -306,6 +309,30 @@ theorem toyData_LLe_zero : LLe toyData 0 := by
   refine lle_of_bound toyData le_rfl (A := 1) (p := 0) (fun N _ => ?_)
   rw [s4d_toy1_jN]
   simp
+
+/-- 锚点用的数据：在 `toyData` 上把 $P_N$ 换成常数 $e^N$，$|j_N|=e^N$。只用来锚定 `LLe` 的尺度。 -/
+noncomputable def toyDataExp : KnotData := { toyData with coeffP := fun N => Finsupp.single 0 (Real.exp N : ℂ) }
+
+theorem s4d_toyExp_jN (N : ℕ) : ‖toyDataExp.jN N‖ = Real.exp N := by
+  simp [KnotData.jN, jNOf, laurentEval, toyDataExp, Complex.norm_exp]
+
+/-- 锚点（尺度）：$|j_N|=e^N$ 时 $\frac{2\pi}N\log\max(1,|j_N|)=2\pi$，所以 $L(K)\le2\pi$ 成立、$L(K)\le6$ 不成立。
+把定义里的 $2\pi/N$ 换成 $1/N$，左边变成 $1$，$L(K)\le6$ 就成立了。 -/
+theorem LLe_scale_anchor : LLe toyDataExp (2 * π) ∧ ¬ LLe toyDataExp 6 := by
+  have key : ∀ N : ℕ, 1 ≤ N → 2 * π / N * Real.log (max 1 ‖toyDataExp.jN N‖) = 2 * π := by
+    intro N hN
+    have hN0 : (N : ℝ) ≠ 0 := by exact_mod_cast (show N ≠ 0 by omega)
+    rw [s4d_toyExp_jN, max_eq_right (Real.one_le_exp (Nat.cast_nonneg _)), Real.log_exp]
+    field_simp
+  constructor
+  · intro ε hε
+    filter_upwards [Filter.eventually_ge_atTop 1] with N hN
+    rw [key N hN]
+    linarith
+  · intro h
+    obtain ⟨N, hN, hN1⟩ := ((h (1 / 10) (by norm_num)).and (Filter.eventually_ge_atTop 1)).exists
+    rw [key N hN1] at hN
+    linarith [Real.pi_gt_d2]
 
 theorem s4d_toy1_waist : toyData.waist = 3 * latA := by
   simp [KnotData.waist, waistOf, toyData]
@@ -463,7 +490,8 @@ theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
 - 核群（下标 $n\ge1$）有三个元素：0、1 不交换，2 与一切交换且位移为 0；元素 0 在点 `false` 处位移为 0。
   这样 Margulis 字段要用到 `max`，换成 `min` 时就不成立。$\pi_1(M_i)$ 取下标 0 的群，其中元素两两交换。
 - 18 个顶层网点（每尖点 6 个，$H=\frac{28}{10}a$）加 1 个非顶层网点。每点 4 个邻点，第 0、1 个邻点的距离落在 $[L,s)$，
-  构成唯一的例外点对；连通分量点数为 $2,1,1$。混合剖分 $M=37$，真顶点 $0$，$T=0$。
+  构成唯一的例外点对；连通分量点数为 $2,1,1$。混合剖分 $M=37$：36 个四面体各有一个理想角（每尖点 12 个），
+  另 1 个四面体的 4 个角都落在非顶层网点上（链环 4 个顶点）。真顶点 $0$，$T=0$。
 - 辅助链环 $n_B=2$，与钻孔次数一致。 -/
 
 /-- `toyData₂` 的提升轴对位移：$\cosh d=2S^2+1$，$S^2$ 取 $\ell=1/10$、$\theta=\pi$、$r=2$、$p=\pi/2$。 -/
@@ -482,20 +510,35 @@ noncomputable def toyDist₂ (h₁ h₂ : Fin 4) : ℝ :=
   2 * Real.arsinh (‖toyPos₂ h₁ - toyPos₂ h₂‖ /
     Real.sqrt ((1 - ‖toyPos₂ h₁‖ ^ 2) * (1 - ‖toyPos₂ h₂‖ ^ 2)))
 
+/-- `toyData₂` 的混合剖分：第 $t<36$ 个四面体属于尖点 $c=\lfloor t/12\rfloor$，第 0 个角落在该理想顶点，
+第 $i=1,2,3$ 个角落在网点 $6c+((t\bmod12)+i-1)\bmod6$；第 36 个四面体的 4 个角都落在网点 18。 -/
+def toyCorner₂ (t : Fin 37) (i : Fin 4) : Fin 19 ⊕ Fin 3 :=
+  if t.val < 36 then
+    if i = 0 then Sum.inr ⟨t.val / 12 % 3, Nat.mod_lt _ (by norm_num)⟩
+    else Sum.inl ⟨(6 * (t.val / 12) + (t.val % 12 + i.val - 1) % 6) % 19, Nat.mod_lt _ (by norm_num)⟩
+  else Sum.inl ⟨18, by norm_num⟩
+
 /-- 非退化见证。 -/
 noncomputable def toyData₂ : KnotData where
   coeffP := fun _ => Finsupp.single 0 1
   sixj := sixjAbs
   nB := 2
   T := 0
-  U := toyU 2
-  Jmulti := fun a r i => qBracket (qOf a r) (i 0)
+  Edge := Empty
+  Face := Empty
+  tetEdge := Fin.elim0
+  tetFace := Fin.elim0
+  faceEdge := Empty.elim
+  tetFace_edges := fun t => Fin.elim0 t
+  face_two := fun f => Empty.elim f
+  Jmulti := toyJ 2
   Junred := fun a r N => qBracket (qOf a r) N
   drillCount := 2
   vol := fun i => 10 + i / 10
   cusps := fun i => i + 1
   len := fun _ => 1 / 10
   tube := fun _ => 2
+  drillSimple := fun _ => True
   LiftPair := fun _ => Unit
   pairR := fun _ => 2
   pairTheta := fun _ => π
@@ -518,7 +561,6 @@ noncomputable def toyData₂ : KnotData where
   Cusp := Fin 3
   latH := fun _ => 28 / 10 * latA
   latTau := fun _ => 0
-  planarCovSq := fun _ => 0
   topCount := fun _ => 6
   NetPt := Fin 19
   topCusp := fun v => if h : v.val < 18 then some ⟨v.val / 6, by omega⟩ else none
@@ -529,11 +571,26 @@ noncomputable def toyData₂ : KnotData where
   nbrDist := fun h₁ h₂ => toyDist₂ h₁ h₂
   chainCount := fun _ => 3
   chainSize := fun _ => ![2, 1, 1]
-  capOverlap := fun _ => 0
+  capOverlap := toyCapOverlap
+  lensExt := toyLensExt
+  lensArc := toyLensArc
+  lensArcLen := toyLensArcLen
+  lensArcCurv := toyLensArcCurv
+  lensHalfCorner := toyHalfCorner
+  lensHalfCenter := toyHalfCenter
   coreVol := fun _ => ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
   deepVol := fun _ => Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2)
-  mixedTetra := 37
+  Tet := Fin 37
+  tetFintype := inferInstanceAs (Fintype (Fin 37))
+  cornerAt := toyCorner₂
+  linkVerts := fun v => if v.val < 18 then 5 else 4
+  cuspLinkVerts := fun _ => 6
+  IsSphereTriangulation := fun p f => f + 4 = 2 * p
+  IsTorusTriangulation := fun p f => f = 2 * p
   trueVerts := 0
+  complexity := 0
+  complexityAlm := 0
+  minIdealTets := 0
   topSep := True
   bandCovered := True
   netCovers := True
@@ -849,24 +906,6 @@ theorem s4d_toy2_adams (i : ℕ) (hi : i ≤ 2) (_ : True) :
 theorem s4d_laurent_one (t : ℂ) : laurentEval (Finsupp.single (0 : ℤ) (1 : ℂ)) t = 1 := by
   simp [laurentEval]
 
-theorem s4d_toy1_stateSum (c : ℝ) (a : ℕ) (r₀ : ℕ) :
-    ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r →
-      ‖toyData.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * (toyData.T : ℝ) / stepH a r) := by
-  refine ⟨2, 2, fun r _ hodd => ?_⟩
-  have h := s4d_toy1_bound a r hodd.pos
-  have hT : (toyData.T : ℝ) = 0 := by simp [toyData]
-  rw [hT, mul_zero, zero_div, Real.exp_zero, mul_one]
-  exact h
-
-theorem s4d_toy2_stateSum (c : ℝ) (a : ℕ) (r₀ : ℕ) :
-    ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r →
-      ‖toyData₂.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * (toyData₂.T : ℝ) / stepH a r) := by
-  refine ⟨2, 2, fun r _ hodd => ?_⟩
-  have h := s4d_toy2_bound a r hodd.pos
-  have hT : (toyData₂.T : ℝ) = 0 := by simp [toyData₂]
-  rw [hT, mul_zero, zero_div, Real.exp_zero, mul_one]
-  exact h
-
 theorem s4d_cap_integral_nonneg :
     0 ≤ ∫ x in lenL / 2..lenL, 2 * π * (1 - Real.tanh (lenL / 2) / Real.tanh x) * Real.sinh x ^ 2 := by
   have hL : 0 < lenL := s4d_lenL_pos
@@ -1069,26 +1108,369 @@ theorem s4d_unred_toy2 (a r N : ℕ) :
     ‖laurentEval (Finsupp.single (0 : ℤ) (1 : ℂ)) (qOf a r ^ 2)‖
   rw [s4d_laurent_one, norm_one, mul_one]
 
+/-! ### 两个玩具模型共用的标准事实 -/
+
+/-- 两个角半径 $\alpha\in(0,\pi/2)$ 的球冠在冠心角距 $\vartheta$ 时的交集面积公式：$\vartheta<2\alpha$ 时为
+$2\pi-4\cos\alpha\arccos\frac{\tan(\vartheta/2)}{\tan\alpha}-4\arcsin\frac{\sin(\vartheta/2)}{\sin\alpha}$，否则为 $0$。
+只供见证用。 -/
+noncomputable def lensFormula (α ϑ : ℝ) : ℝ :=
+  if ϑ < 2 * α then
+    2 * π - 4 * Real.cos α * Real.arccos (Real.tan (ϑ / 2) / Real.tan α) -
+      4 * Real.arcsin (Real.sin (ϑ / 2) / Real.sin α)
+  else 0
+
+/-- 锚点：$\alpha=\pi/4$ 时，冠心角距 $0$ 的值是整个球冠面积 $2\pi(1-\cos\alpha)$，冠心角距 $\pi/2$ 的值为 $0$。 -/
+theorem lensFormula_anchor :
+    lensFormula (π / 4) 0 = 2 * π * (1 - Real.cos (π / 4)) ∧ lensFormula (π / 4) (π / 2) = 0 := by
+  constructor
+  · have hc : (0 : ℝ) < 2 * (π / 4) := by linarith [Real.pi_pos]
+    unfold lensFormula
+    simp only [hc, ↓reduceIte, zero_div, Real.tan_zero, Real.sin_zero, Real.arccos_zero, Real.arcsin_zero]
+    ring
+  · have hc : ¬ π / 2 < 2 * (π / 4) := by linarith
+    unfold lensFormula
+    simp only [hc, ↓reduceIte]
+
+/-- 锚点：$\alpha=\vartheta=\pi/3$ 时 $\tan(\pi/6)/\tan(\pi/3)=1/3$、$\sin(\pi/6)/\sin(\pi/3)=1/\sqrt3$，
+$\arccos(1/3)=2\arcsin(1/\sqrt3)$，值为 $2\pi-8\arcsin(1/\sqrt3)\approx1.35935$。 -/
+theorem lensFormula_anchor_pi_div_three :
+    lensFormula (π / 3) (π / 3) = 2 * π - 8 * Real.arcsin (1 / Real.sqrt 3) := by
+  have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hs3p : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+  have hc : π / 3 < 2 * (π / 3) := by linarith [Real.pi_pos]
+  have htan6 : Real.tan (π / 6) = 1 / Real.sqrt 3 := by
+    rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_six, Real.cos_pi_div_six]
+    field_simp
+  have htan3 : Real.tan (π / 3) = Real.sqrt 3 := by
+    rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_three, Real.cos_pi_div_three]
+    field_simp
+  have hx : (1 / Real.sqrt 3) ^ 2 = 1 / 3 := by rw [div_pow, hs3]; norm_num
+  have hx0 : 0 ≤ 1 / Real.sqrt 3 := by positivity
+  have hx1 : 1 / Real.sqrt 3 ≤ 1 := by rw [div_le_one hs3p]; nlinarith
+  set θ := Real.arcsin (1 / Real.sqrt 3) with hθ
+  have hθ0 : 0 ≤ θ := Real.arcsin_nonneg.2 hx0
+  have hθ1 : θ ≤ π / 2 := Real.arcsin_le_pi_div_two _
+  have hsinθ : Real.sin θ = 1 / Real.sqrt 3 := Real.sin_arcsin (by linarith) hx1
+  have hacos : Real.arccos (1 / 3) = 2 * θ := by
+    have hcos : Real.cos (2 * θ) = 1 / 3 := by
+      rw [Real.cos_two_mul, Real.cos_sq', hsinθ, hx]
+      norm_num
+    rw [← hcos, Real.arccos_cos (by linarith) (by linarith)]
+  unfold lensFormula
+  rw [if_pos hc, show π / 3 / 2 = π / 6 by ring, htan6, htan3, Real.sin_pi_div_six, Real.sin_pi_div_three,
+    Real.cos_pi_div_three]
+  have e1 : 1 / Real.sqrt 3 / Real.sqrt 3 = 1 / 3 := by field_simp; rw [hs3]
+  have e2 : (1 / 2 : ℝ) / (Real.sqrt 3 / 2) = 1 / Real.sqrt 3 := by field_simp
+  rw [e1, e2, hacos]
+  ring
+
+/-- 只供见证用的两条事实，与纽结数据无关，不被任何前提结构引用：两个全等球冠的交集面积等于 `lensFormula`，
+且随冠心角距单调不增。前者是由 Gauss–Bonnet 公式与球面三角推导出的透镜面积公式，为真靠这一推导与数值核对；
+后者可对公式求导验证；出处待查。 -/
+structure LensFacts : Prop where
+  /-- 两个角半径 $\alpha\in(0,\pi/2)$ 的球冠的交集面积等于 `lensFormula α`（冠心角距的函数）。 -/
+  lens_area : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 < α → α < π / 2 →
+    sphereArea (sphCap e α ∩ sphCap f α) = ENNReal.ofReal (lensFormula α (InnerProductGeometry.angle e f))
+  /-- `lensFormula α` 在 $[0,\pi]$ 上单调不增。 -/
+  lens_antitone : ∀ α : ℝ, 0 < α → α < π / 2 → ∀ ϑ₁ ϑ₂ : ℝ, 0 ≤ ϑ₁ → ϑ₁ ≤ ϑ₂ → ϑ₂ ≤ π →
+    lensFormula α ϑ₂ ≤ lensFormula α ϑ₁
+
+/-- $0<U<1$。 -/
+private theorem n3g_capU_bounds : 0 < capU ∧ capU < 1 := by
+  have hs := s4d_sepS_pos
+  have hU0 : 0 < capU := by
+    unfold capU
+    exact div_pos (Real.sinh_pos_iff.2 (by linarith)) (Real.sinh_pos_iff.2 (by linarith))
+  have hU2 := cap_exact.1
+  exact ⟨hU0, by nlinarith⟩
+
+/-- `toyCapOverlap` 就是角半径 $\arcsin U$ 的透镜面积公式。 -/
+private theorem n3g_toyCapOverlap_eq (ϑ : ℝ) : toyCapOverlap ϑ = lensFormula (Real.arcsin capU) ϑ := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
+  unfold toyCapOverlap lensFormula toyLensArcCurv toyLensExt toyLensArc toyHalfCenter toyHalfCorner capC
+  rw [hsinα]
+  split_ifs <;> ring
+
+/-- 角半径 $\alpha=\arcsin U$ 满足 $0<\alpha<\pi/2$。 -/
+private theorem n3g_alpha_bounds : 0 < Real.arcsin capU ∧ Real.arcsin capU < π / 2 := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  exact ⟨Real.arcsin_pos.2 hU0, Real.arcsin_lt_pi_div_two.2 hU1⟩
+
+/-- 锚点：冠心角距 $0$ 时重叠面积是整个球冠面积 $A$，冠心角距 $\pi$ 时为 $0$。 -/
+theorem toyCapOverlap_anchor : toyCapOverlap 0 = capArea ∧ toyCapOverlap π = 0 := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  have hα0 : 0 < Real.arcsin capU := Real.arcsin_pos.2 hU0
+  have hαπ : Real.arcsin capU < π / 2 := Real.arcsin_lt_pi_div_two.2 hU1
+  constructor
+  · unfold toyCapOverlap toyLensArcCurv toyLensExt toyLensArc toyHalfCenter toyHalfCorner capArea
+    have hc : (0 : ℝ) < 2 * Real.arcsin capU := by linarith
+    simp only [hc, ↓reduceIte, zero_div, Real.sin_zero, Real.tan_zero, Real.arcsin_zero, Real.arccos_zero]
+    ring
+  · unfold toyCapOverlap
+    have hc : ¬ π < 2 * Real.arcsin capU := by linarith
+    simp only [hc, ↓reduceIte]
+
+/-- 两个玩具模型共用的标准事实：在 `SphereCapArea` 与 `LensFacts` 成立时，透镜数据取 `toy…` 系列定义的数据满足
+`GeomStandard`，只要两种三角剖分谓词满足面数公式、距离公式成立。 -/
+private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData) (hcap : D.capOverlap = toyCapOverlap) (hext : D.lensExt = toyLensExt)
+    (harc : D.lensArc = toyLensArc) (hlen : D.lensArcLen = toyLensArcLen) (hcurv : D.lensArcCurv = toyLensArcCurv)
+    (hcor : D.lensHalfCorner = toyHalfCorner) (hcen : D.lensHalfCenter = toyHalfCenter)
+    (hsl : ∀ p f, D.IsSphereTriangulation p f → f + 4 = 2 * p)
+    (htl : ∀ p f, D.IsTorusTriangulation p f → f = 2 * p)
+    (hpd : ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v), Real.sinh (D.nbrDist h₁ h₂ / 2) =
+      ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2))) :
+    GeomStandard D := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
+  have hαπ : Real.arcsin capU < π / 2 := Real.arcsin_lt_pi_div_two.2 hU1
+  refine
+    { lattice_cover := lattice_covers_circumradius
+      sphere_area := sphereArea_univ
+      sphere_cap := hC
+      cap_inter_null := fun e f _ _ α _ h => by rw [sphCap_inter_eq_empty h, MeasureTheory.measure_empty]
+      cap_inter_eq := fun e f he hf => by
+        rw [hcap, n3g_toyCapOverlap_eq]
+        exact hS.lens_area e f he hf _ n3g_alpha_bounds.1 n3g_alpha_bounds.2
+      cap_overlap_antitone := fun ϑ₁ ϑ₂ h0 h12 h2 => by
+        rw [hcap, n3g_toyCapOverlap_eq, n3g_toyCapOverlap_eq]
+        exact hS.lens_antitone _ n3g_alpha_bounds.1 n3g_alpha_bounds.2 ϑ₁ ϑ₂ h0 h12 h2
+      gauss_bonnet_lens := fun ϑ _ h1 => by
+        rw [hcap, hcurv, hext]
+        unfold toyCapOverlap
+        simp only [h1, ↓reduceIte]
+        ring
+      small_circle_length := fun ϑ _ _ => by
+        rw [hlen, harc, hsinα]
+        rfl
+      small_circle_curvature := fun ϑ _ _ => by
+        rw [hcurv, hlen, hsinα]
+        unfold toyLensArcCurv toyLensArcLen capC
+        field_simp
+      right_triangle_sin := fun ϑ h0 h1 => by
+        rw [hcor, hsinα]
+        have hs0 : 0 ≤ Real.sin (ϑ / 2) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
+        have hs1 : Real.sin (ϑ / 2) ≤ capU := by
+          rw [← hsinα]
+          exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hαπ.le (by linarith)
+        have hx0 : 0 ≤ Real.sin (ϑ / 2) / capU := div_nonneg hs0 hU0.le
+        have hx1 : Real.sin (ϑ / 2) / capU ≤ 1 := (div_le_one hU0).2 hs1
+        exact ⟨Real.arcsin_nonneg.2 hx0, Real.arcsin_le_pi_div_two _, Real.sin_arcsin (by linarith) hx1⟩
+      right_triangle_cos := fun ϑ h0 h1 => by
+        rw [hcen]
+        have htα : 0 < Real.tan (Real.arcsin capU) :=
+          Real.tan_pos_of_pos_of_lt_pi_div_two (Real.arcsin_pos.2 hU0) hαπ
+        have ht0 : 0 ≤ Real.tan (ϑ / 2) := Real.tan_nonneg_of_nonneg_of_le_pi_div_two (by linarith) (by linarith)
+        have ht1 : Real.tan (ϑ / 2) < Real.tan (Real.arcsin capU) :=
+          Real.tan_lt_tan_of_lt_of_lt_pi_div_two (by linarith) hαπ (by linarith)
+        have hx0 : 0 ≤ Real.tan (ϑ / 2) / Real.tan (Real.arcsin capU) := div_nonneg ht0 htα.le
+        have hx1 : Real.tan (ϑ / 2) / Real.tan (Real.arcsin capU) ≤ 1 := (div_le_one htα).2 ht1.le
+        exact ⟨Real.arccos_nonneg _, Real.arccos_le_pi_div_two.2 hx0, Real.cos_arccos (by linarith) hx1⟩
+      sphere_triangulation_faces := hsl
+      torus_triangulation_faces := htl
+      poincare_distance := hpd }
+
+/-- `toyData` 每个网点落 6 个四面体角。 -/
+private theorem n3g_toy1_linkTris (v : toyData.NetPt) : toyData.linkTris v = 6 := by
+  unfold KnotData.linkTris
+  let : DecidableEq (toyData.NetPt ⊕ toyData.Cusp) := inferInstanceAs (DecidableEq (Fin 6 ⊕ Unit))
+  rw [Finset.filter_congr_decidable]
+  revert v
+  decide
+
+/-- `toyData` 的尖点落 12 个四面体角。 -/
+private theorem n3g_toy1_cuspLinkTris (c : toyData.Cusp) : toyData.cuspLinkTris c = 12 := by
+  unfold KnotData.cuspLinkTris
+  let : DecidableEq (toyData.NetPt ⊕ toyData.Cusp) := inferInstanceAs (DecidableEq (Fin 6 ⊕ Unit))
+  rw [Finset.filter_congr_decidable]
+  revert c
+  decide
+
+/-- `toyData₂` 的顶层网点各落 6 个四面体角，非顶层网点落 4 个。 -/
+private theorem n3g_toy2_linkTris (v : toyData₂.NetPt) :
+    toyData₂.linkTris v + 4 = 2 * toyData₂.linkVerts v := by
+  unfold KnotData.linkTris
+  let : DecidableEq (toyData₂.NetPt ⊕ toyData₂.Cusp) := inferInstanceAs (DecidableEq (Fin 19 ⊕ Fin 3))
+  rw [Finset.filter_congr_decidable]
+  revert v
+  decide
+
+/-- `toyData₂` 的每个尖点落 12 个四面体角。 -/
+private theorem n3g_toy2_cuspLinkTris (c : toyData₂.Cusp) : toyData₂.cuspLinkTris c = 12 := by
+  unfold KnotData.cuspLinkTris
+  let : DecidableEq (toyData₂.NetPt ⊕ toyData₂.Cusp) := inferInstanceAs (DecidableEq (Fin 19 ⊕ Fin 3))
+  rw [Finset.filter_congr_decidable]
+  revert c
+  decide
+
+/-! ### 两个玩具模型共用的第 2 节数据 -/
+
+/-- 给 $B$ 的分支都赋色 $1$ 时，玩具模型的多色 Jones 值是 $[N]$。 -/
+theorem s4d_toyJ_cons (nB a r N : ℕ) : toyJ nB a r (Fin.cons N fun _ => 1) = qBracket (qOf a r) N := by
+  simp [toyJ]
+
+/-- 空剖分（没有四面体、边、面）的状态和为 $1$。 -/
+theorem s4d_stateSum_empty {K : Type*} [Field K] (br : ℕ → K) (r : ℕ) :
+    stateSumOf (Fin.elim0 : Fin 0 → Fin 6 → Empty) (Empty.elim : Empty → Fin 3 → Empty) br r = 1 := by
+  have hset : admissibleColorings (Fin.elim0 : Fin 0 → Fin 6 → Empty) r = {fun e => e.elim} := by
+    ext c
+    simp only [mem_admissibleColorings, Finset.mem_singleton]
+    constructor
+    · intro _
+      funext e
+      exact e.elim
+    · intro _
+      exact ⟨fun e => e.elim, fun t => t.elim0⟩
+  unfold stateSumOf
+  rw [hset, Finset.sum_singleton]
+  simp
+
+/-- 玩具模型的多色 Jones 平方和只剩 $B$ 全赋色 $1$ 的一片：$\sum_{\mathbf i}|J_{\mathbf i}|^2=\sum_{N=1}^m|[N]|^2$。 -/
+theorem s4d_toyJ_sum (nB a r m : ℕ) (hm : 1 ≤ m) :
+    ∑ i ∈ colorBox nB m, ‖toyJ nB a r i‖ ^ 2 = ∑ N ∈ Finset.Icc 1 m, ‖qBracket (qOf a r) N‖ ^ 2 := by
+  classical
+  set g : Fin (nB + 1) → ℕ → ℝ :=
+    Fin.cons (fun x => ‖qBracket (qOf a r) x‖ ^ 2) (fun _ x => if x = 1 then 1 else 0) with hg
+  have hJ : ∀ i : Fin (nB + 1) → ℕ, ‖toyJ nB a r i‖ ^ 2 = ∏ k, g k (i k) := by
+    intro i
+    rw [Fin.prod_univ_succ]
+    simp only [hg, Fin.cons_zero, Fin.cons_succ, toyJ, norm_mul, norm_prod, mul_pow, ← Finset.prod_pow]
+    congr 1
+    refine Finset.prod_congr rfl fun j _ => ?_
+    split_ifs <;> simp
+  simp only [hJ]
+  unfold colorBox
+  rw [← Finset.prod_univ_sum, Fin.prod_univ_succ]
+  simp only [hg, Fin.cons_zero, Fin.cons_succ]
+  rw [Finset.prod_eq_one, mul_one]
+  intro j _
+  rw [Finset.sum_ite_eq']
+  simp [hm]
+
+/-- $r$ 为奇数、$q$ 是本原 $r$ 次单位根时 $\sum_{N=1}^{(r-1)/2}|q^N-q^{-N}|^2=r$。 -/
+theorem s4d_sum_norm_sq (q : ℂ) (r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r) (hq : IsPrimitiveRoot q r) :
+    ∑ N ∈ Finset.Icc 1 ((r - 1) / 2), ‖q ^ N - q⁻¹ ^ N‖ ^ 2 = r := by
+  obtain ⟨m, rfl⟩ := hodd
+  have hm : (2 * m + 1 - 1) / 2 = m := by omega
+  rw [hm]
+  have hr1 : 1 < 2 * m + 1 := by omega
+  have hcop : Nat.Coprime 2 (2 * m + 1) := Nat.coprime_two_left.2 ⟨m, rfl⟩
+  have hw := hq.pow_of_coprime 2 hcop
+  set w := q ^ 2 with hwdef
+  have hq1 : ‖q‖ = 1 := hq.norm'_eq_one (by omega)
+  have hq0 : q ≠ 0 := by intro h; rw [h, norm_zero] at hq1; exact zero_ne_one hq1
+  have hw0 : w ≠ 0 := pow_ne_zero 2 hq0
+  have hwr : w ^ (2 * m + 1) = 1 := hw.pow_eq_one
+  have hgeom : ∑ N ∈ Finset.range (2 * m + 1), w ^ N = 0 := hw.geom_sum_eq_zero hr1
+  -- 每一项：$|q^N-q^{-N}|^2=2-w^N-w^{-N}$
+  have hterm : ∀ N : ℕ, ((‖q ^ N - q⁻¹ ^ N‖ ^ 2 : ℝ) : ℂ) = 2 - w ^ N - w⁻¹ ^ N := by
+    intro N
+    have hc : (starRingEnd ℂ) q = q⁻¹ := (Complex.inv_eq_conj hq1).symm
+    have h1 : q ^ N * q⁻¹ ^ N = 1 := by rw [← mul_pow, mul_inv_cancel₀ hq0, one_pow]
+    rw [Complex.ofReal_pow, ← Complex.mul_conj', map_sub, map_pow, map_pow, map_inv₀, hc, inv_inv, hwdef]
+    linear_combination 2 * h1
+  -- $w^{-N}=w^{r-N}$，$N\mapsto r-N$ 把 $\{1,\ldots,m\}$ 映到 $\{m+1,\ldots,2m\}$
+  have hrefl : ∑ N ∈ Finset.Icc 1 m, w⁻¹ ^ N = ∑ N ∈ Finset.Icc (m + 1) (2 * m), w ^ N := by
+    apply Finset.sum_nbij' (fun N => 2 * m + 1 - N) (fun N => 2 * m + 1 - N)
+    · intro N hN
+      simp only [Finset.mem_coe, Finset.mem_Icc] at hN ⊢
+      omega
+    · intro N hN
+      simp only [Finset.mem_coe, Finset.mem_Icc] at hN ⊢
+      omega
+    · intro N hN
+      simp only [Finset.mem_coe, Finset.mem_Icc] at hN
+      omega
+    · intro N hN
+      simp only [Finset.mem_coe, Finset.mem_Icc] at hN
+      omega
+    · intro N hN
+      simp only [Finset.mem_Icc] at hN
+      rw [pow_sub₀ w hw0 (by omega), hwr, one_mul, inv_pow]
+  have hsplit : ∑ N ∈ Finset.range (2 * m + 1), w ^ N =
+      1 + (∑ N ∈ Finset.Icc 1 m, w ^ N + ∑ N ∈ Finset.Icc (m + 1) (2 * m), w ^ N) := by
+    rw [← Finset.sum_union]
+    · rw [Finset.range_eq_Ico, Finset.sum_eq_sum_Ico_succ_bot (by omega), pow_zero]
+      congr 1
+      apply Finset.sum_congr _ fun _ _ => rfl
+      ext N
+      simp only [Finset.mem_Ico, Finset.mem_union, Finset.mem_Icc]
+      omega
+    · rw [Finset.disjoint_left]
+      intro N h1 h2
+      simp only [Finset.mem_Icc] at h1 h2
+      omega
+  have hC : ((∑ N ∈ Finset.Icc 1 m, ‖q ^ N - q⁻¹ ^ N‖ ^ 2 : ℝ) : ℂ) = ((2 * m + 1 : ℕ) : ℂ) := by
+    rw [Complex.ofReal_sum]
+    simp only [hterm]
+    rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib, hrefl, Finset.sum_const, Nat.card_Icc]
+    have h0 := hgeom
+    rw [hsplit] at h0
+    push_cast
+    linear_combination -h0
+  exact_mod_cast hC
+
+/-- 玩具模型的 Detcherry–Kalfagianni–Yang 公式：空剖分的状态和为 $1$；$r\ge3$ 为奇数、$q=A^2$、$A$ 为本原
+$2r$ 次单位根时右边是 $\frac{|q-q^{-1}|^2}r\sum_{N=1}^{(r-1)/2}|[N]|^2=\frac1r\sum_{N=1}^{(r-1)/2}|q^N-q^{-N}|^2=1$。 -/
+theorem s4d_toy_dky (nB a r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r)
+    (hA : ∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) :
+    stateSumOf (Fin.elim0 : Fin 0 → Fin 6 → Empty) (Empty.elim : Empty → Fin 3 → Empty) (qBracket (qOf a r)) r =
+      ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
+        ∑ i ∈ colorBox nB ((r - 1) / 2), ((‖toyJ nB a r i‖ ^ 2 : ℝ) : ℂ) := by
+  obtain ⟨A, hAprim, hA2⟩ := hA
+  have hq : IsPrimitiveRoot (qOf a r) r := by
+    rw [← hA2]
+    exact hAprim.pow (by omega) (by ring)
+  set q := qOf a r with hqdef
+  have hm : 1 ≤ (r - 1) / 2 := by omega
+  have hqq : q - q⁻¹ ≠ 0 := by
+    intro h0
+    have hq0 : q ≠ 0 := hq.ne_zero (by omega)
+    have h2 : q ^ 2 = 1 := by
+      have : q = q⁻¹ := sub_eq_zero.mp h0
+      calc q ^ 2 = q * q⁻¹ := by rw [sq]; nth_rewrite 2 [this]; rfl
+        _ = 1 := mul_inv_cancel₀ hq0
+    have := (hq.pow_eq_one_iff_dvd 2).mp h2
+    have := Nat.le_of_dvd (by norm_num) this
+    omega
+  have hbr : ∀ N : ℕ, ‖q - q⁻¹‖ ^ 2 * ‖qBracket q N‖ ^ 2 = ‖q ^ N - q⁻¹ ^ N‖ ^ 2 := by
+    intro N
+    rw [← mul_pow, ← norm_mul]
+    unfold qBracket
+    rw [mul_div_cancel₀ _ hqq]
+  have hreal : ‖q - q⁻¹‖ ^ 2 / r * ∑ i ∈ colorBox nB ((r - 1) / 2), ‖toyJ nB a r i‖ ^ 2 = 1 := by
+    rw [s4d_toyJ_sum nB a r _ hm, div_mul_eq_mul_div, Finset.mul_sum]
+    simp only [← hqdef, hbr]
+    rw [s4d_sum_norm_sq q r hodd hr3 hq, div_self (by exact_mod_cast (show r ≠ 0 by omega))]
+  rw [s4d_stateSum_empty, ← Complex.ofReal_sum, ← Complex.ofReal_mul, hreal, Complex.ofReal_one]
+
 /-! ### 玩具模型 `toyData` 的两个前提结构 -/
 
-/-- 两个前提结构相容：玩具模型同时满足文献定理与作者论证的全部字段。 -/
-theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData := by
-  refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
-            sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
-            geom := { margulis_log_three := fun _ _ g => Empty.elim g,
+/-- 两个前提结构相容（有条件）：关于单位球面面积测度的事实 `SphereCapArea`、`LensFacts` 成立时，玩具模型同时满足
+文献定理、标准事实与作者论证的全部字段。条件与纽结数据无关，为真的依据见文件头。 -/
+theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
+    LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData := by
+  refine ⟨{ sec2 := { dky := fun a r hodd hr3 hA => s4d_toy_dky 0 a r hodd hr3 hA, garoufalidis_le := s4d_gar },
+            sec3 := { racah := fun r hr3 _ col _ => (abs_sum_qMin_eq_sixjAbs 1 (by omega) col).symm },
+            geom := { std := n3g_toy_std hC hS toyData rfl rfl rfl rfl rfl rfl rfl
+                        (fun _ _ h => h) (fun _ _ h => h)
+                        (fun _ h₁ h₂ => s4d_poincare1 h₁ h₂),
+                      margulis_log_three := fun _ _ g => Empty.elim g,
                       margulis_0292 := fun _ _ g => Empty.elim g,
                       tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
                       adams := fun i hi h => s4d_toy1_adams i hi h,
                       deBlois := fun _ _ => trivial,
                       boyer_rolfsen_wiest := fun _ _ => trivial,
-                      matveev := fun _ _ => le_rfl } },
-          { sec2 := { stateSum_bound := fun c a _ _ r₀ _ _ _ => s4d_toy1_stateSum c a r₀,
-                      trivial_color_deletes_B := fun _ _ => ⟨0, fun _ _ _ _ _ _ => rfl⟩,
+                      martelli_alm := rfl,
+                      matveev_ideal := fun _ => rfl,
+                      gmm_drill := fun i hi => absurd hi (Nat.not_lt_zero i) } },
+          { sec2 := { racah_pow_two := fun a _ => ⟨1, fun r hr _ col _ => (abs_sum_qMin_eq_sixjAbs a (by omega) col).symm⟩,
+                      trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 0 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy1 a r N⟩ },
             geom := { knot_hyperbolic := trivial,
-                      drill_hyperbolic := fun i hi _ => absurd hi (Nat.not_lt_zero i),
                       link_components := rfl,
                       drilled_length := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      drilled_simple := fun i hi => absurd hi (Nat.not_lt_zero i),
                       cusps_succ := fun _ _ => rfl,
                       final_systole := trivial,
                       b1_ge_cusps := fun i hi _ => (by
@@ -1108,9 +1490,6 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                       card_cusp := (by simp [toyData]),
                       reduced_basis := s4d_toy1_reduced,
                       top_count := s4d_toy1_top,
-                      planar_cover := fun c _ => ⟨toyData.waist / 3 / 4, le_rfl,
-                        (by rw [s4d_toy1_waist]; linarith [s4d_latA_bounds.1]),
-                        (by show (0 : ℝ) ≤ _; positivity)⟩,
                       net_separated := trivial,
                       band_covered := fun _ => trivial,
                       net_covers := fun _ => trivial,
@@ -1130,7 +1509,6 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                         exact ⟨by linarith, by linarith⟩),
                       nbr_dist_ge := fun _ _ h₁ h₂ hne => s4d_toy1_nbr_dist h₁ h₂ hne,
                       support_diameter := fun _ v h₁ h₂ _ _ => s4d_diam1 h₁ h₂,
-                      poincare_distance := fun _ h₁ h₂ => s4d_poincare1 h₁ h₂,
                       chain_structure := fun _ v => ⟨(by
                         rw [s4d_toy1_excEdge v]
                         show 0 = ∑ _i : Fin 4, (1 - 1)
@@ -1141,24 +1519,22 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                         show (((1 : ℕ) : ℝ) - 1) * lenL < 4 * sepS
                         norm_num
                         exact s4d_sepS_pos),
-                      lens_overlap := fun _ _ _ => (by
-                        show (0 : ℝ) ≤ lensArea
-                        linarith [s4d_cap_bounds.2.2.1]),
-                      cap_union := fun v _ _ => (by
-                        rw [s4d_toy1_excEdge v]
-                        show ((4 : ℕ) : ℝ) * capArea - ((0 : ℕ) : ℝ) * lensArea ≤ 4 * π
-                        push_cast
-                        linarith [s4d_cap_bounds.2.1, Real.pi_gt_d2]),
-                      corner_count := (by
-                        rw [s4d_toy1_topNum]
-                        show 4 * (((12 : ℕ) : ℝ) - 2 * ((6 : ℕ) : ℝ)) + 3 * (2 * ((6 : ℕ) : ℝ)) =
-                          2 * ∑ _v : Fin 6, ((4 : ℕ) : ℝ) - 4 * (Fintype.card (Fin 6) : ℝ) + 2 * ((6 : ℕ) : ℝ)
-                        simp
-                        norm_num),
+                      lens_isosceles := fun _ _ _ => ⟨rfl, rfl⟩,
+                      link_is_sphere := fun v => by
+                        show toyData.linkTris v + 4 = 2 * 5
+                        rw [n3g_toy1_linkTris],
+                      cusp_link_is_torus := fun c => by
+                        show toyData.cuspLinkTris c = 2 * 6
+                        rw [n3g_toy1_cuspLinkTris],
+                      link_vertices := fun _ => rfl,
+                      cusp_link_vertices := fun c => (s4d_toy1_top c).2.symm,
+                      one_ideal_corner := by decide,
                       collapse_true_vertices := (by
-                        rw [s4d_toy1_topNum]
+                        rw [s4d_toy1_topNum, show toyData.mixedTetra = 12 by decide]
                         norm_num [toyData]),
                       collapse_is_spine := trivial,
+                      spine_complexity := fun _ => le_rfl,
+                      triangulation_minimal := rfl,
                       deep_cusp_vol := fun c => (by rw [s4d_toy1_waist]; exact le_rfl),
                       deep_disjoint := fun _ _ => trivial,
                       volume_disjoint := fun _ => (by
@@ -1166,30 +1542,37 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                           ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10
                         simpa using s4d_toy1_disjoint) } } ⟩
 
-/-- 主定理的见证：存在同时满足两个前提结构的数据。 -/
-theorem exists_premises : ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by
-  exact ⟨toyData, premises_consistent⟩
+/-- 主定理的见证（有条件）：`SphereCapArea`、`LensFacts` 成立时，存在同时满足两个前提结构的数据。 -/
+theorem exists_premises (hC : SphereCapArea) (hS : LensFacts) :
+    ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by
+  exact ⟨toyData, premises_consistent hC hS⟩
 
 /-! ### 非退化见证 `toyData₂` 的两个前提结构 -/
 
-/-- 两个前提结构相容的非退化见证：`toyData₂` 同时满足全部字段。 -/
-theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumentsUnverified toyData₂ := by
-  refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
-            sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
-            geom := { margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
+/-- 两个前提结构相容的非退化见证（有条件）：`SphereCapArea`、`LensFacts` 成立时，`toyData₂` 同时满足全部字段。 -/
+theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
+    LiteraturePremises toyData₂ ∧ AuthorArgumentsUnverified toyData₂ := by
+  refine ⟨{ sec2 := { dky := fun a r hodd hr3 hA => s4d_toy_dky 2 a r hodd hr3 hA, garoufalidis_le := s4d_gar },
+            sec3 := { racah := fun r hr3 _ col _ => (abs_sum_qMin_eq_sixjAbs 1 (by omega) col).symm },
+            geom := { std := n3g_toy_std hC hS toyData₂ rfl rfl rfl rfl rfl rfl rfl
+                        (fun _ _ h => h) (fun _ _ h => h)
+                        (fun _ h₁ h₂ => s4d_poincare2 h₁ h₂),
+                      margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
                       margulis_0292 := fun G _ => s4d_toy2_margulis G _ (by linarith [s4d_one_le_log3]),
                       tube_area := fun _ _ _ => s4d_toy2_tube,
                       adams := fun i hi h => s4d_toy2_adams i hi h,
                       deBlois := fun _ _ => trivial,
                       boyer_rolfsen_wiest := fun _ _ => trivial,
-                      matveev := fun _ _ => le_rfl } },
-          { sec2 := { stateSum_bound := fun c a _ _ r₀ _ _ _ => s4d_toy2_stateSum c a r₀,
-                      trivial_color_deletes_B := fun _ _ => ⟨0, fun _ _ _ _ _ _ => rfl⟩,
+                      martelli_alm := rfl,
+                      matveev_ideal := fun _ => rfl,
+                      gmm_drill := fun _ _ _ _ => trivial } },
+          { sec2 := { racah_pow_two := fun a _ => ⟨1, fun r hr _ col _ => (abs_sum_qMin_eq_sixjAbs a (by omega) col).symm⟩,
+                      trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 2 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy2 a r N⟩ },
             geom := { knot_hyperbolic := trivial,
-                      drill_hyperbolic := fun _ _ _ => trivial,
                       link_components := rfl,
                       drilled_length := fun _ _ => s4d_toy_drilled,
+                      drilled_simple := fun _ _ _ => trivial,
                       cusps_succ := fun _ _ => rfl,
                       final_systole := trivial,
                       b1_ge_cusps := fun i hi _ => (by
@@ -1214,9 +1597,6 @@ theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumen
                       card_cusp := (by simp [toyData₂]),
                       reduced_basis := s4d_toy2_reduced,
                       top_count := s4d_toy2_topCount,
-                      planar_cover := fun c _ => ⟨toyData₂.waist / 3 / 4, le_rfl,
-                        (by rw [s4d_toy2_waist]; linarith [s4d_latA_bounds.1]),
-                        (by show (0 : ℝ) ≤ _; positivity)⟩,
                       net_separated := trivial,
                       band_covered := fun _ => trivial,
                       net_covers := fun _ => trivial,
@@ -1236,7 +1616,6 @@ theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumen
                         exact ⟨by linarith, by linarith⟩),
                       nbr_dist_ge := fun _ _ h₁ h₂ hne => s4d_toy2_nbr_dist h₁ h₂ hne,
                       support_diameter := fun _ v h₁ h₂ _ _ => s4d_diam2 h₁ h₂,
-                      poincare_distance := fun _ h₁ h₂ => s4d_poincare2 h₁ h₂,
                       chain_structure := fun _ v => ⟨(by
                         rw [s4d_toy2_excEdge v]
                         show 1 = ∑ i : Fin 3, ((![2, 1, 1] : Fin 3 → ℕ) i - 1)
@@ -1253,24 +1632,20 @@ theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumen
                         have hL := s4d_lenL_pos
                         rw [lenL_eq_half_sepS] at hL ⊢
                         nlinarith),
-                      lens_overlap := fun _ _ _ => (by
-                        show (0 : ℝ) ≤ lensArea
-                        linarith [s4d_cap_bounds.2.2.1]),
-                      cap_union := fun v _ _ => (by
-                        rw [s4d_toy2_excEdge v]
-                        show ((4 : ℕ) : ℝ) * capArea - ((1 : ℕ) : ℝ) * lensArea ≤ 4 * π
-                        push_cast
-                        linarith [s4d_cap_bounds.2.1, s4d_cap_bounds.2.2.1, Real.pi_gt_d2]),
-                      corner_count := (by
-                        rw [toyData₂_topNum]
-                        show 4 * (((37 : ℕ) : ℝ) - 2 * ((18 : ℕ) : ℝ)) + 3 * (2 * ((18 : ℕ) : ℝ)) =
-                          2 * ∑ _v : Fin 19, ((4 : ℕ) : ℝ) - 4 * (Fintype.card (Fin 19) : ℝ) + 2 * ((18 : ℕ) : ℝ)
-                        simp
-                        norm_num),
+                      lens_isosceles := fun _ _ _ => ⟨rfl, rfl⟩,
+                      link_is_sphere := n3g_toy2_linkTris,
+                      cusp_link_is_torus := fun c => by
+                        show toyData₂.cuspLinkTris c = 2 * 6
+                        rw [n3g_toy2_cuspLinkTris],
+                      link_vertices := by decide,
+                      cusp_link_vertices := fun c => (s4d_toy2_card c).symm,
+                      one_ideal_corner := by decide,
                       collapse_true_vertices := (by
-                        rw [toyData₂_topNum]
+                        rw [toyData₂_topNum, show toyData₂.mixedTetra = 37 by decide]
                         norm_num [toyData₂]),
                       collapse_is_spine := trivial,
+                      spine_complexity := fun _ => le_rfl,
+                      triangulation_minimal := rfl,
                       deep_cusp_vol := fun c => (by rw [s4d_toy2_waist]; exact le_rfl),
                       deep_disjoint := fun _ _ => trivial,
                       volume_disjoint := fun _ => (by

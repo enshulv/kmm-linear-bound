@@ -11,7 +11,12 @@ public import LinearVolumeBound.KnotPremises
 `HyperboloidModel.lean` 的模型计算与第 8、9 节已证的数值定理推出。陈述顺序照原稿：
 引理 8.1（第 595 至 652 行），第 9 节第一步至第五步（第 674 至 789 行）。
 
-`link_components`、`nbr_card`、`reduced_basis` 的 $|\tau|\le W/2$ 在本文件的拼接里没有被用到，只起说明作用。
+作者写出了推导的几步（覆盖半径、透镜面积、球冠并的面积估计、四面体角的双计数）在这里写成定理（`planar_cover`、
+`lens_overlap`、`cap_union`、`corner_count`），从标准事实 `GeomStandard` 照原稿的步骤推出。`drill_hyperbolic` 与
+`matveev` 由文献字段与作者字段拼出。
+
+没有被用到的字段：`link_components`、`reduced_basis` 的 $|\tau|\le W/2$ 在本文件的拼接里没有被用到，只起说明作用。
+`adams` 只被 `drill_count_bound` 用到，`drill_count_bound` 不在命题 9.1 的推导链上（钻孔的终止性由数据预设，见下段）。
 
 钻孔次数 $j$ 是数据 `drillCount`，所以原稿第 700 行「$j$ 必有限」在本模型里以数据的形式预设；
 `drill_count_bound` 陈述的是原稿同一句给出的定量内容 $j\le V_K/(v_3-7/25)$。
@@ -117,6 +122,55 @@ private theorem s4c_chord_bound {x y w : EuclideanSpace ℝ (Fin 3)} {p0 : ℝ}
   have ey : ‖y‖ • (‖y‖⁻¹ • y) = y := by rw [smul_smul, mul_inv_cancel₀ hy0.ne', one_smul]
   rwa [ex, ey] at h
 
+omit lit au in
+/-- $0<\sin\beta<U<1$。 -/
+private theorem n3g_cap_bounds : 0 < capSinBeta ∧ capSinBeta < capU ∧ capU < 1 := by
+  have hs := s4c_sepS_pos
+  have hL := s4c_lenL_pos
+  have hpos2 : 0 < Real.sinh (2 * sepS) := Real.sinh_pos_iff.2 (by linarith)
+  have hU0 : 0 < capU := div_pos (Real.sinh_pos_iff.2 (by linarith)) hpos2
+  refine ⟨div_pos (Real.sinh_pos_iff.2 (by linarith)) hpos2, ?_, ?_⟩
+  · unfold capSinBeta capU
+    exact div_lt_div_of_pos_right (Real.sinh_lt_sinh.2 (by rw [lenL_eq_half_sepS]; linarith)) hpos2
+  · have hU2 := cap_exact.1
+    nlinarith
+
+omit au in
+/-- 邻点距离对称：Poincaré 距离公式的右端关于两点对称，$\sinh$ 单射。 -/
+private theorem n3g_nbrDist_symm {v : D.NetPt} (h₁ h₂ : D.Nbr v) : D.nbrDist h₁ h₂ = D.nbrDist h₂ h₁ := by
+  have e1 := lit.std.poincare_distance v h₁ h₂
+  have e2 := lit.std.poincare_distance v h₂ h₁
+  rw [norm_sub_rev, mul_comm (1 - ‖D.nbrPos h₂‖ ^ 2)] at e2
+  have : D.nbrDist h₁ h₂ / 2 = D.nbrDist h₂ h₁ / 2 := Real.sinh_injective (e1.trans e2.symm)
+  linarith
+
+omit lit au in
+open Classical in
+/-- 一个角落在有限网点时，对网点求和的指示函数和为 $1$，否则为 $0$。 -/
+private theorem n3g_sum_inl (x : D.NetPt ⊕ D.Cusp) :
+    ∑ v : D.NetPt, (if x = Sum.inl v then 1 else 0 : ℕ) = if x.isLeft then 1 else 0 := by
+  cases x with
+  | inl w => simp
+  | inr c => simp
+
+omit lit au in
+open Classical in
+/-- 一个角落在理想顶点时，对尖点求和的指示函数和为 $1$，否则为 $0$。 -/
+private theorem n3g_sum_inr (x : D.NetPt ⊕ D.Cusp) :
+    ∑ c : D.Cusp, (if x = Sum.inr c then 1 else 0 : ℕ) = if x.isRight then 1 else 0 := by
+  cases x with
+  | inl w => simp
+  | inr c => simp
+
+omit lit au in
+open Classical in
+/-- 顶层网点对尖点求和的指示函数和为 $1$，非顶层网点为 $0$。 -/
+private theorem n3g_sum_some (o : Option D.Cusp) :
+    ∑ c : D.Cusp, (if o = some c then 1 else 0 : ℕ) = if o.isSome then 1 else 0 := by
+  cases o with
+  | none => simp
+  | some c => simp
+
 /-! ### 引理 8.1（第 595 至 652 行），对每次钻孔的测地线 -/
 
 /-- 原稿第 599 行：「故两个不交换元素在 $x$ 处的位移不能同时小于 $\log3$。改写回 $X,Y$，得
@@ -170,12 +224,21 @@ theorem pairR_gt_tubeR0 {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) : 
 theorem tube_ge_tubeR0 {i : ℕ} (hi : i < D.drillCount) : tubeR0 ≤ D.tube i := by
   exact au.tube_ge_of_pairs i hi tubeR0 (fun pr => pairR_gt_tubeR0 D lit au hi pr)
 
+/-- 原稿第 680 行：钻去短的简单闭测地线后流形仍是双曲的。由 Gabai–Meyerhoff–Milley 的引理（`gmm_drill`）推出；
+测地线简单由 `drilled_simple` 与 $R\ge r_0>0$（`tube_ge_tubeR0`）给出。 -/
+theorem drill_hyperbolic : ∀ i < D.drillCount, D.hypM i → D.hypM (i + 1) := by
+  intro i hi h
+  have hr0 : 0 < tubeR0 := by
+    unfold tubeR0
+    exact mul_pos (by norm_num) (Real.log_pos (by norm_num))
+  exact lit.gmm_drill i hi h (au.drilled_simple i hi (lt_of_lt_of_le hr0 (tube_ge_tubeR0 D lit au hi)))
+
 /-- 钻孔序列的每个 $M_i$（$i\le j$）都是双曲流形，由 $M_0$ 双曲与钻孔双曲性归纳得出。 -/
 private theorem s4c_hypM_le : ∀ i : ℕ, i ≤ D.drillCount → D.hypM i := by
   intro i
   induction i with
   | zero => intro _; exact au.knot_hyperbolic
-  | succ k ih => intro hk; exact au.drill_hyperbolic k (by omega) (ih (by omega))
+  | succ k ih => intro hk; exact drill_hyperbolic D lit au k (by omega) (ih (by omega))
 
 /-- 引理 8.1（原稿第 593、652 行）：长度 $\ell\le L$ 的本原闭测地线的最大嵌入管半径严格大于 $\operatorname{artanh}(1/2)$。
 这里对每次钻去的测地线陈述。 -/
@@ -302,6 +365,72 @@ theorem top_count_ge_six (c : D.Cusp) : 6 ≤ D.topCount c := by
   rw [hcnt]
   omega
 
+/-- 原稿第 706 至 709 行：「构造超晶格基……调整整数 $i$……若选得 $u\in[p/4,p/2]$……沿短对角线剖分网格平行四边形，
+得平面覆盖半径平方满足 $\le\frac{(h^2+u^2)(h^2+(p-u)^2)}{4h^2}$」，$p=W/3$、$n=\lfloor H/a\rfloor$、$h=H/n$。
+晶格的覆盖半径不超过剖分三角形的外接圆半径（标准事实 `lattice_cover`）；三角形 $(0,(p,0),(u,h))$ 的外接圆半径平方
+就是右端（`triCircumRadSq_basis`）。第二个基向量的横坐标取 $\pm u$ 两种情形：取 $-u$ 时改用基 $(p,0)$、$(p-u,h)$，
+晶格不变，用的是另一条（同为短的）对角线。 -/
+theorem planar_cover : ∀ c : D.Cusp,
+    (∃ i : ℕ, i < (⌊D.latH c / latA⌋).toNat ∧ ∃ m : ℤ,
+        D.waist / 3 / 4 ≤ |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+            i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ∧
+        |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+            i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ≤ D.waist / 3 / 2) →
+      ∃ u : ℝ, D.waist / 3 / 4 ≤ u ∧ u ≤ D.waist / 3 / 2 ∧
+        D.planarCovSq c ≤ ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + u ^ 2) *
+          ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + (D.waist / 3 - u) ^ 2) / (4 * (D.latH c / ⌊D.latH c / latA⌋) ^ 2) := by
+  intro c hex
+  have hex' : ∃ i, D.TopShiftOK c i := hex
+  have hspec : D.TopShiftOK c (D.topShift c) := by
+    unfold KnotData.topShift
+    simp only [hex', ↓reduceDIte]
+    exact Classical.choose_spec hex'
+  obtain ⟨hi, m, hm1, hm2⟩ := hspec
+  have hn0 : 0 < (⌊D.latH c / latA⌋).toNat := by omega
+  have hNpos : (0 : ℝ) < ((⌊D.latH c / latA⌋).toNat : ℝ) := by exact_mod_cast hn0
+  have hnN : ((⌊D.latH c / latA⌋ : ℤ) : ℝ) = ((⌊D.latH c / latA⌋).toNat : ℝ) := by
+    have h0 : 0 ≤ ⌊D.latH c / latA⌋ := by omega
+    exact_mod_cast (Int.toNat_of_nonneg h0).symm
+  have hW : 0 < D.waist := by linarith [s4c_waist_ge D, s4c_latA_pos]
+  have hp0 : 0 < D.waist / 3 := by linarith
+  have hH : 0 < D.latH c := by
+    have hs3 : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+    exact lt_of_lt_of_le (div_pos (mul_pos hs3 hW) two_pos) (au.reduced_basis c).2
+  set N : ℝ := ((⌊D.latH c / latA⌋).toNat : ℝ) with hN
+  set p : ℝ := D.waist / 3 with hp
+  set x : ℝ := D.latTau c / N + D.topShift c * (p / N) with hx
+  set h : ℝ := D.latH c / N with hh
+  have hh0 : 0 < h := div_pos hH hNpos
+  have hbound : ∀ j : ℤ, D.planarCovSq c ≤ triCircumRadSq (p, 0) (x + j * p, h) := by
+    intro j
+    have hdet : (p, (0 : ℝ)).1 * (x + j * p, h).2 - (p, (0 : ℝ)).2 * (x + j * p, h).1 ≠ 0 := by
+      simp only [zero_mul, sub_zero]
+      positivity
+    have hcov := (lit.std.lattice_cover (p, 0) (x + j * p, h) hdet).mono (latticeOf_shift p x h j)
+    have hR0 : 0 ≤ triCircumRadSq (p, 0) (x + j * p, h) := by
+      rw [triCircumRadSq_basis hp0.ne' hh0.ne']
+      positivity
+    exact covRadSq_le hR0 hcov
+  rw [hnN]
+  rcases le_or_gt 0 (x - m * p) with hy | hy
+  · rw [abs_of_nonneg hy] at hm1 hm2
+    refine ⟨x - m * p, hm1, hm2, ?_⟩
+    have hb := hbound (-m)
+    rw [triCircumRadSq_basis hp0.ne' hh0.ne'] at hb
+    have e : x + ((-m : ℤ) : ℝ) * p = x - m * p := by push_cast; ring
+    rw [e] at hb
+    exact hb
+  · rw [abs_of_neg hy] at hm1 hm2
+    refine ⟨-(x - m * p), hm1, hm2, ?_⟩
+    have hb := hbound (-m + 1)
+    rw [triCircumRadSq_basis hp0.ne' hh0.ne'] at hb
+    have e : (h ^ 2 + (x + ((-m + 1 : ℤ) : ℝ) * p) ^ 2) * (h ^ 2 + (p - (x + ((-m + 1 : ℤ) : ℝ) * p)) ^ 2) /
+        (4 * h ^ 2) = (h ^ 2 + (-(x - m * p)) ^ 2) * (h ^ 2 + (p - -(x - m * p)) ^ 2) / (4 * h ^ 2) := by
+      push_cast
+      ring
+    rw [e] at hb
+    exact hb
+
 /-- 原稿第 706 至 712 行：「必可在长 $p/2$ 的闭弧内选得……得平面覆盖半径平方满足……$<\frac34a^2$」。 -/
 theorem planarCovSq_lt (c : D.Cusp) : D.planarCovSq c < 3 / 4 * latA ^ 2 := by
   have hW : 3 * latA ≤ D.waist := s4c_waist_ge D
@@ -311,7 +440,7 @@ theorem planarCovSq_lt (c : D.Cusp) : D.planarCovSq c < 3 / 4 * latA ^ 2 := by
   have hpW : 0 < D.waist / 3 := by linarith [s4c_waist_ge D, s4c_latA_pos]
   obtain ⟨i, hi, m, hm1, hm2'⟩ :=
     exists_offset (p := D.waist / 3) (x₀ := D.latTau c / (n.toNat : ℝ)) hpW hm2
-  obtain ⟨u, hu0, hu1, hcov⟩ := au.planar_cover c ⟨i, hi, m, hm1, hm2'⟩
+  obtain ⟨u, hu0, hu1, hcov⟩ := planar_cover D lit au c ⟨i, hi, m, hm1, hm2'⟩
   have hp1 : D.waist / 3 ≤ 16 * latA / 15 := by
     rcases s4c_waist_cases D with h | h <;> rw [h] <;> linarith [s4c_latA_pos]
   have hcr := cover_radius_le s4c_latA_pos hlo hhi.le hpW hp1 hu0 hu1
@@ -398,7 +527,7 @@ theorem nbr_sin_half_angle_ge {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ �
       (norm_nonneg _) hdel
   have hmain : Real.sinh (D.nbrDist h₁ h₂ / 2)
       ≤ Real.sinh (2 * sepS) * Real.sin (D.nbrAngle h₁ h₂ / 2) := by
-    rw [au.poincare_distance v h₁ h₂]
+    rw [lit.std.poincare_distance v h₁ h₂]
     rcases le_total ‖D.nbrPos h₁‖ ‖D.nbrPos h₂‖ with hle | hle
     · exact hbound h₁ h₂ hne hle
     · have h' := hbound h₂ h₁ hne.symm hle
@@ -450,11 +579,137 @@ theorem excEdges_le (v : D.NetPt) : (D.excEdgeCount v : ℝ) ≤ 7 / 8 * D.kv v 
   rw [hsum] at hb
   exact hb
 
+/-- 原稿第 744 行：「两球冠在冠心距 $2\beta$ 处重叠面积最大，由球面等腰三角形与 Gauss–Bonnet 公式（两小圆弧张角各 $2\arccos t$，
+两角外转角各 $2\arcsin v_0$，测地曲率积分各 $2c\arccos t$），得球面透镜面积 $O=2\pi-4\arcsin v_0-4c\arccos t$」。
+三个量由直角三角形的边角关系与小圆的弧长、测地曲率推出（$c=\cos\alpha$、$v_0=\sin\beta/\sin\alpha$、$t=\tan\beta/\tan\alpha$），
+再由 Gauss–Bonnet 公式拼成 $O$；重叠面积的单调性是标准事实 `cap_overlap_antitone`。 -/
+theorem lens_overlap : ∀ ϑ : ℝ, 2 * Real.arcsin capSinBeta ≤ ϑ → ϑ ≤ π → D.capOverlap ϑ ≤ lensArea := by
+  intro ϑ h1 h2
+  obtain ⟨hb0, hbU, hU1⟩ := n3g_cap_bounds
+  have hβ0 : 0 < Real.arcsin capSinBeta := Real.arcsin_pos.2 hb0
+  have hβα : Real.arcsin capSinBeta < Real.arcsin capU := Real.arcsin_lt_arcsin (by linarith) hbU hU1.le
+  have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
+  have hsinβ : Real.sin (Real.arcsin capSinBeta) = capSinBeta := Real.sin_arcsin (by linarith) (by linarith)
+  have h0 : 0 < 2 * Real.arcsin capSinBeta := by linarith
+  have h2α : 2 * Real.arcsin capSinBeta < 2 * Real.arcsin capU := by linarith
+  have std := lit.std
+  have hmono := std.cap_overlap_antitone (2 * Real.arcsin capSinBeta) ϑ h0.le h1 h2
+  have hGB := std.gauss_bonnet_lens _ h0 h2α
+  obtain ⟨hext, harc⟩ := au.lens_isosceles _ h0 h2α
+  have hlen := std.small_circle_length _ h0 h2α
+  have hcurv := std.small_circle_curvature _ h0 h2α
+  obtain ⟨-, hc1, hcs⟩ := std.right_triangle_sin _ h0 h2α
+  obtain ⟨hd0, hd1, hdc⟩ := std.right_triangle_cos _ h0 h2α
+  have hhalf : 2 * Real.arcsin capSinBeta / 2 = Real.arcsin capSinBeta := by ring
+  rw [hhalf, hsinβ, hsinα] at hcs
+  rw [hhalf] at hdc
+  -- 两角外转角各 $2\arcsin v_0$
+  have hcorner : D.lensHalfCorner (2 * Real.arcsin capSinBeta) = Real.arcsin capV0 := by
+    have hc0 : -(π / 2) ≤ D.lensHalfCorner (2 * Real.arcsin capSinBeta) := by
+      linarith [std.right_triangle_sin _ h0 h2α |>.1, Real.pi_pos]
+    unfold capV0
+    rw [← hcs, Real.arcsin_sin hc0 hc1]
+  -- 两小圆弧张角各 $2\arccos t$
+  have hcenter : D.lensHalfCenter (2 * Real.arcsin capSinBeta) = Real.arccos capT := by
+    unfold capT
+    rw [← hdc, Real.arccos_cos hd0 (by linarith [Real.pi_pos])]
+  -- 测地曲率积分各 $2c\arccos t$
+  have hcurv' : D.lensArcCurv (2 * Real.arcsin capSinBeta) = capC * D.lensArc (2 * Real.arcsin capSinBeta) := by
+    have hU0 : capU ≠ 0 := (hb0.trans hbU).ne'
+    rw [hcurv, hlen, hsinα]
+    unfold capC
+    field_simp
+  have hO : D.capOverlap (2 * Real.arcsin capSinBeta) = lensArea := by
+    unfold lensArea
+    rw [← hcorner, ← hcenter]
+    linear_combination hGB - 2 * hcurv' - 2 * hext - 2 * capC * harc
+  linarith
+
+/-- 原稿第 734、744 行：「间距不小于 $s$ 的两邻点对应球冠内部不交」「球冠并面积不超过 $4\pi$」：
+$k_vA-(\text{例外边数})\cdot O\le4\pi$。以各邻点方向为冠心作角半径 $\alpha$ 的球冠：并的面积不超过球面面积 $4\pi$
+（标准事实），又不小于各球冠面积之和减两两交集面积之和（容斥下界 `bonferroni_two`）；交集面积在非例外点对为 $0$、
+在例外点对不超过 $O$（标准事实与 `capOverlap` 的含义）。 -/
+theorem cap_union : ∀ v : D.NetPt,
+    (∀ h₁ h₂ : D.Nbr v, h₁ ≠ h₂ → sepS ≤ D.nbrDist h₁ h₂ → 2 * Real.arcsin capU ≤ D.nbrAngle h₁ h₂) →
+    (∀ h₁ h₂ : D.Nbr v, h₁ ≠ h₂ → D.nbrDist h₁ h₂ < sepS → D.capOverlap (D.nbrAngle h₁ h₂) ≤ lensArea) →
+      (D.kv v : ℝ) * capArea - D.excEdgeCount v * lensArea ≤ 4 * π := by
+  intro v H1 H2
+  classical
+  have std := lit.std
+  obtain ⟨hb0, hbU, hU1⟩ := n3g_cap_bounds
+  have hα0 : 0 ≤ Real.arcsin capU := Real.arcsin_nonneg.2 (by linarith)
+  have hαπ : Real.arcsin capU ≤ π := (Real.arcsin_le_pi_div_two _).trans (by linarith [Real.pi_pos])
+  have hne : ∀ h : D.Nbr v, D.nbrPos h ≠ 0 := fun h =>
+    norm_pos_iff.1 (au.nbr_norm (support_balls_holds D lit au) v h).1
+  let A : D.Nbr v → Set (EuclideanSpace ℝ (Fin 3)) := fun h => sphCap (D.nbrPos h) (Real.arcsin capU)
+  have hbon := bonferroni_two sphereArea A (fun h => measurableSet_sphCap _ _) Finset.univ
+  have hunion : sphereArea.real (⋃ h ∈ Finset.univ, A h) ≤ 4 * π := by
+    calc sphereArea.real (⋃ h ∈ Finset.univ, A h) ≤ sphereArea.real Set.univ :=
+          MeasureTheory.measureReal_mono (Set.subset_univ _)
+      _ = 4 * π := by
+          rw [MeasureTheory.measureReal_def, std.sphere_area, ENNReal.toReal_ofReal (by positivity)]
+  have hcap : ∀ h, sphereArea.real (A h) = capArea := by
+    intro h
+    have hc : 0 ≤ 2 * π * (1 - Real.cos (Real.arcsin capU)) :=
+      mul_nonneg (by positivity) (by linarith [Real.cos_le_one (Real.arcsin capU)])
+    rw [MeasureTheory.measureReal_def, std.sphere_cap.cap_area _ (hne h) _ hα0 hαπ, ENNReal.toReal_ofReal hc]
+    rfl
+  have hlens0 : 0 ≤ lensArea := by
+    have := (capArea_lensArea_bounds).2.2.1
+    linarith
+  have hpair : ∀ h₁ h₂ : D.Nbr v, h₁ ≠ h₂ →
+      sphereArea.real (A h₁ ∩ A h₂) ≤ if D.nbrDist h₁ h₂ < sepS then lensArea else 0 := by
+    intro h₁ h₂ hne12
+    split_ifs with hd
+    · rw [MeasureTheory.measureReal_def, std.cap_inter_eq _ _ (hne h₁) (hne h₂), ENNReal.toReal_ofReal']
+      exact max_le (H2 h₁ h₂ hne12 hd) hlens0
+    · rw [MeasureTheory.measureReal_def, std.cap_inter_null _ _ (hne h₁) (hne h₂) _ hα0 (H1 h₁ h₂ hne12 (not_lt.1 hd)),
+        ENNReal.toReal_zero]
+  set S := Finset.univ.filter fun e : D.Nbr v × D.Nbr v => e.1 ≠ e.2 ∧ D.nbrDist e.1 e.2 < sepS with hS
+  have hinner : ∀ i : D.Nbr v, ∑ j ∈ Finset.univ.erase i, (if D.nbrDist i j < sepS then lensArea else 0) =
+      ∑ j, (if i ≠ j ∧ D.nbrDist i j < sepS then lensArea else 0) := by
+    intro i
+    rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i)]
+    simp only [ne_eq, not_true_eq_false, false_and, ite_false, add_zero]
+    apply Finset.sum_congr rfl
+    intro j hj
+    have hij : i ≠ j := (Finset.ne_of_mem_erase hj).symm
+    simp [hij]
+  have hsum : ∑ i, ∑ j ∈ Finset.univ.erase i, sphereArea.real (A i ∩ A j) ≤ S.card * lensArea := by
+    calc ∑ i, ∑ j ∈ Finset.univ.erase i, sphereArea.real (A i ∩ A j)
+        ≤ ∑ i, ∑ j ∈ Finset.univ.erase i, (if D.nbrDist i j < sepS then lensArea else 0) :=
+          Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j hj =>
+            hpair i j (Finset.ne_of_mem_erase hj).symm
+      _ = S.card * lensArea := by
+          simp_rw [hinner]
+          rw [hS, Finset.card_filter, Nat.cast_sum, Finset.sum_mul, ← Fintype.sum_prod_type']
+          apply Finset.sum_congr rfl
+          intro e _
+          split_ifs <;> simp
+  have hsymm : ∀ i j : D.Nbr v, D.nbrDist i j < sepS → D.nbrDist j i < sepS := by
+    intro i j h
+    rwa [n3g_nbrDist_symm D lit]
+  obtain ⟨k, hk⟩ := even_card_offDiag_symm (fun i j : D.Nbr v => D.nbrDist i j < sepS) hsymm
+  have hexc : D.excEdgeCount v = S.card / 2 := by
+    unfold KnotData.excEdgeCount excEdgeCountOf
+    rw [hS]
+  have hexcR : (D.excEdgeCount v : ℝ) = S.card / 2 := by
+    rw [hexc]
+    have hSk : S.card = k + k := by rw [hS]; convert hk
+    rw [hSk, show (k + k) / 2 = k by omega]
+    push_cast
+    ring
+  have hkv : (D.kv v : ℝ) = Fintype.card (D.Nbr v) := by rw [au.nbr_card]
+  have hsumA : ∑ i, sphereArea.real (A i) = Fintype.card (D.Nbr v) * capArea := by
+    simp only [hcap, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+  rw [hkv, hexcR]
+  linarith [hbon, hsum, hunion, hsumA]
+
 /-- 原稿第 744 行：「故 $k_v(A-7O/8)\le4\pi$」。 -/
 theorem kv_cap_ineq (v : D.NetPt) : (D.kv v : ℝ) * (capArea - 7 * lensArea / 8) ≤ 4 * π := by
-  have hcap := au.cap_union v
+  have hcap := cap_union D lit au v
     (fun h₁ h₂ hne hd => nbr_caps_disjoint D lit au hne hd)
-    (fun h₁ h₂ hne _ => au.lens_overlap (D.nbrAngle h₁ h₂) (nbr_caps_exceptional D lit au hne)
+    (fun h₁ h₂ hne _ => lens_overlap D lit au (D.nbrAngle h₁ h₂) (nbr_caps_exceptional D lit au hne)
       (InnerProductGeometry.angle_le_pi (D.nbrPos h₁) (D.nbrPos h₂)))
   have hlens : 0 ≤ lensArea := by
     have := (capArea_lensArea_bounds).2.2.1
@@ -469,10 +724,109 @@ theorem kv_le_107 (v : D.NetPt) : D.kv v ≤ 107 := by
 
 /-! ### 第五步：骨架坍缩与体积结算（第 760 至 789 行） -/
 
+omit lit au in
+open Classical in
+/-- 落在理想顶点的四面体角数：按尖点数（各尖点链环的三角形数之和）等于按四面体数（各四面体的理想角数之和）。 -/
+private theorem n3g_ideal_corners_eq : ∑ c, D.cuspLinkTris c = ∑ t, D.idealCorners t := by
+  unfold KnotData.cuspLinkTris KnotData.idealCorners
+  simp only [Finset.card_filter]
+  rw [Finset.sum_comm]
+  simp_rw [n3g_sum_inr]
+  exact Fintype.sum_prod_type' (fun t i => if (D.cornerAt t i).isRight then 1 else 0)
+
+omit lit au in
+open Classical in
+/-- 四面体的全部角数 $4M$ 等于落在有限网点的角数加落在理想顶点的角数。 -/
+private theorem n3g_all_corners : ∑ v, D.linkTris v + ∑ c, D.cuspLinkTris c = 4 * D.mixedTetra := by
+  unfold KnotData.linkTris KnotData.cuspLinkTris KnotData.mixedTetra
+  simp only [Finset.card_filter]
+  rw [Finset.sum_comm, Finset.sum_comm (s := (Finset.univ : Finset D.Cusp))]
+  simp_rw [n3g_sum_inl, n3g_sum_inr, ← Finset.sum_add_distrib]
+  have h1 : ∀ x : D.Tet × Fin 4,
+      ((if (D.cornerAt x.1 x.2).isLeft then 1 else 0) + (if (D.cornerAt x.1 x.2).isRight then 1 else 0) : ℕ) = 1 := by
+    intro x
+    cases D.cornerAt x.1 x.2 <;> simp
+  simp_rw [h1]
+  simp [Finset.card_univ, Fintype.card_prod, mul_comm]
+
+omit lit au in
+open Classical in
+/-- 顶层网点个数 $b$ 等于各尖点的顶层网点数之和。 -/
+private theorem n3g_topNum_eq : D.topNum = ∑ c, (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card := by
+  unfold KnotData.topNum topNumOf
+  simp only [Finset.card_filter]
+  rw [Finset.sum_comm]
+  simp_rw [n3g_sum_some]
+
+omit lit in
+/-- 每个四面体至多一个理想角（`one_ideal_corner`），所以各四面体的理想角数之和等于含理想顶点的四面体数。 -/
+private theorem n3g_idealCorners_sum : ∑ t, D.idealCorners t = D.idealTetCount := by
+  classical
+  unfold KnotData.idealTetCount
+  rw [Finset.card_filter]
+  apply Finset.sum_congr rfl
+  intro t _
+  have hle := au.one_ideal_corner t
+  split_ifs with h
+  · obtain ⟨i, hi⟩ := h
+    have hpos : 0 < D.idealCorners t :=
+      Finset.card_pos.2 ⟨i, Finset.mem_filter.2 ⟨Finset.mem_univ i, hi⟩⟩
+    omega
+  · push Not at h
+    unfold KnotData.idealCorners
+    rw [Finset.card_eq_zero, Finset.filter_eq_empty_iff]
+    intro i _
+    simp [h i]
+
+/-- 原稿第 760 行：「每个含理想顶点的四面体底面为顶层环面三角形，环面三角剖分的三角形数恰为顶点数两倍，
+故含理想顶点的四面体共 $2b$ 个」。含理想顶点的四面体数等于理想角数（`n3g_idealCorners_sum`），理想角数是各尖点链环
+（环面）的三角形数之和（作者字段 `cusp_link_is_torus` 与标准事实 `torus_triangulation_faces`），链环的顶点是该尖点的顶层网点。 -/
+theorem ideal_tetra_count : D.idealTetCount = 2 * D.topNum := by
+  classical
+  rw [← n3g_idealCorners_sum D au, ← n3g_ideal_corners_eq D, n3g_topNum_eq D, Finset.mul_sum]
+  apply Finset.sum_congr rfl
+  intro c _
+  rw [lit.std.torus_triangulation_faces _ _ (au.cusp_link_is_torus c), au.cusp_link_vertices c]
+
+/-- 原稿第 760 行：「按入射重数逐有限顶点计数四面体角（允许同一四面体的多个角投影至同一商顶点），
+得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$」。按四面体数：$4M$ 个角减去 $2b$ 个理想角（`ideal_tetra_count`，每个含理想顶点的
+四面体恰有一个理想角）；按有限顶点数：非顶层点贡献 $2k_v-4$、顶层点 $2(k_v+1)-4$（球面三角剖分的三角形数，
+作者字段 `link_is_sphere` 与标准事实 `sphere_triangulation_faces`）。 -/
+theorem corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.topNum : ℝ)) =
+    2 * ∑ v, (D.kv v : ℝ) - 4 * (Fintype.card D.NetPt : ℝ) + 2 * D.topNum := by
+  classical
+  -- 按四面体数：落在有限网点的角数 = $4M-2b$
+  have hall := n3g_all_corners D
+  have hideal : ∑ c, D.cuspLinkTris c = 2 * D.topNum := by
+    rw [n3g_ideal_corners_eq D, n3g_idealCorners_sum D au, ideal_tetra_count D lit au]
+  rw [hideal] at hall
+  have hallR : (∑ v, (D.linkTris v : ℝ)) + 2 * D.topNum = 4 * D.mixedTetra := by
+    exact_mod_cast hall
+  -- 按有限顶点数：落在有限网点的角数 = $\sum_v(2k_v-4)+2b$
+  have hlink : ∀ v, (D.linkTris v : ℝ) = 2 * D.kv v + 2 * (if (D.topCusp v).isSome then (1 : ℝ) else 0) - 4 := by
+    intro v
+    have h1 := lit.std.sphere_triangulation_faces _ _ (au.link_is_sphere v)
+    rw [au.link_vertices v] at h1
+    have h2 : ((D.linkTris v + 4 : ℕ) : ℝ) = ((2 * (D.kv v + if (D.topCusp v).isSome then 1 else 0) : ℕ) : ℝ) := by
+      rw [h1]
+    push_cast at h2
+    linarith
+  have htop : (D.topNum : ℝ) = ∑ v, (if (D.topCusp v).isSome then (1 : ℝ) else 0) := by
+    unfold KnotData.topNum topNumOf
+    rw [Finset.card_filter]
+    push_cast
+    rfl
+  have hF : (∑ v, (D.linkTris v : ℝ)) = 2 * ∑ v, (D.kv v : ℝ) + 2 * D.topNum - 4 * Fintype.card D.NetPt := by
+    simp_rw [hlink]
+    rw [htop, Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum,
+      Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+    ring
+  linarith
+
 /-- 原稿第 763 行：「即 $M=\frac12\sum_vk_v-m+b$」。 -/
 theorem mixedTetra_eq :
     (D.mixedTetra : ℝ) = 1 / 2 * ∑ v, (D.kv v : ℝ) - Fintype.card D.NetPt + D.topNum := by
-  exact tetra_count au.corner_count
+  exact tetra_count (corner_count D lit au)
 
 /-- 原稿第 771 行：「故真顶点数至多为 $M-2b-(m-b)=\sum_v(k_v/2-2)$」。 -/
 theorem trueVerts_le_sum : (D.trueVerts : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 2) := by
@@ -485,10 +839,18 @@ theorem trueVerts_le_sum : (D.trueVerts : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 
   rw [hsum]
   linarith
 
+/-- 原稿第 774 行：「由 Matveev 复杂度定理 [14, 定理 7.5；7, 命题 4.13 证明]，有尖点有限体积双曲流形的最小理想四面体数
+等于几乎单骨架的最少真顶点数」：第 2 节的剖分取最少的（`triangulation_minimal`），最少四面体数等于复杂度
+（`matveev_ideal`），复杂度等于 $c^{\rm alm}$（`martelli_alm`），$c^{\rm alm}$ 不超过坍缩所得 spine 的真顶点数。 -/
+theorem matveev : D.hypM D.drillCount → D.isSpine → D.T ≤ D.trueVerts := by
+  intro hh hs
+  rw [au.triangulation_minimal, lit.matveev_ideal hh, ← lit.martelli_alm]
+  exact au.spine_complexity hs
+
 /-- 原稿第 774 行：「故存在拓扑理想剖分满足 $T\le\sum_v(k_v/2-2)$」。 -/
 theorem T_le_sum : (D.T : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 2) := by
   have h1 : D.T ≤ D.trueVerts :=
-    lit.matveev (s4c_hypM_le D lit au D.drillCount le_rfl) au.collapse_is_spine
+    matveev D lit au (s4c_hypM_le D lit au D.drillCount le_rfl) au.collapse_is_spine
   have h2 : (D.T : ℝ) ≤ (D.trueVerts : ℝ) := by exact_mod_cast h1
   linarith [trueVerts_le_sum D lit au]
 
