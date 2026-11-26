@@ -3,7 +3,7 @@ module
 public import LinearVolumeBound.Section5Interior
 
 /-!
-# 第 5 节：命题 5.1(1) 的边界、根的表、Taylor 余项与 $C_*$（原稿第 385 至 409 行，骨架在第 352 至 361 行）
+# 第 5 节：命题 5.1(1) 的边界、根的表、Taylor 余项与 $C_*$（原稿第 48、362、385 至 392、577 行：最大值骨架、四条边界、根的表与 Taylor 余项、$C_*$ 与 $Z_*$）
 -/
 
 @[expose] public section
@@ -70,8 +70,8 @@ theorem quartic_table_row_two {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) 
     s0Of Z ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) ∧ t0Of Z ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by
   sorry
 
-/-- 原稿第 392 行直接用驻点，没写由根回到驻点这一步；此处补出，属原稿省略步骤的最小修补。
-区间 $(1.79172,1.79174)$ 里的四次式根 $Z$ 给出的 $(s_0(Z),t_0(Z))$ 是 $G$ 的内部驻点。 -/
+/-- 见证：表第二行的根给出的点满足驻点谓词，说明本节驻点前提可满足。
+区间 $(1.79172,1.79174)$ 里的四次式根 $Z$ 给出 $(s_0(Z),t_0(Z))$。 -/
 theorem root_isInteriorStationaryG {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000))
     (hq : quarticZ Z = 0) :
     IsInteriorStationaryG (s0Of Z) (t0Of Z) := by
@@ -136,11 +136,12 @@ theorem GFn_taylor_row_two {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 /
     |GFn (830 / 1000) (1728 / 1000) - GFn s t| ≤ 29 / 1000000 := by
   sorry
 
-/-- 第 392 行：「从而 $G(s_0,t_0)<4.130629<g_*$，其补角值亦低于 $g_*$」。 -/
-theorem GFn_row_two_lt {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000))
-    (hq : quarticZ Z = 0) :
-    GFn (s0Of Z) (t0Of Z) < 4130629 / 1000000 ∧ (4130629 / 1000000 : ℝ) < gStar ∧
-      π * uConst - GFn (s0Of Z) (t0Of Z) < gStar := by
+/-- 第 392 行：「从而 $G(s_0,t_0)<4.130629<g_*$，其补角值亦低于 $g_*$」。陈述对表第二行矩形内的内部驻点 $(s,t)$ 给出；
+用于 $(s_0(Z),t_0(Z))$ 时，驻点性由 `root_isInteriorStationaryG` 给出。 -/
+theorem GFn_row_two_lt {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 / 1000))
+    (ht : t ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000)) (hst : IsInteriorStationaryG s t) :
+    GFn s t < 4130629 / 1000000 ∧ (4130629 / 1000000 : ℝ) < gStar ∧
+      π * uConst - GFn s t < gStar := by
   sorry
 
 /-- 第 392 行：「第一行两候选值及边界上界 $4M$（其中 $M<1.027$）均严格小于 $g_*$」。 -/

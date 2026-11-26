@@ -10,7 +10,7 @@ public import LinearVolumeBound.Proposition41
 $$G(s,t)=3\Lambda(s)+2\Lambda(t)-6\Lambda(s+t)+u(3s+4t-3\pi),\qquad u=\frac{97}{500},\qquad
 C_*=\max_{0\le s,t\le\pi}G(s,t);$$
 第 5 节另记 $a=e^u$ 与 $b(s,t)=\Lambda(s)+\Lambda(t)-2\Lambda(s+t)+u(s+t)$，证命题 5.1 的三条，再在第 439 行
-完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节只写陈述，证明全留 `sorry`，次序照原稿推导。本节拆成五个文件，依次导入：`Section5Defs`（本文件，定义、锚点与命题 5.1 的陈述）、`Section5Interior`、`Section5Boundary`、`Section5Strip`、`Section5Band`：
+完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节只写陈述，证明全留 `sorry`，次序照原稿推导。本节拆成五个文件，导入关系为：`Section5Interior` 导入本文件（`Section5Defs`，定义、锚点与命题 5.1 的陈述）；`Section5Boundary` 与 `Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`：
 
 1. 第 362 行：直线 $s+t=\pi$ 内部不是极大点。
 2. 第 364 至 392 行：命题 5.1(1)，内部驻点化成四次方程、两个正根的区间、四条边界、二阶 Taylor 余项，
@@ -28,6 +28,7 @@ $G$、$b$、$J$ 分别叫 `GFn`、`bFn`、`JFn`，与第 4 节的 `gFun`（$g(w)
 ## Lean 的约定值
 
 - `Real.log 0 = 0`、负数取 `log |x|`：导数陈述都带 $\sin\ne0$ 的前提，表达式里的对数自变量在前提下为正。
+- `s+t≠π`（`IsInteriorStationaryG`、`IsInteriorStationaryB` 的一项）不能删。直线 $s+t=\pi$ 上 $\sin(s+t)=0$，对数自变量为 $0$，`Real.log 0 = 0` 使对数项取 $0$。对 `IsInteriorStationaryB`，删掉后直线上每一点都满足谓词：两条方程化为 $0=0$（$s,t\in(0,\pi)$ 时 $\sin s,\sin t\ne0$）。对 `IsInteriorStationaryG`，同样的化简给出 $\lvert2\sin s\rvert=a$ 与 $\lvert2\sin s\rvert=a^2$，两式矛盾（$a=e^u>1$），直线上没有点满足谓词，删掉这一项不增加解；这一项保留，使两个谓词的写法一致。
 - `sSup` 对无上界或空集取 $0$：`cStar` 是紧集上连续函数的像的上确界，像非空有界（`cStar_eq` 等陈述的证明要用到这一点），
   不落入约定值。
 - `zStar` 同样用 `sSup`：集合 $\{Z>0 : quarticZ\,Z=0\}$ 非空（`quarticZ_root_unique` 的存在部分），且以 $179174/100000$ 为上界（`quarticZ_pos_root_mem` 把每个正根放进两个开区间之一），不落入约定值。
