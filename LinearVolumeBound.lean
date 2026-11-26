@@ -9,6 +9,7 @@ import LinearVolumeBound.SectionFourPrime
 import LinearVolumeBound.Section8Numeric
 import LinearVolumeBound.Section9Drilling
 import LinearVolumeBound.Section9Packing
+import LinearVolumeBound.GeomStandardDefs
 import LinearVolumeBound.RacahSum
 import LinearVolumeBound.HyperboloidModel
 import LinearVolumeBound.KnotPremises
