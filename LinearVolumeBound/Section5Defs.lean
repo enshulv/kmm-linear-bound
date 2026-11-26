@@ -3,6 +3,7 @@ module
 public import LinearVolumeBound.LobachevskyEval
 public import LinearVolumeBound.Proposition41
 public import LinearVolumeBound.Section5NumericCore
+public import LinearVolumeBound.Section5NumericN1
 
 /-!
 # 第 5 节：$G(s,t)$、$C_*$ 与命题 5.1（原稿第 39 至 48、350 至 439 行）
@@ -82,22 +83,44 @@ theorem aConst_bounds : 1214 / 1000 < aConst ∧ aConst < 1215 / 1000 := by
 
 /-- 锚点：$b(\pi/4,\pi/4)=2C+\pi u/2\approx1.2207$，由第 275、346 行 $4/9<C<23/50$ 可得 $1.19<b<1.23$。 -/
 theorem bFn_pi_div_four : 119 / 100 < bFn (π / 4) (π / 4) ∧ bFn (π / 4) (π / 4) < 123 / 100 := by
-  sorry
+  unfold bFn uConst
+  rw [s5n1_lob_pi_div_four_double]
+  have h1 := four_ninths_lt_lobachevsky_pi_div_four
+  have h2 := lobachevsky_pi_div_four_lt
+  have hp := s5a_pi_gt
+  have hq := s5a_pi_lt
+  constructor <;> linarith
 
 /-- 锚点：$b(\pi/6,\pi/6)=2\Lambda(\pi/6)-2\Lambda(\pi/3)+\pi u/3\approx0.541470$。$s+t=\pi/3\ne\pi/2$，
 $\Lambda(s+t)$ 的系数由此钉住（理由同 `GFn_pi_div_six`）。 -/
 theorem bFn_pi_div_six : 5414 / 10000 < bFn (π / 6) (π / 6) ∧ bFn (π / 6) (π / 6) < 5415 / 10000 := by
-  sorry
+  unfold bFn uConst
+  rw [s5n1_lob_pi_div_six_double]
+  obtain ⟨h1, h2⟩ := lobachevsky_pi_div_six_sharp
+  have hp := s5a_pi_gt
+  have hq := s5a_pi_lt
+  constructor <;> linarith
 
 /-- 锚点：$G(\pi/4,\pi/4)=5C-5\pi u/4\approx1.5281$，由 $4/9<C<23/50$ 可得 $1.46<G<1.54$。 -/
 theorem GFn_pi_div_four : 146 / 100 < GFn (π / 4) (π / 4) ∧ GFn (π / 4) (π / 4) < 154 / 100 := by
-  sorry
+  unfold GFn uConst
+  rw [s5n1_lob_pi_div_four_double]
+  have h1 := four_ninths_lt_lobachevsky_pi_div_four
+  have h2 := lobachevsky_pi_div_four_lt
+  have hp := s5a_pi_gt
+  have hq := s5a_pi_lt
+  constructor <;> linarith
 
 /-- 锚点：$G(\pi/6,\pi/6)=5\Lambda(\pi/6)-6\Lambda(\pi/3)-11\pi u/6\approx-0.609889$。$s+t=\pi/3\ne\pi/2$，
 $\Lambda(s+t)$ 的系数由此钉住（`GFn_pi_div_four` 的 $s+t=\pi/2$ 时 $\Lambda(s+t)=0$，钉不住它）。 -/
 theorem GFn_pi_div_six :
     -6099 / 10000 < GFn (π / 6) (π / 6) ∧ GFn (π / 6) (π / 6) < -6098 / 10000 := by
-  sorry
+  unfold GFn uConst
+  rw [s5n1_lob_pi_div_six_double]
+  obtain ⟨h1, h2⟩ := lobachevsky_pi_div_six_sharp
+  have hp := s5a_pi_gt
+  have hq := s5a_pi_lt
+  constructor <;> linarith
 
 /-! ### 第 362 行：直线 $s+t=\pi$ 的内部
 
