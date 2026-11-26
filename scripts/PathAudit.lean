@@ -56,7 +56,15 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.cStar_gt, `LinearVolumeBound.GFn_rational_point_gt_413, "原稿第 577 行：$C_*>4.13$ 的有理点"⟩,
   ⟨`LinearVolumeBound.cStar_gt, `LinearVolumeBound.cStar_gt_of_GFn_rational_point, "原稿第 577 行：由有理点推出 $C_*>4.13$"⟩,
   ⟨`LinearVolumeBound.s4c_chord_bound, `LinearVolumeBound.b_ge_of_decomp, "弦界经分解界 `b_ge_of_decomp` 推出"⟩,
-  ⟨`LinearVolumeBound.helix_halfTurn_sSq, `LinearVolumeBound.spatial_dist_sq_eq, "半圈平方距离经 `spatial_dist_sq_eq` 推出"⟩
+  ⟨`LinearVolumeBound.helix_halfTurn_sSq, `LinearVolumeBound.spatial_dist_sq_eq, "半圈平方距离经 `spatial_dist_sq_eq` 推出"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.racahInner_eq_zero_of_le, "原稿第 175 行：$k\\ge r-1$ 时分子含因子 $[r]=0$ 的截断"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.aR_isPrimitiveRoot, "原稿第 95 行：所取的根是本原 $2r$ 次单位根（DKY 定理 1.1(2) 的前提）"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.symSixj_eq, "原稿第 97 行：面权开方分到两侧四面体"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.card_admissibleColorings_le, "原稿第 97 行：着色数至多 $r^{\\#\\text{边}}$"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.b_ge_of_decomp, "原稿第 728 行：沿 $f$ 分解 $w$"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.spatial_dist_sq_eq, "原稿第 607 行式 (8.1)：空间坐标差的范数"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.GeomStandard.gauss_bonnet_lens, "原稿第 744 行：透镜面积由 Gauss–Bonnet 推出，不是前提"⟩,
+  ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.GeomAuthor.lens_isosceles, "原稿第 744 行：由球面等腰三角形"⟩
 ]
 
 /-- 去掉 `private` 改写，得到源码里写的名字。 -/
