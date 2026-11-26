@@ -32,6 +32,9 @@ import LinearVolumeBound.Section5NumericN2
 import LinearVolumeBound.Section5NumericN3
 import LinearVolumeBound.Section5NumericN4
 import LinearVolumeBound.PremisesToy
+import LinearVolumeBound.AbelPlana
+import LinearVolumeBound.RectContour
+import LinearVolumeBound.Section3Strong
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary
 import LinearVolumeBound.Alt.PairingElementary
