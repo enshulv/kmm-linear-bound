@@ -23,10 +23,8 @@ theorem strip_boundary_lt :
   have hu : uConst = 97 / 500 := rfl
   have hπ : π < 315 / 100 := lt_of_lt_of_eq Real.pi_lt_d2 (by norm_num)
   obtain ⟨hJ, -, -⟩ := JFn_le_MConst
-  -- $M<1.027$ 是第 392 行的数值，即 `row_one_and_edges_lt` 的第三个合取，与 `b_band_*` 取得的界相同；
-  -- 根 $Z$ 由 `quarticZ_root_unique` 给出
-  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  -- $M<1.027$ 是原稿第 392 行的独立数值，由 `MConst_lt` 给出
+  have hM : MConst < 1027 / 1000 := MConst_lt
   -- $s=\pi$ 或 $t=\pi$、另一角在 $[0,\tau]$ 时用 $\Lambda\ge0$：$J(x)\le ux\le u\tau$
   have hJτ : ∀ x ∈ Icc 0 tauConst, JFn x ≤ uConst * (π / 12) := by
     intro x hx

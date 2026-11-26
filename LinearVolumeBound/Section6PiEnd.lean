@@ -11,7 +11,7 @@ public import LinearVolumeBound.Section7Lemma
 2. 第 449 至 452 行：第四行角为 $\pi$ 时，$E_\rho$ 写成十二项平均，每项不超过 $Q(s,t)$。
 3. 第 455 至 458 行：$Q<41/10$ 的三种情形。
 
-$0$-端角（引理 6.1）在 `Section6Lemma.lean`。本文件的证明已全部填完，不含 `sorry`。
+$0$-端角（引理 6.1）在 `Section6Lemma.lean`。
 
 角的范围：第 6 节的配置是「角精确取到端点」，所以八个角放在闭区间 $[0,\pi]$（`AnglesIcc`），不用第 4 节的
 `Reduced`（$[0,\pi)$）。

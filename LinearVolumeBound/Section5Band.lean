@@ -574,8 +574,7 @@ theorem b_band_one {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 (π / 8))
   have hpb := s5a_pi_lt
   have hpi := Real.pi_pos
   have hu : uConst = 97 / 500 := rfl
-  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  have hM : MConst < 1027 / 1000 := MConst_lt
   obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band (show (0 : ℝ) ≤ π / 8 by positivity)
   have key : bFn s0 t0 ≤ 164 / 100 := by
     rcases isMaxOn_bFn_band_cases (le_refl (0 : ℝ)) (show π / 8 ≤ π by linarith)
@@ -607,8 +606,7 @@ theorem b_band_two {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 8) (�
   have hpb := s5a_pi_lt
   have hpi := Real.pi_pos
   have hu : uConst = 97 / 500 := rfl
-  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  have hM : MConst < 1027 / 1000 := MConst_lt
   obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
     (show π / 8 ≤ π / 6 by linarith)
   have key : bFn s0 t0 ≤ 172 / 100 := by
@@ -647,8 +645,7 @@ theorem b_band_three {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 6) 
   have hpb := s5a_pi_lt
   have hpi := Real.pi_pos
   have hu : uConst = 97 / 500 := rfl
-  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  have hM : MConst < 1027 / 1000 := MConst_lt
   obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
     (show π / 6 ≤ π / 3 by linarith)
   have key : bFn s0 t0 ≤ 191 / 100 := by
@@ -687,8 +684,7 @@ theorem b_band_four {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (5 * π / 
   have hpb := s5a_pi_lt
   have hpi := Real.pi_pos
   have hu : uConst = 97 / 500 := rfl
-  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  have hM : MConst < 1027 / 1000 := MConst_lt
   obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
     (show 5 * π / 6 ≤ π by linarith)
   have key : bFn s0 t0 ≤ 164 / 100 := by

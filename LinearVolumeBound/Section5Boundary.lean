@@ -109,6 +109,12 @@ theorem s5b_sin_le_of_mem {β x : ℝ} (hβ0 : 0 ≤ β) (hβ2 : β ≤ π / 2) 
   · rw [← Real.sin_pi_sub x]
     exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith [hx.2])
 
+/-- 第 385 行：「$M=J(\pi-\beta)=\Lambda(\beta)+u(\pi-\beta)$」，给出 $M$ 的显式式子。 -/
+theorem MConst_eq : MConst = lobachevsky betaConst + uConst * (π - betaConst) := by
+  unfold MConst JFn
+  rw [lobachevsky_pi_sub_neg]
+  ring
+
 /-- 第 385 行：「$\max_{[0,\pi]}J=M:=J(\pi-\beta)=\Lambda(\beta)+u(\pi-\beta)\ge\pi u$」。 -/
 theorem JFn_le_MConst :
     (∀ t ∈ Icc 0 π, JFn t ≤ MConst) ∧
@@ -172,16 +178,13 @@ theorem JFn_le_MConst :
     rw [← hJπ]
     exact reg3 π ⟨by linarith, le_rfl⟩
   have hpu0 : 0 ≤ π * uConst := by unfold uConst; positivity
-  refine ⟨fun t ht => ?_, ?_, hpu⟩
+  refine ⟨fun t ht => ?_, MConst_eq, hpu⟩
   · rcases le_total t betaConst with h1 | h1
     · have := reg1 t ⟨ht.1, h1⟩
       linarith
     rcases le_total t (π - betaConst) with h2 | h2
     · exact reg2 t ⟨h1, h2⟩
     · exact reg3 t ⟨h2, ht.2⟩
-  · unfold MConst JFn
-    rw [lobachevsky_pi_sub_neg]
-    ring
 
 /-- 第 385 行：四边表达式 $G(\pi,t)=4J(t)$、$G(0,t)=4J(t)-3\pi u$、$G(s,\pi)=3J(s)+\pi u$、$G(s,0)=3J(s)-3\pi u$。 -/
 theorem GFn_edges (s t : ℝ) :
@@ -488,6 +491,18 @@ theorem GFn_row_two_lt {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 / 100
   unfold gStar
   linarith
 
+/-- 第 392 行：「$M<1.027$」。$M=\Lambda(\beta)+u(\pi-\beta)$，$\beta\in(0.424,0.425)\subset[0,\pi/6]$，$\Lambda$ 在该区间递增。 -/
+theorem MConst_lt : MConst < 1027 / 1000 := by
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have hu : uConst = 97 / 500 := rfl
+  have hβ : betaConst ∈ Ioo (424 / 1000 : ℝ) (425 / 1000) := s5n2_arcsin_mem
+  have hmono := lobachevsky_monotoneOn (a := betaConst) (b := 425 / 1000)
+    ⟨by linarith [hβ.1], by linarith [hβ.2]⟩ ⟨by norm_num, by linarith⟩ hβ.2.le
+  have hL := s5n2_lobachevsky_0425_lt
+  rw [MConst_eq, hu]
+  nlinarith [hβ.1]
+
 /-- 第 392 行：「第一行两候选值及边界上界 $4M$（其中 $M<1.027$）均严格小于 $g_*$」。 -/
 theorem row_one_and_edges_lt {Z : ℝ} (hZ : Z ∈ Ioo (38637 / 100000 : ℝ) (38639 / 100000))
     (hq : quarticZ Z = 0) :
@@ -499,15 +514,7 @@ theorem row_one_and_edges_lt {Z : ℝ} (hZ : Z ∈ Ioo (38637 / 100000 : ℝ) (3
   have hg : gStar = 413064 / 100000 := rfl
   obtain ⟨-, -, hrow⟩ := quartic_table_row_one hZ
   obtain ⟨hG1, hG2⟩ := hrow hq
-  -- $M=\Lambda(\beta)+u(\pi-\beta)$，$\beta\in(0.424,0.425)\subset[0,\pi/6]$，$\Lambda$ 在那里递增
-  obtain ⟨-, hMeq, -⟩ := JFn_le_MConst
-  have hβ : betaConst ∈ Ioo (424 / 1000 : ℝ) (425 / 1000) := s5n2_arcsin_mem
-  have hmono := lobachevsky_monotoneOn (a := betaConst) (b := 425 / 1000)
-    ⟨by linarith [hβ.1], by linarith [hβ.2]⟩ ⟨by norm_num, by linarith⟩ hβ.2.le
-  have hL := s5n2_lobachevsky_0425_lt
-  have hM : MConst < 1027 / 1000 := by
-    rw [hMeq, hu]
-    nlinarith [hβ.1]
+  have hM : MConst < 1027 / 1000 := MConst_lt
   refine ⟨by rw [hg]; linarith, by rw [hg, hu]; linarith, hM, by rw [hg]; linarith⟩
 
 /-- 常规补全：$G$ 在紧集 $[0,\pi]^2$ 上取到最大值（第 48 行的「max」）。 -/

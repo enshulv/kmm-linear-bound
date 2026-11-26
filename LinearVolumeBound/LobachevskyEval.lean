@@ -25,9 +25,9 @@ $B_{2k}$ 是 Bernoulli 数。各项为正，所以部分和是下界；$\zeta(2k
 在 $(0,\pi/2]$ 上公比至多 $1/4$，再用 $\Lambda(\pi-\theta)=-\Lambda(\theta)$（见 `LinearVolumeBound/Proposition41.lean` 的 `lobachevsky_pi_sub_neg`；本文件不导入该模块）把 $(\pi/2,\pi)$ 的自变量折回来。
 
 这是原稿没有给出的求值方法（第 5 节的表、第 7 节第 561 行），属于为继续检查而补的做法。
-证明路线（尚未写）：$\log(\sin\theta/\theta)=-\sum_k\zeta(2k)\theta^{2k}/(k\pi^{2k})$ 由 Euler 正弦乘积
-（`Real.tendsto_euler_sin_prod`）与 $\zeta(2k)$ 的 Bernoulli 公式（`hasSum_zeta_nat`）得出，
-再对右端逐项求导，用 `eq_lobachevsky_of_hasDerivAt` 式的导数唯一性接回 $\Lambda$。
+证明已完成：$\log(\sin\theta/\theta)=-\sum_k\zeta(2k)\theta^{2k}/(k\pi^{2k})$ 由 Euler 正弦乘积
+（`Real.tendsto_euler_sin_prod`，见 `s5a_hasSum_neg_log_euler_factor`）得出，$\zeta(2k)$ 经 `hasSum_zeta_nat` 的 Bernoulli 公式化为 $c_k$（`s5a_hasSum_zeta_lobCoeff`）。
+展开式 `hasSum_lobachevsky_bernoulli` 与余项界都已证毕。
 
 ## Lean 的约定值
 

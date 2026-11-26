@@ -15,8 +15,6 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 5. 第 500 至 504 行：$A_x$ 的上界与四个区域的估计。
 6. 第 506 行：$D>0$、$D=0$ 两种情形与紧性。
 
-全部陈述均已证出。
-
 记号：第 460 行的 $U=\Lambda(\pi/6)$ 直接写 `lobachevsky (π / 6)`（与第 7 节的 $U=4\sin^2s$ 不同）；$\ell_2=\log2$ 写
 `Real.log 2`；第 482 行的倾斜系数 $\lambda=-u+D/2$ 叫 `highTilt`，$D=-\log\rho$ 直接写 `-Real.log ρ`。
 
