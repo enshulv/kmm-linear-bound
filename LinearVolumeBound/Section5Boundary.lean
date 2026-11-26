@@ -70,6 +70,13 @@ theorem quartic_table_row_two {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) 
     s0Of Z ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) ∧ t0Of Z ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by
   sorry
 
+/-- 原稿第 392 行直接用驻点，没写由根回到驻点这一步；此处补出，属原稿省略步骤的最小修补。
+区间 $(1.79172,1.79174)$ 里的四次式根 $Z$ 给出的 $(s_0(Z),t_0(Z))$ 是 $G$ 的内部驻点。 -/
+theorem root_isInteriorStationaryG {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000))
+    (hq : quarticZ Z = 0) :
+    IsInteriorStationaryG (s0Of Z) (t0Of Z) := by
+  sorry
+
 /-- 表第二行的函数值：$4<G(0.830,1.728)<4.13060$（真值约 $4.1305707$）。 -/
 theorem GFn_rational_point_bounds :
     4 < GFn (830 / 1000) (1728 / 1000) ∧ GFn (830 / 1000) (1728 / 1000) < 413060 / 100000 := by
