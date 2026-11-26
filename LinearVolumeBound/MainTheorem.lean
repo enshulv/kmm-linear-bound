@@ -36,7 +36,8 @@ open Real Filter
 `coreE`（$E=\pi(49z/24-L)$，$z=7-4\sqrt3$，$L=\frac12\log\frac43$）。 -/
 theorem coreE_eq_theorem12 :
     coreE = π * (49 / 24 * (7 - 4 * Real.sqrt 3) - 1 / 2 * Real.log (4 / 3)) := by
-  sorry
+  unfold coreE lenL
+  rw [zN_eq]; ring
 
 /-! ### 第 583 行：代入命题 2.1
 
@@ -46,17 +47,29 @@ $|j_N(K)|\le AN^p\exp(C_*TN/(2\pi))$。」 -/
 /-- 命题 2.1 的假设对 $c=C_*$ 成立：Racah 公式用到 $a=2^k$ 的一步（作者字段 `racah_pow_two`，第 169 行）与第 175 行的
 截断把 $6j$-符号的模换成 `sixjAbs`，再用加强后的命题 3.1（`sixjAbs_le_cStar`）。写法同 `sixjHyp_cAbs`。 -/
 theorem sixjHyp_cStar (D : KnotData) (au : Sec2Author D) : SixjHyp D cStar := by
-  sorry
+  unfold SixjHyp SixjHypOf
+  intro a ha
+  obtain ⟨k, hk2, rfl⟩ := ha
+  obtain ⟨r₀, hr₀⟩ := au.racah_pow_two (2 ^ k) ⟨k, hk2, rfl⟩
+  obtain ⟨Ca, ba, hC⟩ := sixjAbs_le_cStar (2 ^ k) Nat.one_le_two_pow
+  refine ⟨Ca, ba, max r₀ 3, ?_⟩
+  unfold SixjBoundAtOf
+  intro r hr hodd col hcol
+  have hr3 : 3 ≤ r := le_trans (le_max_right _ _) hr
+  have hr0 : r₀ ≤ r := le_trans (le_max_left _ _) hr
+  rw [hr₀ r hr0 hodd col hcol, abs_sum_qMin_eq_sixjAbs _ (by omega) col]
+  exact hC r hodd hr3 (Nat.Coprime.pow_left k (Nat.coprime_two_left.2 hodd)) col hcol
 
 /-- 第 583 行：$|j_N(K)|\le AN^p\exp(C_*TN/(2\pi))$，对一切 $N\ge1$。$T$ 是 `KnotData` 里给定剖分的四面体数。 -/
 theorem jN_le_cStar (D : KnotData) (lit₂ : Sec2Literature D) (au : Sec2Author D) :
     ∃ A p : ℝ, ∀ N : ℕ, 1 ≤ N → ‖D.jN N‖ ≤ A * (N : ℝ) ^ p * Real.exp (cStar * D.T * N / (2 * π)) := by
-  sorry
+  exact proposition_2_1 D lit₂ au cStar_nonneg (sixjHyp_cStar D au)
 
 /-- 中间结论：$L(K)\le C_*T$（第 583 行的界与 `lle_of_bound`）。 -/
 theorem L_le_cStar_mul_T (D : KnotData) (lit₂ : Sec2Literature D) (au : Sec2Author D) :
     LLe D (cStar * D.T) := by
-  sorry
+  obtain ⟨A, p, h⟩ := jN_le_cStar D lit₂ au
+  exact lle_of_bound D (mul_nonneg cStar_nonneg (Nat.cast_nonneg _)) h
 
 /-! ### 第 791 至 805 行：完成定理 1.2
 
@@ -65,32 +78,55 @@ theorem L_le_cStar_mul_T (D : KnotData) (lit₂ : Sec2Literature D) (au : Sec2Au
 
 /-- 「$L(K)\le X$」对 $X$ 单调：$X\le Y$ 时由 `LLe D X` 得 `LLe D Y`。 -/
 theorem lle_mono {D : KnotData} {X Y : ℝ} (h : LLe D X) (hXY : X ≤ Y) : LLe D Y := by
-  sorry
+  intro ε hε
+  filter_upwards [h ε hε] with N hN
+  linarith
 
 /-- 第 799 行：「$C_*<4.130682$」与「$103/(2E)<6000$」相乘，$C_*\cdot\frac{103}{2E}<4.130682\cdot6000=24784.092<25000$。
 形状同 `cAbs_mul_density_lt`。 -/
 theorem cStar_mul_density_lt : cStar * (103 / (2 * coreE)) < 25000 := by
-  sorry
+  obtain ⟨hE, hd⟩ := coreE_bound
+  have hd0 : 0 < 103 / (2 * coreE) := div_pos (by norm_num) (by linarith)
+  calc cStar * (103 / (2 * coreE)) < (4130682 / 1000000) * (103 / (2 * coreE)) :=
+        mul_lt_mul_of_pos_right cStar_lt hd0
+    _ < (4130682 / 1000000) * 6000 := mul_lt_mul_of_pos_left hd (by norm_num)
+    _ < 25000 := by norm_num
 
 /-- 第 802 行的右半「$C_*\lfloor\frac{103}{2E}(V-\frac15)\rfloor<25000V$」，前提是取整值非负。 -/
 theorem cStar_floor_lt_of_nonneg {V : ℝ} (h : 0 ≤ ⌊103 / (2 * coreE) * (V - 1 / 5)⌋) :
     cStar * ((⌊103 / (2 * coreE) * (V - 1 / 5)⌋ : ℤ) : ℝ) < 25000 * V := by
-  sorry
+  obtain ⟨hE, _⟩ := coreE_bound
+  have hd0 : 0 < 103 / (2 * coreE) := div_pos (by norm_num) (by linarith)
+  have hfl := Int.floor_le (103 / (2 * coreE) * (V - 1 / 5))
+  have hx : 0 ≤ 103 / (2 * coreE) * (V - 1 / 5) := by
+    have : (0 : ℝ) ≤ ((⌊103 / (2 * coreE) * (V - 1 / 5)⌋ : ℤ) : ℝ) := by exact_mod_cast h
+    linarith
+  have hv : 0 ≤ V - 1 / 5 := nonneg_of_mul_nonneg_right (by linarith) hd0
+  have h1 := mul_le_mul_of_nonneg_left hfl cStar_nonneg
+  have h2 : cStar * (103 / (2 * coreE)) * (V - 1 / 5) ≤ 25000 * (V - 1 / 5) :=
+    mul_le_mul_of_nonneg_right cStar_mul_density_lt.le hv
+  nlinarith
 
 /-- 见证：$V=10$ 时 `cStar_floor_lt_of_nonneg` 的前提成立。 -/
 theorem cStar_floor_lt_of_nonneg_witness : 0 ≤ ⌊103 / (2 * coreE) * ((10 : ℝ) - 1 / 5)⌋ := by
-  sorry
+  obtain ⟨hE, _⟩ := coreE_bound
+  exact Int.floor_nonneg.2 (mul_nonneg (div_nonneg (by norm_num) (by linarith)) (by norm_num))
 
 /-- **定理 1.2**（第 72、802 行）：$L(K)\le C_*\left\lfloor\frac{103}{2E}\left(V_K-\frac15\right)\right\rfloor<25000V_K$。
+$E$ 在 Lean 中写作 `coreE`，与第 66 行的式子相等见 `coreE_eq_theorem12`。
 两组前提可同时满足见 `exists_premises`。 -/
 theorem theorem_1_2 (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D) :
     LLe D (cStar * ((⌊103 / (2 * coreE) * (D.volK - 1 / 5)⌋ : ℤ) : ℝ)) ∧
       cStar * ((⌊103 / (2 * coreE) * (D.volK - 1 / 5)⌋ : ℤ) : ℝ) < 25000 * D.volK := by
-  sorry
+  have hT := proposition_9_1 D lit.geom au.geom
+  have hT' : (D.T : ℝ) ≤ ((⌊103 / (2 * coreE) * (D.volK - 1 / 5)⌋ : ℤ) : ℝ) := by exact_mod_cast hT
+  have hnn : 0 ≤ ⌊103 / (2 * coreE) * (D.volK - 1 / 5)⌋ := le_trans (by positivity) hT
+  exact ⟨lle_mono (L_le_cStar_mul_T D lit.sec2 au.sec2)
+      (mul_le_mul_of_nonneg_left hT' cStar_nonneg), cStar_floor_lt_of_nonneg hnn⟩
 
 /-- 定理 1.2 写成与 `main_short` 同形：$L(K)<25000\,V_K$，即存在 $X<25000V_K$ 使 `LLe D X`。 -/
 theorem main_theorem (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D) :
     ∃ X : ℝ, X < 25000 * D.volK ∧ LLe D X := by
-  sorry
+  exact ⟨_, (theorem_1_2 D lit au).2, (theorem_1_2 D lit au).1⟩
 
 end LinearVolumeBound
