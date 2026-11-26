@@ -190,7 +190,37 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.hasDerivAt_fRho_snd, `LinearVolumeBound.hasDerivAt_lobachevskyRho, "原稿第 522 行：$\\Lambda_\\rho'$"⟩,
   ⟨`LinearVolumeBound.heronP_sin_eq_zero, `LinearVolumeBound.triangle_sides, "原稿第 528 行：外接圆半径为 1 的三角形，边长 $\\sqrt U,\\sqrt V,\\sqrt w$"⟩,
   ⟨`LinearVolumeBound.heronP_sin_eq_zero, `LinearVolumeBound.heron_area_sq, "原稿第 528、531 行：Heron 面积公式"⟩,
-  ⟨`LinearVolumeBound.heronP_sin_eq_zero, `LinearVolumeBound.area_eq_prod_div_four, "原稿第 528、531 行：面积等于三边积除以 4"⟩
+  ⟨`LinearVolumeBound.heronP_sin_eq_zero, `LinearVolumeBound.area_eq_prod_div_four, "原稿第 528、531 行：面积等于三边积除以 4"⟩,
+  -- 第 7 节数值与引理 7.1（7b）
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.isMaxOn_fRho_cases, "原稿第 518–520 行：最大点在边界上或是内部驻点"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.not_isLocalMax_fRho, "原稿第 520 行：直线 $s+t=\\pi$ 的内部无极值"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_fRho_le_of_le, "原稿第 520 行：由奇对称控制绝对值"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.isInteriorStationaryF_pi_sub, "原稿第 528 行：补角对称，设 $s+t\\in(0,\\pi)$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.stationary_wSt_mem, "原稿第 543 行：$w$ 的取值范围"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.rFn_root_mem, "原稿第 543 行：Descartes 符号法则定根"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.stationary_row_one_branch, "原稿第 545、549 行：第一行保留 $b_-$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.heronP_bPlus_row_one, "原稿第 545、549 行：第一行增根 $b_+$ 的 $P\\in(2,3)$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.stationary_row_two_branch, "原稿第 545、550 行：第二行保留 $b_+$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.heronP_bMinus_row_two, "原稿第 545、550 行：第二行增根 $b_-$ 的 $P\\in(-1,-0.7)$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.cos_eq_law_of_cosines, "原稿第 545 行：余弦定理定位驻角"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.rFn_bracket_row_one, "原稿第 552 行：第一行把根夹窄"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_sEight_sub_le, "原稿第 552 行：八项截断误差"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_centre_sum, "原稿第 550 行：第二行中心截断和"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_components, "原稿第 554–559 行：第二行各分量区间"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_centre_sum, "原稿第 549 行：第一行中心截断和"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_partials_lt, "原稿第 561 行：$|F_s|<11$、$|F_t|<18$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_rect_logs, "原稿第 561 行：矩形内的两个对数界"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_taylor, "原稿第 563–566 行：驻点处的二阶 Taylor 展开"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.s5n2_taylor_unit, "原稿第 566 行：一元二阶 Taylor 余项"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_second_deriv_lobachevskyRho_le, "原稿第 563 行：$|\\Lambda_\\rho''|\\le24$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_rect_cot, "原稿第 563 行：$|\\cot t|,|\\cot(s+t)|<3$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.taylor_const_lt, "原稿第 566 行：余项常数 $<1/800$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_final_num, "原稿第 569 行：$3.934+1/800+7/500<79/20$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_stationary_cases, "原稿第 571 行：边界驻点 $y^4=\\delta+\\rho y^2$ 的锐角解"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_acute_close, "原稿第 571 行：锐角解与 $0.472$ 相差不到 $1/1000$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_value_at_rational, "原稿第 571 行：$4(S_8(0.472)-2\\Lambda(0.472))$ 的区间"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_deriv_lt, "原稿第 571 行：邻域内一阶导数 $<16$"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.fRho_edges_lt, "原稿第 571 行：两类边界上 $|F_\\rho|<27/10$"⟩
 ]
 
 /-- 去掉 `private` 改写，得到源码里写的名字。 -/

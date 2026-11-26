@@ -628,7 +628,7 @@ theorem triangle_sides {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π) 
     rw [← e3, show 4 * Real.sin (π - s - t) ^ 2 = (2 * Real.sin (π - s - t)) ^ 2 by ring,
       Real.sqrt_sq (by positivity)]
 
-/-- 第 528 行的余弦定理（三角形形式）：边 $2\sin s$、$2\sin t$ 的夹角为 $\pi-s-t$，对边为 $2\sin(\pi-s-t)$，
+/-- Heron 公式推导所用的余弦定理（常规补全，三角形形式）：边 $2\sin s$、$2\sin t$ 的夹角为 $\pi-s-t$，对边为 $2\sin(\pi-s-t)$，
 故 $w=U+V-2\sqrt U\sqrt V\cos(\pi-s-t)$。由和角公式与 $\sin^2+\cos^2=1$ 化为三角恒等式。 -/
 theorem s7a_triangle_law_cos {s t U V w : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
     (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t) :
@@ -642,9 +642,9 @@ theorem s7a_triangle_law_cos {s t U V w : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : 
   linear_combination 4 * Real.sin s ^ 2 * Real.sin_sq_add_cos_sq t +
     4 * Real.sin t ^ 2 * Real.sin_sq_add_cos_sq s
 
-/-- 第 531 行的 Heron 面积公式：内角 $s,t,\pi-s-t$、边 $\sqrt U,\sqrt V,\sqrt w$ 的三角形，面积
+/-- 第 528 行的 Heron 面积公式：内角 $s,t,\pi-s-t$、边 $\sqrt U,\sqrt V,\sqrt w$ 的三角形，面积
 $S=\tfrac12\sqrt U\sqrt V\sin(\pi-s-t)$ 满足 $16S^2=2UV+2Uw+2Vw-U^2-V^2-w^2$。
-原文（第 531 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
+原文（第 528 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
 theorem heron_area_sq {s t U V w S : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
     (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t)
     (hS : S = 1 / 2 * Real.sqrt U * Real.sqrt V * Real.sin (π - s - t)) :
@@ -657,9 +657,9 @@ theorem heron_area_sq {s t U V w S : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t
   linear_combination (4 * Real.sqrt U ^ 2 * Real.sqrt V ^ 2) * hpy +
     (4 * Real.sqrt V ^ 2) * hU2 + (4 * U) * hV2
 
-/-- 第 531 行「面积 $=$ 三边积 $/4$」：$S=\frac12\sqrt U\sqrt V\sin(\pi-s-t)=\sqrt U\sqrt V\sqrt w/4$。
+/-- 第 528 行「面积 $=$ 三边积 $/4$」：$S=\frac12\sqrt U\sqrt V\sin(\pi-s-t)=\sqrt U\sqrt V\sqrt w/4$。
 外接圆半径为 $1$ 时边长为对角正弦的二倍，由正弦定理（`triangle_sides`）推出。
-原文（第 531 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
+原文（第 528 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
 theorem area_eq_prod_div_four {s t U V w S : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
     (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t)
     (hS : S = 1 / 2 * Real.sqrt U * Real.sqrt V * Real.sin (π - s - t)) :
