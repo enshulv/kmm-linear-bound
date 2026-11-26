@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.Section5Boundary
+public import LinearVolumeBound.Section5NumericN4
 
 /-!
 # 第 5 节：命题 5.1(3) 与 $S=4\pi$ 含大角分支（原稿第 413 至 439 行）
@@ -183,28 +184,80 @@ theorem b_table_pi_div_eight :
     Real.cot (π / 8) ^ 2 < 8 ∧
       ∀ st ∈ Ioo 0 (π - π / 8), 2 * aConst * Real.sin (st + π / 8) ^ 2 = Real.sin st →
         st ∈ Ioo (2112 / 1000 : ℝ) (2114 / 1000) ∧ bFn st (π / 8) ≤ 163 / 100 := by
-  sorry
+  have h8 : Real.cot (π / 8) ^ 2 < 8 := s5n4_cot_sq_lt s5n4_sin_pi_div_eight_gt
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  refine ⟨h8, fun st hst heq => ?_⟩
+  obtain ⟨st0, -, -, huniq, -⟩ := bFn_le_max_of_cot_sq_lt
+    (show π / 8 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) h8
+  obtain ⟨r, hr, hreq⟩ := s5n4_ivt (t := π / 8) (by norm_num)
+    s5n4_root_2112_pos s5n4_root_2114_neg
+  have hr' : r ∈ Ioo 0 (π - π / 8) := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hst_eq : st = r := (huniq st hst heq).trans (huniq r hr' hreq).symm
+  rw [hst_eq]
+  exact ⟨hr, s5n4_bFn_eight_le hr.1.le hr.2.le⟩
 
 /-- 表第二行：$t=\pi/6$，$s_t\in(1.951,1.952)$，$b(s_t,t)\le1.72$（真值约 $1.951341$、$1.71614$）。 -/
 theorem b_table_pi_div_six :
     Real.cot (π / 6) ^ 2 < 8 ∧
       ∀ st ∈ Ioo 0 (π - π / 6), 2 * aConst * Real.sin (st + π / 6) ^ 2 = Real.sin st →
         st ∈ Ioo (1951 / 1000 : ℝ) (1952 / 1000) ∧ bFn st (π / 6) ≤ 172 / 100 := by
-  sorry
+  have hs6 : 1 / 3 < Real.sin (π / 6) := by rw [Real.sin_pi_div_six]; norm_num
+  have h8 : Real.cot (π / 6) ^ 2 < 8 := s5n4_cot_sq_lt hs6
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  refine ⟨h8, fun st hst heq => ?_⟩
+  obtain ⟨st0, -, -, huniq, -⟩ := bFn_le_max_of_cot_sq_lt
+    (show π / 6 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) h8
+  obtain ⟨r, hr, hreq⟩ := s5n4_ivt (t := π / 6) (by norm_num)
+    s5n4_root_1951_pos s5n4_root_1952_neg
+  have hr' : r ∈ Ioo 0 (π - π / 6) := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hst_eq : st = r := (huniq st hst heq).trans (huniq r hr' hreq).symm
+  rw [hst_eq]
+  exact ⟨hr, s5n4_bFn_six_le hr.1.le hr.2.le⟩
 
 /-- 表第三行：$t=\pi/3$，$s_t\in(1.403,1.404)$，$b(s_t,t)\le1.91$（真值约 $1.403480$、$1.90088$）。 -/
 theorem b_table_pi_div_three :
     Real.cot (π / 3) ^ 2 < 8 ∧
       ∀ st ∈ Ioo 0 (π - π / 3), 2 * aConst * Real.sin (st + π / 3) ^ 2 = Real.sin st →
         st ∈ Ioo (1403 / 1000 : ℝ) (1404 / 1000) ∧ bFn st (π / 3) ≤ 191 / 100 := by
-  sorry
+  have hs3 : 1 / 3 < Real.sin (π / 3) := by
+    rw [Real.sin_pi_div_three]
+    have h17 : (17 / 10 : ℝ) < Real.sqrt 3 := by
+      rw [Real.lt_sqrt (by norm_num)]; norm_num
+    linarith
+  have h8 : Real.cot (π / 3) ^ 2 < 8 := s5n4_cot_sq_lt hs3
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  refine ⟨h8, fun st hst heq => ?_⟩
+  obtain ⟨st0, -, -, huniq, -⟩ := bFn_le_max_of_cot_sq_lt
+    (show π / 3 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) h8
+  obtain ⟨r, hr, hreq⟩ := s5n4_ivt (t := π / 3) (by norm_num)
+    s5n4_root_1403_pos s5n4_root_1404_neg
+  have hr' : r ∈ Ioo 0 (π - π / 3) := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hst_eq : st = r := (huniq st hst heq).trans (huniq r hr' hreq).symm
+  rw [hst_eq]
+  exact ⟨hr, s5n4_bFn_three_le hr.1.le hr.2.le⟩
 
 /-- 表第四行：$t=5\pi/6$，$s_t\in(0.219,0.220)$，$b(s_t,t)\le1.37$（真值约 $0.219488$、$1.35755$）。 -/
 theorem b_table_five_pi_div_six :
     Real.cot (5 * π / 6) ^ 2 < 8 ∧
       ∀ st ∈ Ioo 0 (π - 5 * π / 6), 2 * aConst * Real.sin (st + 5 * π / 6) ^ 2 = Real.sin st →
         st ∈ Ioo (219 / 1000 : ℝ) (220 / 1000) ∧ bFn st (5 * π / 6) ≤ 137 / 100 := by
-  sorry
+  have hs5 : 1 / 3 < Real.sin (5 * π / 6) := by
+    rw [show 5 * π / 6 = π - π / 6 by ring, Real.sin_pi_sub, Real.sin_pi_div_six]; norm_num
+  have h8 : Real.cot (5 * π / 6) ^ 2 < 8 := s5n4_cot_sq_lt hs5
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  refine ⟨h8, fun st hst heq => ?_⟩
+  obtain ⟨st0, -, -, huniq, -⟩ := bFn_le_max_of_cot_sq_lt
+    (show 5 * π / 6 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) h8
+  obtain ⟨r, hr, hreq⟩ := s5n4_ivt (t := 5 * π / 6) (by norm_num)
+    s5n4_root_0219_pos s5n4_root_0220_neg
+  have hr' : r ∈ Ioo 0 (π - 5 * π / 6) := ⟨by linarith [hr.1], by linarith [hr.2]⟩
+  have hst_eq : st = r := (huniq st hst heq).trans (huniq r hr' hreq).symm
+  rw [hst_eq]
+  exact ⟨hr, s5n4_bFn_five_le hr.1.le hr.2.le⟩
 
 /-! ### 命题 5.1(3) 的证明：四个带（第 422 至 429 行） -/
 
@@ -299,18 +352,145 @@ $v\in(0.104,0.105)$」（真值约 $0.104274$）。 -/
 theorem band_stationary_mem {t : ℝ} (ht : t ∈ Icc 0 (π / 3))
     (heq : Real.sin t * (1 - Real.sin t ^ 2) = 1 / (8 * aConst)) :
     t ∈ Ioo (104 / 1000 : ℝ) (105 / 1000) := by
-  sorry
+  obtain ⟨ht0, ht1⟩ := ht
+  have hp0 := s5a_pi_gt
+  have hp1 := s5a_pi_lt
+  have hpi := Real.pi_pos
+  obtain ⟨ha1, ha2⟩ := aConst_bounds
+  obtain ⟨hcon, h18a, h18b, hmono⟩ := cubic_shape
+  have hx0 : 0 ≤ Real.sin t := Real.sin_nonneg_of_nonneg_of_le_pi ht0 (by linarith)
+  have hx1 : Real.sin t ≤ Real.sqrt 3 / 2 := by
+    have h := Real.sin_le_sin_of_le_of_le_pi_div_two (x := t) (y := π / 3)
+      (by linarith) (by linarith) ht1
+    rwa [Real.sin_pi_div_three] at h
+  have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hs3p : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+  have hle15 : (1 / 5 : ℝ) ≤ Real.sqrt 3 / 2 := by nlinarith
+  have hc1 : (10288 / 100000 : ℝ) < 1 / (8 * aConst) := by
+    rw [lt_div_iff₀ (by positivity)]; linarith
+  have hc2 : 1 / (8 * aConst) < (10297 / 100000 : ℝ) := by
+    rw [div_lt_iff₀ (by positivity)]; linarith
+  -- 端点符号一：$\sin t\le1/5$（若 $\sin t>1/5$，凹性使 $x-x^3$ 在 $[1/5,\sqrt3/2]$ 上不小于两端点值的较小者 $>1/8$）
+  have hx5 : Real.sin t ≤ 1 / 5 := by
+    by_contra hc
+    push_neg at hc
+    have hmin := hcon.min_le_of_mem_Icc (Set.left_mem_Icc.2 hle15) (Set.right_mem_Icc.2 hle15)
+      (show Real.sin t ∈ Icc (1 / 5 : ℝ) (Real.sqrt 3 / 2) from ⟨hc.le, hx1⟩)
+    have hgt : 1 / 8 < Real.sin t * (1 - Real.sin t ^ 2) :=
+      lt_of_lt_of_le (lt_min h18a h18b) hmin
+    linarith
+  -- 端点符号二：$t>0.104$（若 $t\le0.104$，则 $\sin t\le\sin0.104\le0.10382$，单调性给 $x-x^3\le0.1027<c$）
+  have hlo : 104 / 1000 < t := by
+    by_contra hcon'
+    push_neg at hcon'
+    have hX := s5n4_sin_bnd (x := 104 / 1000) (by norm_num) (by norm_num)
+    have hXb : Real.sin (104 / 1000) ≤ 10382 / 100000 := le_trans hX.2 (by norm_num)
+    have hsle : Real.sin t ≤ Real.sin (104 / 1000) :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) hcon'
+    have hf := hmono.monotoneOn (show Real.sin t ∈ Icc (0 : ℝ) (1 / 5) from ⟨hx0, hx5⟩)
+      (show (10382 / 100000 : ℝ) ∈ Icc (0 : ℝ) (1 / 5) from ⟨by norm_num, by norm_num⟩)
+      (hsle.trans hXb)
+    have h3 : Real.sin t * (1 - Real.sin t ^ 2) ≤ (10382 / 100000 : ℝ) * (1 - (10382 / 100000 : ℝ) ^ 2) := hf
+    have h4 : (10382 / 100000 : ℝ) * (1 - (10382 / 100000 : ℝ) ^ 2) < 10288 / 100000 := by norm_num
+    linarith
+  -- 端点符号三：$t<0.105$（若 $t\ge0.105$，则 $\sin t\ge0.1048$，单调性给 $x-x^3\ge0.10365>c$）
+  have hup : t < 105 / 1000 := by
+    by_contra hcon'
+    push_neg at hcon'
+    have hY := s5n4_sin_bnd (x := 105 / 1000) (by norm_num) (by norm_num)
+    have hYb : 1048 / 10000 ≤ Real.sin (105 / 1000) := le_trans (by norm_num) hY.1
+    have hsge : Real.sin (105 / 1000) ≤ Real.sin t :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) hcon'
+    have hf := hmono.monotoneOn (show (1048 / 10000 : ℝ) ∈ Icc (0 : ℝ) (1 / 5) from ⟨by norm_num, by norm_num⟩)
+      (show Real.sin t ∈ Icc (0 : ℝ) (1 / 5) from ⟨hx0, hx5⟩) (hYb.trans hsge)
+    have h3 : (1048 / 10000 : ℝ) * (1 - (1048 / 10000 : ℝ) ^ 2) ≤ Real.sin t * (1 - Real.sin t ^ 2) := hf
+    have h4 : (10297 / 100000 : ℝ) < (1048 / 10000 : ℝ) * (1 - (1048 / 10000 : ℝ) ^ 2) := by norm_num
+    linarith
+  exact ⟨hlo, hup⟩
 
 /-- 第 422 行：「满足 $b(v,v)<0$ 及 $b(\pi-v,\pi-v)<1.44$」（真值约 $-0.2068$、$1.4257$）。 -/
 theorem band_stationary_values {v : ℝ} (hv : v ∈ Ioo (104 / 1000 : ℝ) (105 / 1000))
     (heq : Real.sin v * (1 - Real.sin v ^ 2) = 1 / (8 * aConst)) :
     bFn v v < 0 ∧ bFn (π - v) (π - v) < 144 / 100 := by
-  sorry
+  obtain ⟨hv1, hv2⟩ := hv
+  have hp0 := s5a_pi_gt
+  have hp1 := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hu : uConst = 97 / 500 := rfl
+  have hL0 : lobachevsky (104 / 1000) ≤ lobachevsky v :=
+    lobachevsky_monotoneOn (show (104 / 1000 : ℝ) ∈ Icc 0 (π / 6) from ⟨by norm_num, by linarith⟩)
+      (show v ∈ Icc 0 (π / 6) from ⟨by linarith, by linarith⟩) hv1.le
+  have hL1 : lobachevsky v ≤ lobachevsky (105 / 1000) :=
+    lobachevsky_monotoneOn (show v ∈ Icc 0 (π / 6) from ⟨by linarith, by linarith⟩)
+      (show (105 / 1000 : ℝ) ∈ Icc 0 (π / 6) from ⟨by norm_num, by linarith⟩) hv2.le
+  have hL2 : lobachevsky (208 / 1000) ≤ lobachevsky (2 * v) :=
+    lobachevsky_monotoneOn (show (208 / 1000 : ℝ) ∈ Icc 0 (π / 6) from ⟨by norm_num, by linarith⟩)
+      (show 2 * v ∈ Icc 0 (π / 6) from ⟨by linarith, by linarith⟩) (by linarith)
+  have hL3 : lobachevsky (2 * v) ≤ lobachevsky (21 / 100) :=
+    lobachevsky_monotoneOn (show 2 * v ∈ Icc 0 (π / 6) from ⟨by linarith, by linarith⟩)
+      (show (21 / 100 : ℝ) ∈ Icc 0 (π / 6) from ⟨by norm_num, by linarith⟩) (by linarith)
+  have hb1 : bFn v v = 2 * lobachevsky v - 2 * lobachevsky (2 * v) + 97 / 500 * (2 * v) := by
+    unfold bFn
+    rw [← two_mul v, hu]
+    ring
+  have hb2 : bFn (π - v) (π - v) =
+      -(2 * lobachevsky v - 2 * lobachevsky (2 * v)) + 97 / 500 * (2 * π - 2 * v) := by
+    unfold bFn
+    rw [show (π - v) + (π - v) = π - (2 * v - π) by ring, lobachevsky_pi_sub_neg (2 * v - π),
+      lobachevsky_pi_sub_neg v, hu]
+    have e : lobachevsky (2 * v - π) = lobachevsky (2 * v) := by
+      rw [← lobachevsky_add_pi (2 * v - π)]
+      congr 1
+      ring
+    rw [e]
+    ring
+  have P104 := s5n4_lob_104
+  have P105 := s5n4_lob_105
+  have P208 := s5n4_lob_208
+  have P21 := s5n4_lob_21
+  constructor
+  · linarith [hb1, P105.2, P208.1, hL1, hL2]
+  · linarith [hb2, hL0, hL3, P104.1, P21.2, hp1]
 
 /-- 见证：存在 $v\in(0.104,0.105)$ 满足 `band_stationary_values` 的驻点方程（前提可满足，真值约 $0.104274$）。 -/
 theorem band_stationary_witness :
     ∃ v ∈ Ioo (104 / 1000 : ℝ) (105 / 1000), Real.sin v * (1 - Real.sin v ^ 2) = 1 / (8 * aConst) := by
-  sorry
+  obtain ⟨hcon, h18a, h18b, hmono⟩ := cubic_shape
+  obtain ⟨ha1, ha2⟩ := aConst_bounds
+  have hp0 := s5a_pi_gt
+  have hp1 := s5a_pi_lt
+  have hg : ContinuousOn (fun v : ℝ => Real.sin v * (1 - Real.sin v ^ 2) - 1 / (8 * aConst))
+      (Icc (104 / 1000 : ℝ) (105 / 1000)) := by
+    fun_prop
+  have hA : (fun v : ℝ => Real.sin v * (1 - Real.sin v ^ 2) - 1 / (8 * aConst)) (104 / 1000) < 0 := by
+    have hX := s5n4_sin_bnd (x := 104 / 1000) (by norm_num) (by norm_num)
+    have hXb : Real.sin (104 / 1000) ≤ 10382 / 100000 := le_trans hX.2 (by norm_num)
+    have hx0 : 0 ≤ Real.sin (104 / 1000) := Real.sin_nonneg_of_nonneg_of_le_pi (by norm_num) (by linarith)
+    have hf := hmono.monotoneOn (show Real.sin (104 / 1000) ∈ Icc (0 : ℝ) (1 / 5) from ⟨hx0, by linarith⟩)
+      (show (10382 / 100000 : ℝ) ∈ Icc (0 : ℝ) (1 / 5) from ⟨by norm_num, by norm_num⟩) hXb
+    have h3 : Real.sin (104 / 1000) * (1 - Real.sin (104 / 1000) ^ 2) ≤
+        (10382 / 100000 : ℝ) * (1 - (10382 / 100000 : ℝ) ^ 2) := hf
+    have h4 : (10382 / 100000 : ℝ) * (1 - (10382 / 100000 : ℝ) ^ 2) < 10288 / 100000 := by norm_num
+    have hc1 : (10288 / 100000 : ℝ) < 1 / (8 * aConst) := by
+      rw [lt_div_iff₀ (by positivity)]; linarith
+    show Real.sin (104 / 1000) * (1 - Real.sin (104 / 1000) ^ 2) - 1 / (8 * aConst) < 0
+    linarith
+  have hB : 0 < (fun v : ℝ => Real.sin v * (1 - Real.sin v ^ 2) - 1 / (8 * aConst)) (105 / 1000) := by
+    have hY := s5n4_sin_bnd (x := 105 / 1000) (by norm_num) (by norm_num)
+    have hYb : 1048 / 10000 ≤ Real.sin (105 / 1000) := le_trans (by norm_num) hY.1
+    have hY1 : Real.sin (105 / 1000) ≤ 1 / 5 :=
+      (Real.sin_lt (by norm_num : (0 : ℝ) < 105 / 1000)).le.trans (by norm_num)
+    have hf := hmono.monotoneOn (show (1048 / 10000 : ℝ) ∈ Icc (0 : ℝ) (1 / 5) from ⟨by norm_num, by norm_num⟩)
+      (show Real.sin (105 / 1000) ∈ Icc (0 : ℝ) (1 / 5) from ⟨by linarith, hY1⟩) hYb
+    have h3 : (1048 / 10000 : ℝ) * (1 - (1048 / 10000 : ℝ) ^ 2) ≤
+        Real.sin (105 / 1000) * (1 - Real.sin (105 / 1000) ^ 2) := hf
+    have h4 : (10297 / 100000 : ℝ) < (1048 / 10000 : ℝ) * (1 - (1048 / 10000 : ℝ) ^ 2) := by norm_num
+    have hc2 : 1 / (8 * aConst) < (10297 / 100000 : ℝ) := by
+      rw [div_lt_iff₀ (by positivity)]; linarith
+    show 0 < Real.sin (105 / 1000) * (1 - Real.sin (105 / 1000) ^ 2) - 1 / (8 * aConst)
+    linarith
+  obtain ⟨v, hv, hv0⟩ := intermediate_value_Ioo (by norm_num : (104 / 1000 : ℝ) ≤ 105 / 1000) hg ⟨hA, hB⟩
+  exact ⟨v, hv, by simp only at hv0; linarith⟩
 
 /-- 第 422 行：带 $5\pi/6\le t\le\pi$ 中的驻点是 $\pi-v$，即 $\pi-t\in(0.104,0.105)$。 -/
 theorem band_stationary_mem_four {t : ℝ} (ht : t ∈ Icc (5 * π / 6) π)
@@ -390,19 +570,154 @@ theorem isMaxOn_bFn_band_cases {a b s t : ℝ} (ha : 0 ≤ a) (hb : b ≤ π) (h
 
 /-- 第 424 至 429 行表第一行：$t\in[0,\pi/8]$ 时 $b(s,t)\le1.64$。 -/
 theorem b_band_one {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 (π / 8)) : bFn s t ≤ 164 / 100 := by
-  sorry
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hu : uConst = 97 / 500 := rfl
+  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band (show (0 : ℝ) ≤ π / 8 by positivity)
+  have key : bFn s0 t0 ≤ 164 / 100 := by
+    rcases isMaxOn_bFn_band_cases (le_refl (0 : ℝ)) (show π / 8 ≤ π by linarith)
+      (show (0 : ℝ) ≤ π / 8 by positivity) hs0 ht0 hmax with h | h | h | h | ⟨hs', ht', hst, h1, h2⟩
+    · rw [h, (bFn_outer_edges t0).2]
+      linarith [JFn_le_MConst.1 t0 ⟨ht0.1, by linarith [ht0.2]⟩]
+    · rw [h, (bFn_outer_edges t0).1, hu]
+      linarith [JFn_le_MConst.1 t0 ⟨ht0.1, by linarith [ht0.2]⟩]
+    · rw [h, s5b_bFn_comm, (bFn_outer_edges s0).2]
+      linarith [JFn_le_MConst.1 s0 ⟨hs0.1, hs0.2⟩]
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show π / 8 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_pi_div_eight.1
+      rw [h]
+      have hB : bFn π (π / 8) ≤ 164 / 100 := by
+        rw [(bFn_outer_edges (π / 8)).1, hu]
+        linarith [JFn_le_MConst.1 (π / 8) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_pi_div_eight.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · obtain ⟨hst_eq, heq_t⟩ := bFn_stationary_eq hs' ht' hst h1 h2
+      have hv := band_stationary_mem (t := t0) ⟨ht0.1, by linarith [ht0.2]⟩ heq_t
+      have hsv := (band_stationary_values hv heq_t).1
+      rw [hst_eq]
+      linarith
+  exact (hmax s hs t ht).trans key
 
 /-- 表第二行：$t\in[\pi/8,\pi/6]$ 时 $b(s,t)\le1.72$。 -/
 theorem b_band_two {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 8) (π / 6)) : bFn s t ≤ 172 / 100 := by
-  sorry
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hu : uConst = 97 / 500 := rfl
+  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
+    (show π / 8 ≤ π / 6 by linarith)
+  have key : bFn s0 t0 ≤ 172 / 100 := by
+    rcases isMaxOn_bFn_band_cases (show (0 : ℝ) ≤ π / 8 by positivity)
+      (show π / 6 ≤ π by linarith) (show π / 8 ≤ π / 6 by linarith) hs0 ht0 hmax
+      with h | h | h | h | ⟨hs', ht', hst, h1, h2⟩
+    · rw [h, (bFn_outer_edges t0).2]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · rw [h, (bFn_outer_edges t0).1, hu]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show π / 8 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_pi_div_eight.1
+      rw [h]
+      have hB : bFn π (π / 8) ≤ 172 / 100 := by
+        rw [(bFn_outer_edges (π / 8)).1, hu]
+        linarith [JFn_le_MConst.1 (π / 8) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_pi_div_eight.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show π / 6 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_pi_div_six.1
+      rw [h]
+      have hB : bFn π (π / 6) ≤ 172 / 100 := by
+        rw [(bFn_outer_edges (π / 6)).1, hu]
+        linarith [JFn_le_MConst.1 (π / 6) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_pi_div_six.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · obtain ⟨hst_eq, heq_t⟩ := bFn_stationary_eq hs' ht' hst h1 h2
+      have hv := band_stationary_mem (t := t0) ⟨by linarith [ht0.1], by linarith [ht0.2]⟩ heq_t
+      rw [hst_eq]
+      linarith [hv.2, ht0.1]
+  exact (hmax s hs t ht).trans key
 
 /-- 表第三行：$t\in[\pi/6,\pi/3]$ 时 $b(s,t)\le1.91$。 -/
 theorem b_band_three {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 6) (π / 3)) : bFn s t ≤ 191 / 100 := by
-  sorry
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hu : uConst = 97 / 500 := rfl
+  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
+    (show π / 6 ≤ π / 3 by linarith)
+  have key : bFn s0 t0 ≤ 191 / 100 := by
+    rcases isMaxOn_bFn_band_cases (show (0 : ℝ) ≤ π / 6 by positivity)
+      (show π / 3 ≤ π by linarith) (show π / 6 ≤ π / 3 by linarith) hs0 ht0 hmax
+      with h | h | h | h | ⟨hs', ht', hst, h1, h2⟩
+    · rw [h, (bFn_outer_edges t0).2]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · rw [h, (bFn_outer_edges t0).1, hu]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show π / 6 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_pi_div_six.1
+      rw [h]
+      have hB : bFn π (π / 6) ≤ 191 / 100 := by
+        rw [(bFn_outer_edges (π / 6)).1, hu]
+        linarith [JFn_le_MConst.1 (π / 6) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_pi_div_six.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show π / 3 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_pi_div_three.1
+      rw [h]
+      have hB : bFn π (π / 3) ≤ 191 / 100 := by
+        rw [(bFn_outer_edges (π / 3)).1, hu]
+        linarith [JFn_le_MConst.1 (π / 3) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_pi_div_three.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · obtain ⟨hst_eq, heq_t⟩ := bFn_stationary_eq hs' ht' hst h1 h2
+      have hv := band_stationary_mem (t := t0) ⟨by linarith [ht0.1], by linarith [ht0.2]⟩ heq_t
+      rw [hst_eq]
+      linarith [hv.2, ht0.1]
+  exact (hmax s hs t ht).trans key
 
 /-- 表第四行：$t\in[5\pi/6,\pi]$ 时 $b(s,t)\le1.64$。 -/
 theorem b_band_four {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (5 * π / 6) π) : bFn s t ≤ 164 / 100 := by
-  sorry
+  have hpa := s5a_pi_gt
+  have hpb := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hu : uConst = 97 / 500 := rfl
+  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
+  obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_bFn_band
+    (show 5 * π / 6 ≤ π by linarith)
+  have key : bFn s0 t0 ≤ 164 / 100 := by
+    rcases isMaxOn_bFn_band_cases (show (0 : ℝ) ≤ 5 * π / 6 by positivity) (le_refl π)
+      (show 5 * π / 6 ≤ π by linarith) hs0 ht0 hmax
+      with h | h | h | h | ⟨hs', ht', hst, h1, h2⟩
+    · rw [h, (bFn_outer_edges t0).2]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · rw [h, (bFn_outer_edges t0).1, hu]
+      linarith [JFn_le_MConst.1 t0 ⟨by linarith [ht0.1], by linarith [ht0.2]⟩]
+    · obtain ⟨st, hst, heq', -, hmx⟩ := bFn_le_max_of_cot_sq_lt
+        (show 5 * π / 6 ∈ Ioo 0 π from ⟨by positivity, by linarith⟩) b_table_five_pi_div_six.1
+      rw [h]
+      have hB : bFn π (5 * π / 6) ≤ 164 / 100 := by
+        rw [(bFn_outer_edges (5 * π / 6)).1, hu]
+        linarith [JFn_le_MConst.1 (5 * π / 6) ⟨by positivity, by linarith⟩]
+      have hD := (b_table_five_pi_div_six.2 st hst heq').2
+      exact (hmx s0 hs0).trans (max_le hB (by linarith))
+    · rw [h, s5b_bFn_comm, (bFn_outer_edges s0).1, hu]
+      linarith [JFn_le_MConst.1 s0 ⟨hs0.1, hs0.2⟩]
+    · obtain ⟨hst_eq, heq_t⟩ := bFn_stationary_eq hs' ht' hst h1 h2
+      have hv := band_stationary_mem_four (t := t0) ⟨by linarith [ht0.1], by linarith [ht0.2]⟩ heq_t
+      have heq_v : Real.sin (π - t0) * (1 - Real.sin (π - t0) ^ 2) = 1 / (8 * aConst) := by
+        rw [Real.sin_pi_sub]; exact heq_t
+      have hw := (band_stationary_values hv heq_v).2
+      rw [sub_sub_cancel] at hw
+      rw [hst_eq]
+      linarith
+  exact (hmax s hs t ht).trans key
 
 /-! ### 命题 5.1(3) 的证明：三种情形（第 431 至 437 行） -/
 
@@ -478,7 +793,17 @@ theorem case_low_sign_eq (t z : ℝ) :
 
 /-- 第 437 行：「由 $2a\sin^2(\pi/24)<\sin(\pi/8)$ 知导数为负」的数值不等式（约 $0.0414<0.3827$）。 -/
 theorem two_a_sin_sq_pi_div_24_lt : 2 * aConst * Real.sin (π / 24) ^ 2 < Real.sin (π / 8) := by
-  sorry
+  obtain ⟨ha1, ha2⟩ := aConst_bounds
+  have hp1 := s5a_pi_lt
+  have hpi := Real.pi_pos
+  have hs8 := s5n4_sin_pi_div_eight_gt
+  have h1 : Real.sin (π / 24) ≤ π / 24 := (Real.sin_lt (by positivity)).le
+  have h0 : 0 ≤ Real.sin (π / 24) := Real.sin_nonneg_of_nonneg_of_le_pi (by positivity) (by linarith)
+  have h2 : Real.sin (π / 24) ^ 2 ≤ (π / 24) ^ 2 := pow_le_pow_left₀ h0 h1 2
+  have h5 : (π / 24) ^ 2 ≤ 1 / 50 := by nlinarith [Real.pi_pos]
+  have h4 : 2 * aConst * Real.sin (π / 24) ^ 2 ≤ 2 * (1215 / 1000) * Real.sin (π / 24) ^ 2 := by
+    nlinarith [sq_nonneg (Real.sin (π / 24))]
+  linarith
 
 /-- 第 437 行：「当 $h_1\le t$ 时第一项随 $h_1$ 递减、第二项递增」，即 $h_1\mapsto2a\sin^2(t-h_1)$ 在 $[0,t]$ 上严格递减，
 $h_1\mapsto\sin h_1$ 在 $[0,t]$ 上严格递增。 -/
@@ -692,7 +1017,7 @@ theorem bFn_z0_antitoneOn : AntitoneOn (fun t => bFn zConst t) (Icc (π / 8) (π
 
 /-- 第 437 行：「结合 $b(z_0,\pi/8)<1.19$ 与 $b(z_0,\pi/6)<0.62$」（真值约 $1.18045$、$0.60947=\pi u$）。 -/
 theorem bFn_z0_values : bFn zConst (π / 8) < 119 / 100 ∧ bFn zConst (π / 6) < 62 / 100 := by
-  sorry
+  exact ⟨s5n4_bFn_z0_eight, s5n4_bFn_z0_six⟩
 
 /-- 第 437 行：「在两子区间上分别有 $3(1.72)+1.19-4\pi u<g_*$ 及 $3(1.91)+0.62-4\pi u<g_*$」（两式都约为 $3.912$）。 -/
 theorem case_low_bounds :
