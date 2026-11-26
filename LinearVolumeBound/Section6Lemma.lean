@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.Section6PiEnd
+public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 
 /-!
 # 第 6 节（二）：$0$-端角与引理 6.1（原稿第 460 至 506 行）
@@ -108,34 +109,495 @@ theorem dilog_quarter : 2676 / 10000 < dilog (1 / 4) ∧ dilog (1 / 4) < 2677 / 
   · linarith [hfin.1]
   · linarith [hfin.2]
 
+/-- 本模块内部：$0.2876<\log(4/3)<0.2877$（$\log(1+1/3)=2\sum_k 7^{-2k-1}/(2k+1)$，取前两项、前三项加几何余项）。 -/
+private theorem s6b2_log_four_thirds_bounds :
+    2876 / 10000 < Real.log (4 / 3) ∧ Real.log (4 / 3) < 2877 / 10000 := by
+  have h := Real.hasSum_log_one_add_inv (a := (3 : ℝ)) (by norm_num)
+  rw [show (1 : ℝ) + 3⁻¹ = 4 / 3 by norm_num] at h
+  have hnn : ∀ k : ℕ, 0 ≤ 2 * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * 3 + 1)) ^ (2 * k + 1) :=
+    fun k => by positivity
+  have hL := sum_le_hasSum (Finset.range 2) (fun k _ => hnn k) h
+  have ht := (hasSum_nat_add_iff' 3).mpr h
+  have hgeo := (hasSum_geometric_of_lt_one (r := (1 / 49 : ℝ)) (by norm_num) (by norm_num)).mul_left
+    (2 * (1 / 7 : ℝ) ^ 7)
+  have hle : ∀ n : ℕ, 2 * (1 / (2 * ((n + 3 : ℕ) : ℝ) + 1)) * (1 / (2 * 3 + 1)) ^ (2 * (n + 3) + 1) ≤
+      2 * (1 / 7 : ℝ) ^ 7 * (1 / 49 : ℝ) ^ n := by
+    intro n
+    have hp : (1 / (2 * 3 + 1) : ℝ) ^ (2 * (n + 3) + 1) = (1 / 7 : ℝ) ^ 7 * (1 / 49 : ℝ) ^ n := by
+      rw [show (1 / 49 : ℝ) = (1 / 7) ^ 2 by norm_num, ← pow_mul, ← pow_add]
+      norm_num
+      ring_nf
+    have hden : 1 / (2 * ((n + 3 : ℕ) : ℝ) + 1) ≤ 1 := by
+      rw [div_le_one (by positivity)]
+      push_cast
+      linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+    rw [hp]
+    have hpos : (0 : ℝ) ≤ (1 / 7 : ℝ) ^ 7 * (1 / 49 : ℝ) ^ n := by positivity
+    nlinarith
+  have hT := hasSum_le hle ht hgeo
+  constructor
+  · have : (2876 / 10000 : ℝ) < ∑ k ∈ Finset.range 2,
+        2 * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * 3 + 1)) ^ (2 * k + 1) := by
+      norm_num [Finset.sum_range_succ]
+    linarith
+  · have : ∑ k ∈ Finset.range 3, 2 * (1 / (2 * (k : ℝ) + 1)) * (1 / (2 * 3 + 1)) ^ (2 * k + 1) +
+        2 * (1 / 7 : ℝ) ^ 7 * (1 - 1 / 49)⁻¹ < 2877 / 10000 := by
+      norm_num [Finset.sum_range_succ]
+    linarith
+
 /-- 锚点：$\rho=1$ 时 $\lambda=-u$；$\rho=3/4$ 时 $\lambda=-u+\log(4/3)/2\approx-0.050159$。 -/
 theorem highTilt_anchor :
     highTilt 1 = -uConst ∧ -51 / 1000 < highTilt (3 / 4) ∧ highTilt (3 / 4) < -50 / 1000 := by
-  sorry
+  have hlog : -Real.log (3 / 4 : ℝ) = Real.log (4 / 3) := by
+    rw [← Real.log_inv]; norm_num
+  have hb := s6b2_log_four_thirds_bounds
+  unfold highTilt uConst
+  rw [Real.log_one, hlog]
+  refine ⟨by ring, ?_, ?_⟩ <;> linarith [hb.1, hb.2]
 
 /-- 锚点：「特别地 $G_1=G$」（第 494 行）。 -/
 theorem gRho_one (s t : ℝ) : gRho 1 s t = GFn s t := by
-  sorry
+  unfold gRho fRho GFn
+  rw [highTilt_anchor.1, lobachevskyRho_one, lobachevskyRho_one]
+  ring
+
+/-- 本模块内部：$\tanh(x/2)=(e^x-1)/(e^x+1)$。 -/
+private theorem s6b2_tanh_half_eq (x : ℝ) : Real.tanh (x / 2) = (Real.exp x - 1) / (Real.exp x + 1) := by
+  have he : Real.exp x = Real.exp (x / 2) ^ 2 := by
+    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hpos := Real.exp_pos (x / 2)
+  rw [Real.tanh_eq, he, Real.exp_neg]
+  field_simp
+
+/-- 本模块内部：$x=-\log w$ 时 $\tanh(x/2)=(1-w)/(1+w)$。 -/
+private theorem s6b2_tanh_half_neg_log {w : ℝ} (hw : 0 < w) :
+    Real.tanh (-Real.log w / 2) = (1 - w) / (1 + w) := by
+  rw [s6b2_tanh_half_eq, Real.exp_neg, Real.exp_log hw]
+  field_simp
+
+/-- 本模块内部：$x\ge0$ 时 $\tanh(x/2)\ge0$。 -/
+private theorem s6b2_tanh_half_nonneg {x : ℝ} (hx : 0 ≤ x) : 0 ≤ Real.tanh (x / 2) := by
+  rw [s6b2_tanh_half_eq]
+  have h1 : 1 ≤ Real.exp x := Real.one_le_exp hx
+  positivity
+
+/-- 本模块内部：$x\ge0$ 时 $\tanh(x/2)\le x/2$（等价于 $(2-x)e^x\le2+x$）。 -/
+private theorem s6b2_tanh_half_le {x : ℝ} (hx : 0 ≤ x) : Real.tanh (x / 2) ≤ x / 2 := by
+  have key : (2 - x) * Real.exp x ≤ 2 + x := by
+    have := s5b_le_of_hasDerivAt_nonneg (f := fun y => (2 + y) - (2 - y) * Real.exp y)
+      (f' := fun y => 1 - (1 - y) * Real.exp y) hx (by fun_prop)
+      (fun y _ => by
+        have h := ((hasDerivAt_id' y).const_add 2).sub
+          (((hasDerivAt_id' y).const_sub 2).mul (Real.hasDerivAt_exp y))
+        exact h.congr_deriv (by ring))
+      (fun y _ => by
+        have h1 := Real.add_one_le_exp (-y)
+        have h2 : Real.exp (-y) * Real.exp y = 1 := by rw [← Real.exp_add]; simp
+        nlinarith [Real.exp_pos y])
+    simp at this
+    linarith
+  rw [s6b2_tanh_half_eq, div_le_div_iff₀ (by positivity) (by norm_num)]
+  nlinarith
+
+/-- 本模块内部：$x\mapsto A_x(\theta)$ 连续。 -/
+private theorem s6b2_continuous_aX_fst (θ : ℝ) : Continuous (fun x => aX x θ) := by
+  have e : (fun x => aX x θ) = fun x => Real.arctan ((Real.exp x - 1) / (Real.exp x + 1) * Real.cot θ) := by
+    funext x; unfold aX; rw [s6b2_tanh_half_eq]
+  rw [e]
+  have : ∀ x, Real.exp x + 1 ≠ 0 := fun x => by positivity
+  fun_prop (disch := exact this _)
+
+/-- 本模块内部：实部为正的复数辐角为 $\arctan(\mathrm{Im}/\mathrm{Re})$。 -/
+private theorem s6b2_arg_eq_arctan {z : ℂ} (h : 0 < z.re) : Complex.arg z = Real.arctan (z.im / z.re) := by
+  have habs := Complex.abs_arg_lt_pi_div_two_iff.2 (Or.inl h)
+  rw [← Complex.tan_arg, Real.arctan_tan (by linarith [neg_abs_le (Complex.arg z)])
+    (by linarith [le_abs_self (Complex.arg z)])]
+
+/-- 本模块内部：$\sum_{n\ge1}w^n\sin(2n\theta)/n=\arctan\frac{w\sin2\theta}{1-w\cos2\theta}$（$0<w<1$），取 $-\log(1-we^{2i\theta})$ 级数的虚部。 -/
+private theorem s6b2_hasSum_radial {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 1) :
+    HasSum (fun n : ℕ => w ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1))
+      (Real.arctan (w * Real.sin (2 * θ) / (1 - w * Real.cos (2 * θ)))) := by
+  set z : ℂ := (w : ℂ) * Complex.exp (((2 * θ : ℝ) : ℂ) * Complex.I) with hz
+  have hnorm : ‖z‖ < 1 := by
+    rw [hz, norm_mul, Complex.norm_exp_ofReal_mul_I, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_pos hw0, mul_one]
+    exact hw1
+  have h := Complex.imCLM.hasSum (Complex.hasSum_taylorSeries_neg_log' hnorm)
+  have hterm : ∀ n : ℕ, Complex.imCLM (z ^ (n + 1) / ((n : ℂ) + 1)) =
+      w ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) := by
+    intro n
+    have hp : z ^ (n + 1) = ((w ^ (n + 1) : ℝ) : ℂ) *
+        Complex.exp (((2 * ((n : ℝ) + 1) * θ : ℝ) : ℂ) * Complex.I) := by
+      rw [hz, mul_pow, ← Complex.exp_nat_mul]
+      push_cast
+      ring_nf
+    have hd : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
+    rw [Complex.imCLM_apply, hp, hd, Complex.div_ofReal_im, Complex.im_ofReal_mul,
+      Complex.exp_ofReal_mul_I_im]
+  have hval : Complex.imCLM (-Complex.log (1 - z)) =
+      Real.arctan (w * Real.sin (2 * θ) / (1 - w * Real.cos (2 * θ))) := by
+    have hre : (1 - z).re = 1 - w * Real.cos (2 * θ) := by
+      rw [hz, Complex.sub_re, Complex.one_re, Complex.re_ofReal_mul, Complex.exp_ofReal_mul_I_re]
+    have him : (1 - z).im = -(w * Real.sin (2 * θ)) := by
+      rw [hz, Complex.sub_im, Complex.one_im, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im, zero_sub]
+    have hpos : 0 < 1 - w * Real.cos (2 * θ) := by
+      nlinarith [Real.cos_le_one (2 * θ), Real.neg_one_le_cos (2 * θ)]
+    rw [Complex.imCLM_apply, Complex.neg_im, Complex.log_im, s6b2_arg_eq_arctan (hre ▸ hpos), hre, him,
+      neg_div, Real.arctan_neg, neg_neg]
+  rw [← hval]
+  exact h.congr_fun (fun n => (hterm n).symm) |>.congr_fun (fun n => rfl)
+
+/-- 本模块内部：$0<\theta<\pi$ 时 $\arctan(\cot\theta)=\pi/2-\theta$。 -/
+private theorem s6b2_arctan_cot {θ : ℝ} (hθ : θ ∈ Ioo 0 π) : Real.arctan (Real.cot θ) = π / 2 - θ := by
+  have ht : Real.tan (π / 2 - θ) = Real.cot θ := by
+    rw [Real.tan_eq_sin_div_cos, Real.sin_pi_div_two_sub, Real.cos_pi_div_two_sub, Real.cot_eq_cos_div_sin]
+  rw [← ht, Real.arctan_tan (by linarith [hθ.2]) (by linarith [hθ.1])]
+
+/-- 本模块内部：$\arctan\frac{w\sin2\theta}{1-w\cos2\theta}=\pi/2-\theta-\arctan(\frac{1-w}{1+w}\cot\theta)$（反正切差角公式）。 -/
+private theorem s6b2_radial_arctan_eq {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 1) (hθ : θ ∈ Ioo 0 π) :
+    Real.arctan (w * Real.sin (2 * θ) / (1 - w * Real.cos (2 * θ))) =
+      π / 2 - θ - Real.arctan ((1 - w) / (1 + w) * Real.cot θ) := by
+  set c := Real.cot θ with hc
+  set k := (1 - w) / (1 + w) with hk
+  have hS : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ.1 hθ.2
+  have hk0 : 0 ≤ k := div_nonneg (by linarith) (by linarith)
+  have hmul : c * -(k * c) < 1 := by nlinarith [mul_self_nonneg c]
+  rw [← s6b2_arctan_cot hθ, ← hc, show Real.arctan c - Real.arctan (k * c) =
+    Real.arctan c + Real.arctan (-(k * c)) by rw [Real.arctan_neg]; ring, Real.arctan_add hmul]
+  congr 1
+  have hden : 0 < 1 - w * Real.cos (2 * θ) := by
+    nlinarith [Real.cos_le_one (2 * θ), Real.neg_one_le_cos (2 * θ)]
+  have hsc := Real.sin_sq_add_cos_sq θ
+  rw [hc, hk, Real.cot_eq_cos_div_sin, Real.sin_two_mul, Real.cos_two_mul]
+  rw [Real.cos_two_mul] at hden
+  have h1w : (0 : ℝ) < 1 + w := by linarith
+  field_simp
+  have hD : Real.sin θ ^ 2 * (1 + w) - -(Real.cos θ ^ 2 * (1 - w)) ≠ 0 := by
+    have : 0 < Real.sin θ ^ 2 * (1 + w) := by positivity
+    nlinarith [sq_nonneg (Real.cos θ)]
+  rw [eq_div_iff hD]
+  linear_combination (2 * w * Real.cos θ * (1 + w)) * hsc
+
+/-- 本模块内部：第 494 行的径向导数恒等式（`two_mul_lobRhoRadial_eq` 的证明）。 -/
+private theorem s6b2_two_mul_lobRhoRadial {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 1) (hθ : θ ∈ Ioo 0 π) :
+    2 * w * lobRhoRadial w θ = π / 2 - θ - aX (-Real.log w) θ := by
+  have hs := s6b2_hasSum_radial (θ := θ) hw0 hw1
+  have e : 2 * w * lobRhoRadial w θ =
+      ∑' n : ℕ, w ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) := by
+    unfold lobRhoRadial
+    rw [← mul_assoc, show 2 * w * (1 / 2 : ℝ) = w by ring, ← tsum_mul_left]
+    refine tsum_congr fun n => ?_
+    ring
+  rw [e, hs.tsum_eq, s6b2_radial_arctan_eq hw0 hw1 hθ, aX, s6b2_tanh_half_neg_log hw0]
+
+/-- 本模块内部：$0<\rho\le1$、$0<\theta<\pi$ 时 $\Lambda_\rho(\theta)-\Lambda(\theta)=-\frac12\int_0^{-\log\rho}(\pi/2-\theta-A_x(\theta))\,dx$：对 $x\mapsto\Lambda_{e^{-x}}(\theta)$ 用微积分基本定理（换元 $x=-\log w$），$x=0$ 端由径向连续性接上 $\Lambda_1=\Lambda$。 -/
+private theorem s6b2_lobRho_sub_lob {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hθ : θ ∈ Ioo 0 π) :
+    lobachevskyRho ρ θ - lobachevsky θ =
+      -(1 / 2) * ∫ x in (0 : ℝ)..(-Real.log ρ), (π / 2 - θ - aX x θ) := by
+  have hD : 0 ≤ -Real.log ρ := by linarith [Real.log_nonpos hρ0.le hρ1]
+  have hcont : ContinuousOn (fun x => lobachevskyRho (Real.exp (-x)) θ) (Icc 0 (-Real.log ρ)) := by
+    refine (continuousOn_lobachevskyRho_radial θ).comp (by fun_prop) ?_
+    intro x hx
+    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (by linarith [hx.1])⟩
+  have hderiv : ∀ x ∈ Ioo 0 (-Real.log ρ), HasDerivAt (fun x => lobachevskyRho (Real.exp (-x)) θ)
+      (-(1 / 2) * (π / 2 - θ - aX x θ)) x := by
+    intro x hx
+    have hw0 : 0 < Real.exp (-x) := Real.exp_pos _
+    have hw1 : Real.exp (-x) < 1 := Real.exp_lt_one_iff.2 (by linarith [hx.1])
+    have h := (hasDerivAt_lobachevskyRho_radial (t := θ) hw0 hw1).comp x
+      ((Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x))
+    refine h.congr_deriv ?_
+    have hr := s6b2_two_mul_lobRhoRadial hw0 hw1 hθ
+    rw [Real.log_exp, neg_neg] at hr
+    rw [← hr]
+    ring
+  have hint : IntervalIntegrable (fun x => -(1 / 2) * (π / 2 - θ - aX x θ)) MeasureTheory.volume 0
+      (-Real.log ρ) :=
+    (continuous_const.mul (continuous_const.sub (s6b2_continuous_aX_fst θ))).intervalIntegrable _ _
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hD hcont hderiv hint
+  rw [intervalIntegral.integral_const_mul] at hftc
+  rw [hftc]
+  simp only [neg_neg, Real.exp_log hρ0, neg_zero, Real.exp_zero, lobachevskyRho_one]
+
+/-- 本模块内部：$x\mapsto A_x(\theta)$ 在任意区间上可积。 -/
+private theorem s6b2_intervalIntegrable_aX (θ a b : ℝ) :
+    IntervalIntegrable (fun x => aX x θ) MeasureTheory.volume a b :=
+  (s6b2_continuous_aX_fst θ).intervalIntegrable _ _
+
+/-- 本模块内部：第 497 行的积分式（`gRho_sub_GFn` 的证明，前提放宽到 $0<\rho\le1$）。 -/
+private theorem s6b2_gRho_sub_GFn {ρ s t : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hs : s ∈ Ioo 0 π) (ht : t ∈ Ioo 0 π) :
+    gRho ρ s t - GFn s t =
+      -(π * -Real.log ρ) / 4 + 1 / 2 * ∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t) := by
+  have hs' := s6b2_lobRho_sub_lob hρ0 hρ1 hs
+  have ht' := s6b2_lobRho_sub_lob hρ0 hρ1 ht
+  have e : ∀ θ : ℝ, ∫ x in (0 : ℝ)..(-Real.log ρ), (π / 2 - θ - aX x θ) =
+      (-Real.log ρ) * (π / 2 - θ) - ∫ x in (0 : ℝ)..(-Real.log ρ), aX x θ := by
+    intro θ
+    rw [intervalIntegral.integral_sub intervalIntegrable_const (s6b2_intervalIntegrable_aX θ _ _),
+      intervalIntegral.integral_const, smul_eq_mul, sub_zero]
+  have e3 : ∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t) =
+      3 * (∫ x in (0 : ℝ)..(-Real.log ρ), aX x s) + 4 * ∫ x in (0 : ℝ)..(-Real.log ρ), aX x t := by
+    rw [intervalIntegral.integral_add ((s6b2_intervalIntegrable_aX s _ _).const_mul 3)
+      ((s6b2_intervalIntegrable_aX t _ _).const_mul 4), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul]
+  rw [e] at hs' ht'
+  rw [e3]
+  unfold gRho fRho GFn highTilt
+  linear_combination 3 * hs' + 4 * ht'
+
+/-- 本模块内部：$0\le y\le0.14$ 时 $\arctan y\ge0.98y$（由 $\tan z\le z/(1-z^2/2)$）。 -/
+private theorem s6b2_arctan_ge {y : ℝ} (h0 : 0 ≤ y) (h1 : y ≤ 14 / 100) : 98 / 100 * y ≤ Real.arctan y := by
+  set z := 98 / 100 * y with hz
+  have hz0 : 0 ≤ z := by positivity
+  have hz1 : z < π / 2 := by linarith [Real.pi_gt_three]
+  have hcos : 1 - z ^ 2 / 2 ≤ Real.cos z := Real.one_sub_sq_div_two_le_cos
+  have hcpos : 0 < 1 - z ^ 2 / 2 := by nlinarith
+  have htan : Real.tan z ≤ y := by
+    rw [Real.tan_eq_sin_div_cos, div_le_iff₀ (by linarith)]
+    have hs := Real.sin_le hz0
+    nlinarith
+  calc z = Real.arctan (Real.tan z) := (Real.arctan_tan (by linarith) hz1).symm
+    _ ≤ Real.arctan y := Real.arctan_le_arctan_iff.2 htan
+
+/-- 本模块内部：$-0.14\le y\le0$ 时 $\arctan y\le0.98y$。 -/
+private theorem s6b2_arctan_le_of_neg {y : ℝ} (h0 : -(14 / 100) ≤ y) (h1 : y ≤ 0) :
+    Real.arctan y ≤ 98 / 100 * y := by
+  have := s6b2_arctan_ge (y := -y) (by linarith) (by linarith)
+  rw [Real.arctan_neg] at this
+  linarith
+
+/-- 本模块内部：$0\le x\le\log(4/3)$ 时 $\tanh(x/2)\ge3x/7$。 -/
+private theorem s6b2_tanh_half_ge {x : ℝ} (h0 : 0 ≤ x) (h1 : x ≤ Real.log (4 / 3)) :
+    3 / 7 * x ≤ Real.tanh (x / 2) := by
+  rw [s6b2_tanh_half_eq, le_div_iff₀ (by positivity)]
+  have he : Real.exp x ≤ 4 / 3 := by
+    calc Real.exp x ≤ Real.exp (Real.log (4 / 3)) := Real.exp_le_exp.2 h1
+      _ = 4 / 3 := Real.exp_log (by norm_num)
+  have ha := Real.add_one_le_exp x
+  nlinarith
+
+/-- 本模块内部：$0.91<\cot0.83<0.92$（写成 $\pi/4+b$，真值约 $0.91457$）。 -/
+private theorem s6b2_cot_083 : 91 / 100 < Real.cot (83 / 100) ∧ Real.cot (83 / 100) < 92 / 100 := by
+  set b := 83 / 100 - π / 4 with hb
+  have hb0 : 446 / 10000 < b := by linarith [Real.pi_lt_d4]
+  have hb1 : b < 44625 / 1000000 := by linarith [Real.pi_gt_d4]
+  have he : (83 / 100 : ℝ) = π / 4 + b := by rw [hb]; ring
+  have hs1 := Real.sin_le (by linarith : (0 : ℝ) ≤ b)
+  have hs0 := Real.sin_gt_sub_cube (by linarith : (0 : ℝ) < b)
+  have hc0 : 1 - b ^ 2 / 2 ≤ Real.cos b := Real.one_sub_sq_div_two_le_cos
+  have hc1 := Real.cos_le_one b
+  have hsq : 0 < Real.sqrt 2 / 2 := by positivity
+  have hcos : Real.cos (83 / 100) = Real.sqrt 2 / 2 * (Real.cos b - Real.sin b) := by
+    rw [he, Real.cos_add, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hsin : Real.sin (83 / 100) = Real.sqrt 2 / 2 * (Real.cos b + Real.sin b) := by
+    rw [he, Real.sin_add, Real.cos_pi_div_four, Real.sin_pi_div_four]; ring
+  have hpos : 0 < Real.cos b + Real.sin b := by nlinarith
+  rw [Real.cot_eq_cos_div_sin, hcos, hsin, mul_div_mul_left _ _ hsq.ne']
+  constructor
+  · rw [lt_div_iff₀ hpos]; nlinarith
+  · rw [div_lt_iff₀ hpos]; nlinarith
+
+/-- 本模块内部：$-0.16<\cot1.728<-0.155$（写成 $\pi/2+a$，真值约 $-0.15857$）。 -/
+private theorem s6b2_cot_1728 : -(16 / 100) < Real.cot (1728 / 1000) ∧ Real.cot (1728 / 1000) < -(155 / 1000) := by
+  set a := 1728 / 1000 - π / 2 with ha
+  have ha0 : 1572 / 10000 < a := by linarith [Real.pi_lt_d4]
+  have ha1 : a < 15725 / 100000 := by linarith [Real.pi_gt_d4]
+  have he : (1728 / 1000 : ℝ) = a + π / 2 := by rw [ha]; ring
+  have hs1 := Real.sin_le (by linarith : (0 : ℝ) ≤ a)
+  have hs0 := Real.sin_gt_sub_cube (by linarith : (0 : ℝ) < a)
+  have hc0 : 1 - a ^ 2 / 2 ≤ Real.cos a := Real.one_sub_sq_div_two_le_cos
+  have hc1 := Real.cos_le_one a
+  have hcpos : 0 < Real.cos a := by nlinarith
+  rw [Real.cot_eq_cos_div_sin, he, Real.cos_add_pi_div_two, Real.sin_add_pi_div_two, neg_div]
+  constructor
+  · rw [neg_lt_neg_iff, div_lt_iff₀ hcpos]; nlinarith
+  · rw [neg_lt_neg_iff, lt_div_iff₀ hcpos]; nlinarith
 
 /-- 锚点：$G_{3/4}(0.83,1.728)\approx3.926295$（$G(0.83,1.728)\approx4.130571$）。 -/
 theorem gRho_three_quarters_anchor :
     392 / 100 < gRho (3 / 4) (83 / 100) (1728 / 1000) ∧ gRho (3 / 4) (83 / 100) (1728 / 1000) < 393 / 100 := by
-  sorry
+  have hpi3 := Real.pi_gt_three
+  have hpl := Real.pi_lt_d4
+  have hpg := Real.pi_gt_d4
+  have hs : (83 / 100 : ℝ) ∈ Ioo 0 π := ⟨by norm_num, by linarith⟩
+  have ht : (1728 / 1000 : ℝ) ∈ Ioo 0 π := ⟨by norm_num, by linarith⟩
+  have hform := s6b2_gRho_sub_GFn (ρ := 3 / 4) (by norm_num) (by norm_num) hs ht
+  have hlog : -Real.log (3 / 4 : ℝ) = Real.log (4 / 3) := by
+    rw [← Real.log_inv]; norm_num
+  rw [hlog] at hform
+  obtain ⟨hD0, hD1⟩ := s6b2_log_four_thirds_bounds
+  set D := Real.log (4 / 3) with hDdef
+  obtain ⟨hcs0, hcs1⟩ := s6b2_cot_083
+  obtain ⟨hct0, hct1⟩ := s6b2_cot_1728
+  have hG0 := GFn_rational_point_gt_413
+  have hG1 := GFn_rational_point_bounds.2
+  rw [show (830 / 1000 : ℝ) = 83 / 100 by norm_num] at hG0 hG1
+  set cs := Real.cot (83 / 100) with hcs
+  set ct := Real.cot (1728 / 1000) with hct
+  have hDpos : (0 : ℝ) ≤ D := by linarith
+  have hxD : ∀ x ∈ Icc (0 : ℝ) D, 3 / 7 * x ≤ Real.tanh (x / 2) ∧ Real.tanh (x / 2) ≤ x / 2 ∧
+      x / 2 ≤ 14385 / 100000 := fun x hx =>
+    ⟨s6b2_tanh_half_ge hx.1 hx.2, s6b2_tanh_half_le hx.1, by linarith [hx.2]⟩
+  -- 被积函数的逐点上下界（$\cot s>0$、$\cot t<0$）
+  have hAs : ∀ x ∈ Icc (0 : ℝ) D, 21 / 50 * cs * x ≤ aX x (83 / 100) ∧ aX x (83 / 100) ≤ cs / 2 * x := by
+    intro x hx
+    obtain ⟨h1, h2, h3⟩ := hxD x hx
+    have hy0 : 0 ≤ Real.tanh (x / 2) * cs := by nlinarith
+    have hy1 : Real.tanh (x / 2) * cs ≤ 14 / 100 := by nlinarith
+    unfold aX
+    constructor
+    · have := s6b2_arctan_ge hy0 hy1; nlinarith
+    · have := Real.arctan_le_self hy0; nlinarith
+  have hAt : ∀ x ∈ Icc (0 : ℝ) D, ct / 2 * x ≤ aX x (1728 / 1000) ∧
+      aX x (1728 / 1000) ≤ 21 / 50 * ct * x := by
+    intro x hx
+    obtain ⟨h1, h2, h3⟩ := hxD x hx
+    have hy0 : Real.tanh (x / 2) * ct ≤ 0 := by nlinarith
+    have hy1 : -(14 / 100) ≤ Real.tanh (x / 2) * ct := by nlinarith
+    unfold aX
+    rw [← hct]
+    constructor
+    · have := Real.self_le_arctan hy0; nlinarith
+    · have := s6b2_arctan_le_of_neg hy1 hy0; nlinarith
+  have hlin : ∀ k : ℝ, ∫ x in (0 : ℝ)..D, k * x = k * (D ^ 2 / 2) := fun k => by
+    rw [intervalIntegral.integral_const_mul, integral_id]; ring
+  have hcl : ∀ k : ℝ, IntervalIntegrable (fun x : ℝ => k * x) MeasureTheory.volume 0 D :=
+    fun k => (continuous_const.mul continuous_id).intervalIntegrable _ _
+  have hIs0 := intervalIntegral.integral_mono_on hDpos (hcl _) (s6b2_intervalIntegrable_aX _ _ _)
+    (fun x hx => (hAs x hx).1)
+  have hIs1 := intervalIntegral.integral_mono_on hDpos (s6b2_intervalIntegrable_aX _ _ _) (hcl _)
+    (fun x hx => (hAs x hx).2)
+  have hIt0 := intervalIntegral.integral_mono_on hDpos (hcl _) (s6b2_intervalIntegrable_aX _ _ _)
+    (fun x hx => (hAt x hx).1)
+  have hIt1 := intervalIntegral.integral_mono_on hDpos (s6b2_intervalIntegrable_aX _ _ _) (hcl _)
+    (fun x hx => (hAt x hx).2)
+  rw [hlin] at hIs0 hIs1 hIt0 hIt1
+  have e3 : ∫ x in (0 : ℝ)..D, (3 * aX x (83 / 100) + 4 * aX x (1728 / 1000)) =
+      3 * (∫ x in (0 : ℝ)..D, aX x (83 / 100)) + 4 * ∫ x in (0 : ℝ)..D, aX x (1728 / 1000) := by
+    rw [intervalIntegral.integral_add ((s6b2_intervalIntegrable_aX _ _ _).const_mul 3)
+      ((s6b2_intervalIntegrable_aX _ _ _).const_mul 4), intervalIntegral.integral_const_mul,
+      intervalIntegral.integral_const_mul]
+  rw [e3] at hform
+  have hD2a : (2876 / 10000 : ℝ) ^ 2 ≤ D ^ 2 := by nlinarith
+  have hD2b : D ^ 2 ≤ (2877 / 10000 : ℝ) ^ 2 := by nlinarith
+  have hpD0 : π * D ≤ 31416 / 10000 * (2877 / 10000) := by nlinarith
+  have hpD1 : 31415 / 10000 * (2876 / 10000) ≤ π * D := by nlinarith
+  have hcs0' : 91 / 100 * (2876 / 10000 : ℝ) ^ 2 ≤ cs * D ^ 2 :=
+    mul_le_mul hcs0.le hD2a (by positivity) (by linarith)
+  have hcs1' : cs * D ^ 2 ≤ 92 / 100 * (2877 / 10000 : ℝ) ^ 2 :=
+    mul_le_mul hcs1.le hD2b (by positivity) (by norm_num)
+  have hct0' : -(16 / 100) * (2877 / 10000 : ℝ) ^ 2 ≤ ct * D ^ 2 := by
+    have := mul_le_mul (le_of_lt (neg_lt_neg hct0)) hD2b (by positivity) (by norm_num)
+    linarith
+  have hct1' : ct * D ^ 2 ≤ -(155 / 1000) * (2876 / 10000 : ℝ) ^ 2 := by
+    have := mul_le_mul (le_of_lt (neg_lt_neg hct1)) hD2a (by positivity) (by linarith)
+    linarith
+  constructor
+  · linarith
+  · linarith
+
+/-- 本模块内部：$0\le x<1$ 时反正切级数前 $N$ 项的余项不超过 $x^{2N+1}/(1-x^2)$。 -/
+private theorem s6b2_arctan_series_bound {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) (N : ℕ) :
+    |Real.arctan x - ∑ n ∈ Finset.range N, (-1 : ℝ) ^ n * x ^ (2 * n + 1) / ((2 * n + 1 : ℕ) : ℝ)| ≤
+      x ^ (2 * N + 1) * (1 - x ^ 2)⁻¹ := by
+  have h := Real.hasSum_arctan (x := x) (by rw [Real.norm_eq_abs, abs_of_nonneg h0]; exact h1)
+  set f : ℕ → ℝ := fun n => (-1 : ℝ) ^ n * x ^ (2 * n + 1) / ((2 * n + 1 : ℕ) : ℝ) with hf
+  have hsplit := h.summable.sum_add_tsum_nat_add N
+  rw [h.tsum_eq] at hsplit
+  have hx2 : x ^ 2 < 1 := by nlinarith
+  have hx20 : 0 ≤ x ^ 2 := sq_nonneg x
+  have hb : ∀ i : ℕ, ‖f (i + N)‖ ≤ x ^ (2 * N + 1) * (x ^ 2) ^ i := by
+    intro i
+    simp only [hf, Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul,
+      abs_of_nonneg h0, Nat.abs_cast]
+    rw [div_le_iff₀ (by positivity)]
+    have hp : x ^ (2 * (i + N) + 1) = x ^ (2 * N + 1) * (x ^ 2) ^ i := by
+      rw [← pow_mul, ← pow_add]; ring_nf
+    rw [hp]
+    have hq : (0 : ℝ) ≤ x ^ (2 * N + 1) * (x ^ 2) ^ i := by positivity
+    have h1' : (1 : ℝ) ≤ ((2 * (i + N) + 1 : ℕ) : ℝ) := by
+      exact_mod_cast Nat.succ_le_succ (Nat.zero_le _)
+    nlinarith
+  have hgs : Summable (fun i : ℕ => x ^ (2 * N + 1) * (x ^ 2) ^ i) :=
+    (summable_geometric_of_lt_one hx20 hx2).mul_left _
+  have hns : Summable (fun i : ℕ => ‖f (i + N)‖) :=
+    Summable.of_nonneg_of_le (fun i => norm_nonneg _) hb hgs
+  have htail : |∑' i, f (i + N)| ≤ x ^ (2 * N + 1) * (1 - x ^ 2)⁻¹ := by
+    rw [← Real.norm_eq_abs, ← tsum_geometric_of_lt_one hx20 hx2, ← tsum_mul_left]
+    exact (norm_tsum_le_tsum_norm hns).trans (Summable.tsum_le_tsum hb hns hgs)
+  have e : Real.arctan x - ∑ n ∈ Finset.range N, f n = ∑' i, f (i + N) := by linarith
+  rw [e]
+  exact htail
+
+/-- 本模块内部：$0.463<\arctan(1/2)<0.464$（级数前七项）。 -/
+private theorem s6b2_arctan_half_bounds : 463 / 1000 < Real.arctan (1 / 2) ∧ Real.arctan (1 / 2) < 464 / 1000 := by
+  have h := abs_le.1 (s6b2_arctan_series_bound (x := 1 / 2) (by norm_num) (by norm_num) 7)
+  norm_num [Finset.sum_range_succ] at h
+  constructor <;> linarith [h.1, h.2]
+
+/-- 本模块内部：$\tanh(\log3/2)=1/2$。 -/
+private theorem s6b2_tanh_half_log_three : Real.tanh (Real.log 3 / 2) = 1 / 2 := by
+  rw [s6b2_tanh_half_eq, Real.exp_log (by norm_num)]
+  norm_num
 
 /-- 锚点：$\tanh(\log3/2)=1/2$，$A_{\log3}(\pi/4)=\arctan(1/2)\approx0.463648$。 -/
 theorem aX_log_three_pi_div_four :
     463 / 1000 < aX (Real.log 3) (π / 4) ∧ aX (Real.log 3) (π / 4) < 464 / 1000 := by
-  sorry
+  have hc : Real.cot (π / 4) = 1 := by
+    rw [Real.cot_eq_cos_div_sin, Real.cos_pi_div_four, Real.sin_pi_div_four,
+      div_self (by positivity)]
+  unfold aX
+  rw [s6b2_tanh_half_log_three, hc, mul_one]
+  exact s6b2_arctan_half_bounds
 
 /-- 锚点：$A_{\log3}(3\pi/4)=-\arctan(1/2)$（$\cot\theta<0$，钉住符号）。 -/
 theorem aX_log_three_three_pi_div_four :
     -464 / 1000 < aX (Real.log 3) (3 * π / 4) ∧ aX (Real.log 3) (3 * π / 4) < -463 / 1000 := by
-  sorry
+  have hc : Real.cot (3 * π / 4) = -1 := by
+    rw [show 3 * π / 4 = π - π / 4 by ring, Real.cot_eq_cos_div_sin, Real.cos_pi_sub, Real.sin_pi_sub,
+      Real.cos_pi_div_four, Real.sin_pi_div_four, neg_div, div_self (by positivity)]
+  have hb := s6b2_arctan_half_bounds
+  unfold aX
+  rw [s6b2_tanh_half_log_three, hc, show (1 / 2 : ℝ) * -1 = -(1 / 2) by ring, Real.arctan_neg]
+  constructor <;> linarith [hb.1, hb.2]
+
+/-- 本模块内部：$0.70<\arctan(\sqrt3/2)<0.72$（$\arctan(\sqrt3/2)=\pi/3-\arctan(\sqrt3/5)$，后者取级数前四项）。 -/
+private theorem s6b2_arctan_sqrt_three_div_two :
+    70 / 100 < Real.arctan (Real.sqrt 3 / 2) ∧ Real.arctan (Real.sqrt 3 / 2) < 72 / 100 := by
+  have h3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hs0 : 0 ≤ Real.sqrt 3 := Real.sqrt_nonneg 3
+  have hsb : 1732 / 1000 < Real.sqrt 3 ∧ Real.sqrt 3 < 1733 / 1000 := by
+    constructor
+    · rw [Real.lt_sqrt (by norm_num)]; norm_num
+    · rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hadd : Real.arctan (Real.sqrt 3 / 2) + Real.arctan (Real.sqrt 3 / 5) = π / 3 := by
+    rw [Real.arctan_add (by nlinarith)]
+    have e : (Real.sqrt 3 / 2 + Real.sqrt 3 / 5) / (1 - Real.sqrt 3 / 2 * (Real.sqrt 3 / 5)) =
+        Real.tan (π / 3) := by
+      rw [Real.tan_pi_div_three]
+      have : (1 - Real.sqrt 3 / 2 * (Real.sqrt 3 / 5)) = 7 / 10 := by nlinarith
+      rw [this]; ring
+    rw [e, Real.arctan_tan (by linarith [Real.pi_pos]) (by linarith [Real.pi_pos])]
+  have hb := abs_le.1 (s6b2_arctan_series_bound (x := Real.sqrt 3 / 5) (by positivity)
+    (by linarith [hsb.2]) 4)
+  have hx2 : (Real.sqrt 3 / 5) ^ 2 = 3 / 25 := by rw [div_pow, h3]; norm_num
+  have hpow : ∀ n : ℕ, (Real.sqrt 3 / 5) ^ (2 * n + 1) = Real.sqrt 3 / 5 * (3 / 25) ^ n := by
+    intro n; rw [pow_succ, pow_mul, hx2]; ring
+  simp only [hpow, hx2, Finset.sum_range_succ, Finset.sum_range_zero] at hb
+  norm_num at hb
+  have hpi := Real.pi_gt_d4
+  have hpi' := Real.pi_lt_d4
+  constructor <;> nlinarith [hb.1, hb.2, hsb.1, hsb.2]
 
 /-- 锚点：$A_{\log3}(\pi/6)=\arctan(\sqrt3/2)\approx0.713724$。排除 $\cot$ 写成 $\tan$ 的错误（换成 $\tan$ 时值约 $0.281035$）。 -/
 theorem aX_log_three_pi_div_six :
-    7137236 / 10000000 < aX (Real.log 3) (π / 6) ∧ aX (Real.log 3) (π / 6) < 7137251 / 10000000 := by
-  sorry
+    70 / 100 < aX (Real.log 3) (π / 6) ∧ aX (Real.log 3) (π / 6) < 72 / 100 := by
+  have hc : Real.cot (π / 6) = Real.sqrt 3 := by
+    rw [Real.cot_eq_cos_div_sin, Real.cos_pi_div_six, Real.sin_pi_div_six]
+    ring
+  unfold aX
+  rw [s6b2_tanh_half_log_three, hc, show (1 / 2 : ℝ) * Real.sqrt 3 = Real.sqrt 3 / 2 by ring]
+  exact s6b2_arctan_sqrt_three_div_two
 
 /-- 见证：第 460 行的前提可满足：$x=(\pi,\pi,\pi,0)$、$y=(0,0,0,0)$，第四行角为 $0$，总角 $3\pi$。 -/
 theorem zero_end_witness :
@@ -187,7 +649,7 @@ theorem exists_isMaxOn_sum_lob_slice {c : ℝ} (hc : c ∈ Icc 0 (4 * π)) :
     continuous_finsetSum _ fun i _ => continuous_lobachevsky.comp (continuous_apply i)
   exact (isCompact_gSlice c).exists_isMaxOn hne hcont.continuousOn
 
-/-- 本模块内部：两点同和微调的和，形式同 `CurvatureComparison.lean` 中的同名私有引理。 -/
+/-- 本模块内部：两点同和微调的和，形式同 `CurvatureComparison.lean` 中的私有引理 `sum_update_two_aux`。 -/
 private theorem s6b1_sum_update_two (g : ℝ → ℝ) (w : Fin 4 → ℝ) {i j : Fin 4} (hij : i ≠ j) (a b : ℝ) :
     ∑ k, g (Function.update (Function.update w i a) j b k) =
       ∑ k, g (w k) - g (w i) - g (w j) + g a + g b := by
@@ -462,7 +924,7 @@ theorem neg_sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i
   rw [e] at h
   exact h
 
-/-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$（交错级数截在正项 $1/25$ 处）。 -/
+/-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$。由第 278 行的交错级数截断 $C<23/50$（`lobachevsky_pi_div_four_lt`）推出；原稿第 466 行只写了这个界，Mathlib 的交错级数界只给非严格号，严格号要多取几项。 -/
 theorem lobachevsky_pi_div_four_lt_three_terms : lobachevsky (π / 4) < (1 - 1 / 9 + 1 / 25) / 2 := by
   exact lt_of_lt_of_le lobachevsky_pi_div_four_lt (by norm_num)
 
