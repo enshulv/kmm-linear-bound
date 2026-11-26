@@ -22,14 +22,11 @@ theorem strip_boundary_lt :
       (∀ t ∈ Icc 0 tauConst, GFn π t < 18 / 5) ∧ (∀ s ∈ Icc 0 tauConst, GFn s π < 18 / 5) := by
   have hu : uConst = 97 / 500 := rfl
   have hπ : π < 315 / 100 := lt_of_lt_of_eq Real.pi_lt_d2 (by norm_num)
-  obtain ⟨hJ, hMeq, -⟩ := JFn_le_MConst
-  -- $M=\Lambda(\beta)+u(\pi-\beta)<\Lambda(\pi/6)+\pi u$（$\beta\ge0$，$\lvert\Lambda\rvert\le\Lambda(\pi/6)<51/100$）
-  have hβ0 : 0 ≤ betaConst := Real.arcsin_nonneg.mpr (by have := s5b_aConst_pos; positivity)
-  have hΛβ : lobachevsky betaConst < 51 / 100 :=
-    (le_abs_self _).trans_lt ((abs_lobachevsky_le _).trans_lt lobachevsky_pi_div_six_lt)
-  have hM : MConst < 51 / 100 + π * uConst := by
-    rw [hMeq, hu]
-    nlinarith
+  obtain ⟨hJ, -, -⟩ := JFn_le_MConst
+  -- $M<1.027$ 是第 392 行的数值，即 `row_one_and_edges_lt` 的第三个合取，与 `b_band_*` 取得的界相同；
+  -- 根 $Z$ 由 `quarticZ_root_unique` 给出
+  obtain ⟨Z, hZ, hq⟩ := quarticZ_root_unique.1.exists
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hZ hq).2.2.1
   -- $s=\pi$ 或 $t=\pi$、另一角在 $[0,\tau]$ 时用 $\Lambda\ge0$：$J(x)\le ux\le u\tau$
   have hJτ : ∀ x ∈ Icc 0 tauConst, JFn x ≤ uConst * (π / 12) := by
     intro x hx
@@ -41,12 +38,12 @@ theorem strip_boundary_lt :
   refine ⟨?_, ?_, ?_, ?_⟩
   · intro t ht
     rw [(GFn_edges 0 t).2.1]
-    rw [hu] at hM ⊢
-    linarith [hJ t ht, Real.pi_pos]
+    rw [hu]
+    linarith [hJ t ht, Real.pi_gt_three]
   · intro s hs
     rw [(GFn_edges s 0).2.2.2]
-    rw [hu] at hM ⊢
-    linarith [hJ s hs, Real.pi_pos]
+    rw [hu]
+    linarith [hJ s hs, Real.pi_gt_three]
   · intro t ht
     rw [(GFn_edges 0 t).1]
     have := hJτ t ht

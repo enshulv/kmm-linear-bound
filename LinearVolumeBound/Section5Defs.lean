@@ -12,7 +12,22 @@ public import LinearVolumeBound.Section5NumericN1
 $$G(s,t)=3\Lambda(s)+2\Lambda(t)-6\Lambda(s+t)+u(3s+4t-3\pi),\qquad u=\frac{97}{500},\qquad
 C_*=\max_{0\le s,t\le\pi}G(s,t);$$
 第 5 节另记 $a=e^u$ 与 $b(s,t)=\Lambda(s)+\Lambda(t)-2\Lambda(s+t)+u(s+t)$，证命题 5.1 的三条，再在第 439 行
-完成命题 4.1 留下的 $S=4\pi$ 含大角分支。解析部分的证明已完成，数值部分（表中各行的有理区间求值）仍留 `sorry`，次序照原稿推导。本节拆成八个文件，导入关系为：`Section5Defs` 导入 `Section5NumericCore`（求值引理）；`Section5Interior` 导入本文件（`Section5Defs`，定义与锚点）；`Section5Numeric`（表第二行的两条陈述）导入 `Section5Interior`；`Section5Boundary` 导入 `Section5Numeric`，`Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`；`Section5Prop`（命题 5.1 的三条结论与第 439 行）导入 `Section5Band` 与 `Section5Strip`：
+完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节的证明全部完成，没有 `sorry`；次序照原稿推导。数值表的每一行写成有理区间的陈述，用 `LobachevskyEval.lean` 的展开式求值。
+
+本节共 12 个文件，下面每个文件后括号里是它导入的其他文件（`A（B、C）` 表示 `A` 导入 `B` 与 `C`，只列本项目的文件）：
+
+- `Section5Defs`（定义与锚点）：`LobachevskyEval`、`Proposition41`、`Section5NumericCore`、`Section5NumericN1`。
+- `Section5Interior`（内部驻点）：`Section5Defs`。
+- `Section5NumericCore`（求值引理）、`Section5NumericN1`（锚点处的 $\Lambda$ 界）：不依赖本节的定义。
+- `Section5Numeric`（表中最紧的几行）：`Section5Interior`、`Section5NumericCore`。
+- `Section5NumericN2`（边界的数值引理）、`Section5NumericN3`（新边的数值引理）：`Section5Interior`、`Section5NumericCore`。
+- `Section5NumericN4`（带内的数值辅助）：`Section5NumericCore`、`Section5Defs`。
+- `Section5Boundary`（边界、根的表、Taylor 余项与 $C_*$）：`Section5Interior`、`Section5Numeric`、`Section5NumericN2`。
+- `Section5Strip`（窄条、新边与驻点）：`Section5Boundary`、`Section5NumericN3`。
+- `Section5Band`（命题 5.1(3) 与大角分支）：`Section5Boundary`、`Section5NumericN4`。
+- `Section5Prop`（命题 5.1 的三条结论与第 439 行）：`Section5Band`、`Section5Strip`。
+
+各段的原稿位置如下：
 
 1. 第 362 行：直线 $s+t=\pi$ 内部不是极大点。
 2. 第 364 至 392 行：命题 5.1(1)，内部驻点化成四次方程、两个正根的区间、四条边界、二阶 Taylor 余项，

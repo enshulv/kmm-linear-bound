@@ -373,7 +373,7 @@ theorem band_stationary_mem {t : ℝ} (ht : t ∈ Icc 0 (π / 3))
   -- 端点符号一：$\sin t\le1/5$（若 $\sin t>1/5$，凹性使 $x-x^3$ 在 $[1/5,\sqrt3/2]$ 上不小于两端点值的较小者 $>1/8$）
   have hx5 : Real.sin t ≤ 1 / 5 := by
     by_contra hc
-    push_neg at hc
+    push Not at hc
     have hmin := hcon.min_le_of_mem_Icc (Set.left_mem_Icc.2 hle15) (Set.right_mem_Icc.2 hle15)
       (show Real.sin t ∈ Icc (1 / 5 : ℝ) (Real.sqrt 3 / 2) from ⟨hc.le, hx1⟩)
     have hgt : 1 / 8 < Real.sin t * (1 - Real.sin t ^ 2) :=
@@ -382,7 +382,7 @@ theorem band_stationary_mem {t : ℝ} (ht : t ∈ Icc 0 (π / 3))
   -- 端点符号二：$t>0.104$（若 $t\le0.104$，则 $\sin t\le\sin0.104\le0.10382$，单调性给 $x-x^3\le0.1027<c$）
   have hlo : 104 / 1000 < t := by
     by_contra hcon'
-    push_neg at hcon'
+    push Not at hcon'
     have hX := s5n4_sin_bnd (x := 104 / 1000) (by norm_num) (by norm_num)
     have hXb : Real.sin (104 / 1000) ≤ 10382 / 100000 := le_trans hX.2 (by norm_num)
     have hsle : Real.sin t ≤ Real.sin (104 / 1000) :=
@@ -396,7 +396,7 @@ theorem band_stationary_mem {t : ℝ} (ht : t ∈ Icc 0 (π / 3))
   -- 端点符号三：$t<0.105$（若 $t\ge0.105$，则 $\sin t\ge0.1048$，单调性给 $x-x^3\ge0.10365>c$）
   have hup : t < 105 / 1000 := by
     by_contra hcon'
-    push_neg at hcon'
+    push Not at hcon'
     have hY := s5n4_sin_bnd (x := 105 / 1000) (by norm_num) (by norm_num)
     have hYb : 1048 / 10000 ≤ Real.sin (105 / 1000) := le_trans (by norm_num) hY.1
     have hsge : Real.sin (105 / 1000) ≤ Real.sin t :=
