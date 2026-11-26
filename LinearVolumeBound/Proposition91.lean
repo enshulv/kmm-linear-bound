@@ -7,7 +7,8 @@ public import LinearVolumeBound.KnotPremises
 
 命题 9.1：钻孔后的外部 $P$ 有拓扑理想剖分，四面体数 $T\le\lfloor\frac{103}{2E}(V_K-\frac15)\rfloor$。
 
-本文件的每条定理由两个前提结构（`LiteraturePremises`、`AuthorArgumentsUnverified`）的字段、
+本文件的每条定理由前提结构的字段（文献字段与标准事实在 `GeomLiterature`，构造在 `ConstructionFacts`，作者断言在
+`AuthorAssertions`，定理前提在 `TheoremPremises`，作者写了论证、尚未转写的字段在 `GeomAuthor`）、
 `HyperboloidModel.lean` 的模型计算与第 8、9 节已证的数值定理推出。陈述顺序照原稿：
 引理 8.1（第 595 至 652 行），第 9 节第一步至第五步（第 674 至 789 行）。
 
@@ -28,18 +29,19 @@ namespace LinearVolumeBound
 
 open Real Finset Matrix
 
-variable (D : KnotData) (lit : GeomLiterature D) (au : GeomAuthor D)
-include lit au
+variable (D : KnotData) (lit : GeomLiterature D) (au : GeomAuthor D) (con : ConstructionFacts D)
+  (asr : AuthorAssertions D) (thm : TheoremPremises D)
+include lit au con asr thm
 
 /-! ### 辅助引理 -/
 
-omit lit au in
+omit lit au con asr thm in
 /-- $a=1/(2\sqrt3)>0$。 -/
 private theorem s4c_latA_pos : 0 < latA := by
   rw [latA_eq]
   positivity
 
-omit lit au in
+omit lit au con asr thm in
 /-- 腰长只取两种值：$1$ 或 $2$ 个尖点时 $3a$，至少 $3$ 个尖点时 $16a/5$。 -/
 private theorem s4c_waist_cases : D.waist = 3 * latA ∨ D.waist = 16 * latA / 5 := by
   unfold KnotData.waist waistOf
@@ -47,30 +49,33 @@ private theorem s4c_waist_cases : D.waist = 3 * latA ∨ D.waist = 16 * latA / 5
   · exact Or.inl rfl
   · exact Or.inr rfl
 
-omit lit au in
+omit lit au con asr thm in
 /-- 腰长不小于 $3a$。 -/
 private theorem s4c_waist_ge : 3 * latA ≤ D.waist := by
   rcases s4c_waist_cases D with h | h <;> rw [h] <;> linarith [s4c_latA_pos]
 
-omit lit au in
+omit lit au con asr thm in
 /-- $L>0$。 -/
 private theorem s4c_lenL_pos : 0 < lenL := by
   unfold lenL
   exact mul_pos (by norm_num) (Real.log_pos (by norm_num))
 
-omit lit au in
+omit lit au con asr thm in
 /-- $s>0$。 -/
 private theorem s4c_sepS_pos : 0 < sepS := by
   unfold sepS
   exact Real.log_pos (by norm_num)
 
-omit lit au in
-/-- $\cosh(\log3)=5/3$。 -/
-private theorem s4c_cosh_log_three : Real.cosh (Real.log 3) = 5 / 3 := by
-  rw [Real.cosh_eq, Real.exp_neg, Real.exp_log (by norm_num)]
-  norm_num
+omit lit au con asr thm in
+/-- 半角恒等式 $(\cosh d-1)/2=\sinh^2(d/2)$：式 (8.1) 的 $S^2$ 因此写成 $\sinh^2$ 的形式。 -/
+private theorem eight_one_half_angle (d : ℝ) : (Real.cosh d - 1) / 2 = Real.sinh (d / 2) ^ 2 := by
+  have h := Real.cosh_two_mul (d / 2)
+  have h2 : 2 * (d / 2) = d := by ring
+  rw [h2] at h
+  have h3 := Real.cosh_sq (d / 2)
+  linarith
 
-omit lit au in
+omit lit au con asr thm in
 /-- $\int_0^L 4\pi\sinh^2x\,dx=\pi(\sinh2L-2L)$，由原函数 $\pi(\sinh2x-2x)$ 的求导与微积分基本定理得出。 -/
 private theorem s4c_integral_sinh_sq (L : ℝ) :
     ∫ x in (0 : ℝ)..L, 4 * π * Real.sinh x ^ 2 = π * (Real.sinh (2 * L) - 2 * L) := by
@@ -90,7 +95,7 @@ private theorem s4c_integral_sinh_sq (L : ℝ) :
     ((by fun_prop : Continuous fun x : ℝ => 4 * π * Real.sinh x ^ 2).intervalIntegrable _ _)]
   simp
 
-omit lit au in
+omit lit au con asr thm in
 /-- 有限非空类型上，各项都大于 $a$ 时，项数乘 $a$ 小于和。 -/
 private theorem s4c_card_mul_lt_sum {ι : Type} [Fintype ι] [Nonempty ι] (f : ι → ℝ) (a : ℝ)
     (h : ∀ i, a < f i) : (Fintype.card ι : ℝ) * a < ∑ i, f i := by
@@ -98,7 +103,7 @@ private theorem s4c_card_mul_lt_sum {ι : Type} [Fintype ι] [Nonempty ι] (f : 
     (fun i (_ : i ∈ Finset.univ) => h i)
   simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using this
 
-omit lit au in
+omit lit au con asr thm in
 /-- 支撑向量给出的弦界：$\|x\|\le\|y\|\le p_0$，$w$ 满足 $\|w\|\le p_0$、$\langle w,\hat y\rangle=\|y\|$、
 $\langle w,\hat x\rangle\le\|x\|$ 时，$\|x-y\|\le2p_0\sin(\vartheta/2)$，$\vartheta$ 为 $x,y$ 的夹角。 -/
 private theorem s4c_chord_bound {x y w : EuclideanSpace ℝ (Fin 3)} {p0 : ℝ}
@@ -122,7 +127,7 @@ private theorem s4c_chord_bound {x y w : EuclideanSpace ℝ (Fin 3)} {p0 : ℝ}
   have ey : ‖y‖ • (‖y‖⁻¹ • y) = y := by rw [smul_smul, mul_inv_cancel₀ hy0.ne', one_smul]
   rwa [ex, ey] at h
 
-omit lit au in
+omit lit au con asr thm in
 /-- $0<\sin\beta<U<1$。 -/
 private theorem n3g_cap_bounds : 0 < capSinBeta ∧ capSinBeta < capU ∧ capU < 1 := by
   have hs := s4c_sepS_pos
@@ -135,7 +140,7 @@ private theorem n3g_cap_bounds : 0 < capSinBeta ∧ capSinBeta < capU ∧ capU <
   · have hU2 := cap_exact.1
     nlinarith
 
-omit au in
+omit au con asr thm in
 /-- 邻点距离对称：Poincaré 距离公式的右端关于两点对称，$\sinh$ 单射。 -/
 private theorem n3g_nbrDist_symm {v : D.NetPt} (h₁ h₂ : D.Nbr v) : D.nbrDist h₁ h₂ = D.nbrDist h₂ h₁ := by
   have e1 := lit.std.poincare_distance v h₁ h₂
@@ -144,7 +149,7 @@ private theorem n3g_nbrDist_symm {v : D.NetPt} (h₁ h₂ : D.Nbr v) : D.nbrDist
   have : D.nbrDist h₁ h₂ / 2 = D.nbrDist h₂ h₁ / 2 := Real.sinh_injective (e1.trans e2.symm)
   linarith
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 一个角落在有限网点时，对网点求和的指示函数和为 $1$，否则为 $0$。 -/
 private theorem n3g_sum_inl (x : D.NetPt ⊕ D.Cusp) :
@@ -153,7 +158,7 @@ private theorem n3g_sum_inl (x : D.NetPt ⊕ D.Cusp) :
   | inl w => simp
   | inr c => simp
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 一个角落在理想顶点时，对尖点求和的指示函数和为 $1$，否则为 $0$。 -/
 private theorem n3g_sum_inr (x : D.NetPt ⊕ D.Cusp) :
@@ -162,7 +167,7 @@ private theorem n3g_sum_inr (x : D.NetPt ⊕ D.Cusp) :
   | inl w => simp
   | inr c => simp
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 顶层网点对尖点求和的指示函数和为 $1$，非顶层网点为 $0$。 -/
 private theorem n3g_sum_some (o : Option D.Cusp) :
@@ -178,7 +183,7 @@ $\max\{d(Xx,Yx),d(X^{-1}x,Y^{-1}x)\}\ge\log3$」。 -/
 theorem margulis_pair {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
     Real.log 3 ≤ max (D.dispBwd pr n) (D.dispFwd pr n) := by
   have hcusp : 1 ≤ D.cusps i := by
-    rw [au.cusps_succ i hi.le]
+    rw [lit.std.cusps_succ i hi.le]
     omega
   have hb1 : 1 ≤ D.KlB1 (D.groupM i) := le_trans hcusp (au.b1_ge_cusps i hi.le hcusp)
   have hinf : D.KlInfVol (D.kerGroup pr n) := au.kernel_infinite_volume i hi pr n hn hb1
@@ -191,38 +196,46 @@ theorem margulis_pair {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n :
 /-- 式 (8.1)：「$S^2=A^2+(C\sin p-B\cos p)^2\ge\sinh^2(\frac12\log3)=\frac13$」。 -/
 theorem eight_one {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
     1 / 3 ≤ sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr) := by
-  have hm := margulis_pair D lit au hi pr hn
+  have hm := margulis_pair D lit au con asr thm hi pr hn
   obtain ⟨-, -, -, -, -, hFw, hBw⟩ := au.model_placement i hi pr n hn
   have hF := helix_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
   have hB := helixInv_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
-  have hc3 := s4c_cosh_log_three
   have h3 : 0 ≤ Real.log 3 := Real.log_nonneg (by norm_num)
+  have hhalf : 0 ≤ 1 / 2 * Real.log 3 := mul_nonneg (by norm_num) h3
   rcases le_max_iff.mp hm with h | h
-  · have hle : Real.cosh (Real.log 3) ≤ Real.cosh (D.dispBwd pr n) :=
-      Real.cosh_le_cosh.mpr (by rw [abs_of_nonneg h3, abs_of_nonneg (le_trans h3 h)]; exact h)
-    linarith
-  · have hle : Real.cosh (Real.log 3) ≤ Real.cosh (D.dispFwd pr n) :=
-      Real.cosh_le_cosh.mpr (by rw [abs_of_nonneg h3, abs_of_nonneg (le_trans h3 h)]; exact h)
-    linarith
+  · have hsq : Real.sinh (1 / 2 * Real.log 3) ^ 2 ≤ Real.sinh (D.dispBwd pr n / 2) ^ 2 := by
+      have hpos : 0 ≤ Real.sinh (1 / 2 * Real.log 3) := Real.sinh_nonneg_iff.mpr hhalf
+      have hsin : Real.sinh (1 / 2 * Real.log 3) ≤ Real.sinh (D.dispBwd pr n / 2) :=
+        Real.sinh_le_sinh.mpr (by linarith)
+      nlinarith [mul_self_le_mul_self hpos hsin]
+    have hd := eight_one_half_angle (D.dispBwd pr n)
+    linarith [sinh_sq_half_log_three]
+  · have hsq : Real.sinh (1 / 2 * Real.log 3) ^ 2 ≤ Real.sinh (D.dispFwd pr n / 2) ^ 2 := by
+      have hpos : 0 ≤ Real.sinh (1 / 2 * Real.log 3) := Real.sinh_nonneg_iff.mpr hhalf
+      have hsin : Real.sinh (1 / 2 * Real.log 3) ≤ Real.sinh (D.dispFwd pr n / 2) :=
+        Real.sinh_le_sinh.mpr (by linarith)
+      nlinarith [mul_self_le_mul_self hpos hsin]
+    have hd := eight_one_half_angle (D.dispFwd pr n)
+    linarith [sinh_sq_half_log_three]
 
 /-- 原稿第 613 至 650 行：「先证 $r>r_0$……处处与 (8.1) 矛盾」。 -/
 theorem pairR_gt_tubeR0 {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) : tubeR0 < D.pairR pr := by
   by_contra hcon
   push_neg at hcon
-  have hℓ0 : 0 ≤ D.len i := (au.drilled_length i hi).1.le
-  have hℓ1 : D.len i ≤ lenL := (au.drilled_length i hi).2.le
+  have hℓ0 : 0 ≤ D.len i := (con.drilled_length i hi).1.le
+  have hℓ1 : D.len i ≤ lenL := (con.drilled_length i hi).2.le
   obtain ⟨hr0, hθ0, hθ1, hp0, hp1, -, -⟩ := au.model_placement i hi pr 1 le_rfl
   obtain ⟨n, hn, hlt⟩ := exists_sSq_lt (D.len i) (D.pairR pr) (D.pairTheta pr) (D.pairP pr)
     hℓ0 hℓ1 hr0 hcon hθ0 hθ1 hp0 hp1
   have hn1 : 1 ≤ n := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hn
     omega
-  have := eight_one D lit au hi pr hn1
+  have := eight_one D lit au con asr thm hi pr hn1
   linarith
 
 /-- 原稿第 650 行：「因此最大嵌入管半径 $R\ge r_0$」。 -/
 theorem tube_ge_tubeR0 {i : ℕ} (hi : i < D.drillCount) : tubeR0 ≤ D.tube i := by
-  exact au.tube_ge_of_pairs i hi tubeR0 (fun pr => pairR_gt_tubeR0 D lit au hi pr)
+  exact lit.std.tube_ge_of_pairs i hi tubeR0 (fun pr => pairR_gt_tubeR0 D lit au con asr thm hi pr)
 
 /-- 原稿第 680 行：钻去短的简单闭测地线后流形仍是双曲的。由 Gabai–Meyerhoff–Milley 的引理（`gmm_drill`）推出；
 测地线简单由 `drilled_simple` 与 $R\ge r_0>0$（`tube_ge_tubeR0`）给出。 -/
@@ -231,28 +244,28 @@ theorem drill_hyperbolic : ∀ i < D.drillCount, D.hypM i → D.hypM (i + 1) := 
   have hr0 : 0 < tubeR0 := by
     unfold tubeR0
     exact mul_pos (by norm_num) (Real.log_pos (by norm_num))
-  exact lit.gmm_drill i hi h (au.drilled_simple i hi (lt_of_lt_of_le hr0 (tube_ge_tubeR0 D lit au hi)))
+  exact lit.gmm_drill i hi h (lit.std.drilled_simple i hi (lt_of_lt_of_le hr0 (tube_ge_tubeR0 D lit au con asr thm hi)))
 
 /-- 钻孔序列的每个 $M_i$（$i\le j$）都是双曲流形，由 $M_0$ 双曲与钻孔双曲性归纳得出。 -/
 private theorem s4c_hypM_le : ∀ i : ℕ, i ≤ D.drillCount → D.hypM i := by
   intro i
   induction i with
-  | zero => intro _; exact au.knot_hyperbolic
-  | succ k ih => intro hk; exact drill_hyperbolic D lit au k (by omega) (ih (by omega))
+  | zero => intro _; exact thm.knot_hyperbolic
+  | succ k ih => intro hk; exact drill_hyperbolic D lit au con asr thm k (by omega) (ih (by omega))
 
 /-- 引理 8.1（原稿第 593、652 行）：长度 $\ell\le L$ 的本原闭测地线的最大嵌入管半径严格大于 $\operatorname{artanh}(1/2)$。
 这里对每次钻去的测地线陈述。 -/
 theorem lemma_8_1 {i : ℕ} (hi : i < D.drillCount) : tubeR1 < D.tube i := by
-  exact tube_radius_gt_r1 (tube_ge_tubeR0 D lit au hi) (au.drilled_length i hi).2.le
-    (lit.tube_area i hi (s4c_hypM_le D lit au i hi.le))
+  exact tube_radius_gt_r1 (tube_ge_tubeR0 D lit au con asr thm hi) (con.drilled_length i hi).2.le
+    (lit.tube_area i hi (s4c_hypM_le D lit au con asr thm i hi.le))
 
 /-! ### 第一步：钻孔体积与终止性（第 674 至 700 行） -/
 
 /-- 原稿第 674 行：「具有大于 $\operatorname{artanh}(1/2)\approx0.549>0.531$ 的嵌入管半径」。 -/
 theorem tube_gt_0531 {i : ℕ} (hi : i < D.drillCount) : 531 / 1000 < D.tube i := by
-  exact lt_trans artanh_half_gt (lemma_8_1 D lit au hi)
+  exact lt_trans artanh_half_gt (lemma_8_1 D lit au con asr thm hi)
 
-omit lit au in
+omit lit au con asr thm in
 /-- 原稿第 674、677 行的 $B^{-1}(2\pi\ell)$（「反函数取递减支」）存在：$0\le\ell\le L$ 时递减支上有 $z_0$ 使 $B(z_0)=2\pi\ell$。 -/
 theorem inverse_branch_exists {ℓ : ℝ} (h0 : 0 ≤ ℓ) (h1 : ℓ ≤ lenL) :
     ∃ z₀ : ℝ, Real.sqrt (Real.sqrt 5 - 2) ≤ z₀ ∧ z₀ ≤ 1 ∧ hkB z₀ = 2 * π * ℓ := by
@@ -282,10 +295,10 @@ theorem inverse_branch_exists {ℓ : ℝ} (h0 : 0 ≤ ℓ) (h1 : ℓ ≤ lenL) :
 
 /-- 原稿第 697 行：「$\Delta V\le\ldots<\frac{7}{25}$」：每次钻孔的体积增量小于 $7/25$。 -/
 theorem drill_increment_lt {i : ℕ} (hi : i < D.drillCount) : D.vol (i + 1) - D.vol i < 7 / 25 := by
-  obtain ⟨hℓ0, hℓ1⟩ := au.drilled_length i hi
+  obtain ⟨hℓ0, hℓ1⟩ := con.drilled_length i hi
   obtain ⟨z₀, hz0, hz1, hB⟩ := inverse_branch_exists hℓ0.le hℓ1.le
   have hz16 : 16 / 25 < z₀ := lower_limit_gt hℓ1.le hz0 hz1 hB
-  have hinc := au.drill_volume_increment i hi (tube_gt_0531 D lit au hi) z₀ hz0 hz1 hB
+  have hinc := au.drill_volume_increment i hi (tube_gt_0531 D lit au con asr thm hi) z₀ hz0 hz1 hB
   exact lt_of_le_of_lt hinc (delta_v_lt hz16.le hz1)
 
 /-- 钻去前 $i\le j$ 次时体积增量之和：$V_i-V_K\le 7i/25$。 -/
@@ -297,7 +310,7 @@ private theorem s4c_vol_le : ∀ i : ℕ, i ≤ D.drillCount → D.vol i - D.vol
     simp [KnotData.volK]
   | succ k ih =>
     intro hk
-    have h1 := drill_increment_lt D lit au (show k < D.drillCount by omega)
+    have h1 := drill_increment_lt D lit au con asr thm (show k < D.drillCount by omega)
     have h2 := ih (by omega)
     push_cast
     linarith
@@ -306,10 +319,10 @@ private theorem s4c_vol_le : ∀ i : ℕ, i ≤ D.drillCount → D.vol i - D.vol
 theorem vol_drill_le :
     D.vol D.drillCount - D.volK ≤ 7 * D.drillCount / 25 ∧
       (1 ≤ D.drillCount → D.vol D.drillCount - D.volK < 7 * D.drillCount / 25) := by
-  refine ⟨s4c_vol_le D lit au D.drillCount le_rfl, fun h1 => ?_⟩
+  refine ⟨s4c_vol_le D lit au con asr thm D.drillCount le_rfl, fun h1 => ?_⟩
   obtain ⟨k, hk⟩ : ∃ k, D.drillCount = k + 1 := ⟨D.drillCount - 1, by omega⟩
-  have h1' := drill_increment_lt D lit au (show k < D.drillCount by omega)
-  have h2 := s4c_vol_le D lit au k (by omega)
+  have h1' := drill_increment_lt D lit au con asr thm (show k < D.drillCount by omega)
+  have h2 := s4c_vol_le D lit au con asr thm k (by omega)
   rw [hk]
   push_cast
   linarith
@@ -321,12 +334,12 @@ theorem drill_count_bound : (D.drillCount : ℝ) ≤ D.volK / (v3 - 7 / 25) := b
     unfold v3
     exact three_lobachevsky_pi_div_three_gt
   have hc : (D.cusps D.drillCount : ℝ) = (D.drillCount : ℝ) + 1 := by
-    rw [au.cusps_succ D.drillCount le_rfl]
+    rw [lit.std.cusps_succ D.drillCount le_rfl]
     push_cast
     ring
-  have had := lit.adams D.drillCount le_rfl (s4c_hypM_le D lit au D.drillCount le_rfl)
+  have had := lit.adams D.drillCount le_rfl (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)
   rw [hc] at had
-  have hvol := (vol_drill_le D lit au).1
+  have hvol := (vol_drill_le D lit au con asr thm).1
   exact drill_count_le hv D.drillCount (by linarith)
 
 /-! ### 第二步：尖点与紧部分离网（第 702 至 714 行） -/
@@ -350,18 +363,18 @@ theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
       rw [if_neg (by omega)]
     have h3 : 3 ≤ D.cusps D.drillCount := by omega
     have hM : MargulisAt D D.groupP (Real.log 3) :=
-      lit.margulis_log_three D.groupP (Or.inr (b1_ge_three D lit au h3))
+      lit.margulis_log_three D.groupP (Or.inr (b1_ge_three D lit au con asr thm h3))
     rw [hW, e2]
-    exact au.embeds_mono (2 / Real.sqrt 3) (16 / 15) (au.margulis_embedding hM) (by norm_num) hle
+    exact lit.std.embeds_mono (2 / Real.sqrt 3) (16 / 15) (au.margulis_embedding hM) (by norm_num) hle
 
 /-- 原稿第 704 行：「所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
 theorem top_sep_holds : D.topSep := by
-  exact au.top_separated (top_embeds D lit au)
+  exact au.top_separated (top_embeds D lit au con asr thm)
 
 /-- 原稿第 706 行：「$n=\lfloor H/a\rfloor\ge2$……每个尖点商截面含 $3n\ge6$ 个网点」。 -/
 theorem top_count_ge_six (c : D.Cusp) : 6 ≤ D.topCount c := by
   obtain ⟨hcnt, -⟩ := au.top_count c
-  obtain ⟨h2n, -, -⟩ := row_count_and_spacing s4c_latA_pos (s4c_waist_ge D) (au.reduced_basis c).2
+  obtain ⟨h2n, -, -⟩ := row_count_and_spacing s4c_latA_pos (s4c_waist_ge D) (lit.std.reduced_basis c).2
   rw [hcnt]
   omega
 
@@ -395,7 +408,7 @@ theorem planar_cover : ∀ c : D.Cusp,
   have hp0 : 0 < D.waist / 3 := by linarith
   have hH : 0 < D.latH c := by
     have hs3 : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
-    exact lt_of_lt_of_le (div_pos (mul_pos hs3 hW) two_pos) (au.reduced_basis c).2
+    exact lt_of_lt_of_le (div_pos (mul_pos hs3 hW) two_pos) (lit.std.reduced_basis c).2
   set N : ℝ := ((⌊D.latH c / latA⌋).toNat : ℝ) with hN
   set p : ℝ := D.waist / 3 with hp
   set x : ℝ := D.latTau c / N + D.topShift c * (p / N) with hx
@@ -434,13 +447,13 @@ theorem planar_cover : ∀ c : D.Cusp,
 /-- 原稿第 706 至 712 行：「必可在长 $p/2$ 的闭弧内选得……得平面覆盖半径平方满足……$<\frac34a^2$」。 -/
 theorem planarCovSq_lt (c : D.Cusp) : D.planarCovSq c < 3 / 4 * latA ^ 2 := by
   have hW : 3 * latA ≤ D.waist := s4c_waist_ge D
-  obtain ⟨h2n, hlo, hhi⟩ := row_count_and_spacing s4c_latA_pos hW (au.reduced_basis c).2
+  obtain ⟨h2n, hlo, hhi⟩ := row_count_and_spacing s4c_latA_pos hW (lit.std.reduced_basis c).2
   set n : ℤ := ⌊D.latH c / latA⌋ with hn_def
   have hm2 : 2 ≤ n.toNat := by omega
   have hpW : 0 < D.waist / 3 := by linarith [s4c_waist_ge D, s4c_latA_pos]
   obtain ⟨i, hi, m, hm1, hm2'⟩ :=
     exists_offset (p := D.waist / 3) (x₀ := D.latTau c / (n.toNat : ℝ)) hpW hm2
-  obtain ⟨u, hu0, hu1, hcov⟩ := planar_cover D lit au c ⟨i, hi, m, hm1, hm2'⟩
+  obtain ⟨u, hu0, hu1, hcov⟩ := planar_cover D lit au con asr thm c ⟨i, hi, m, hm1, hm2'⟩
   have hp1 : D.waist / 3 ≤ 16 * latA / 15 := by
     rcases s4c_waist_cases D with h | h <;> rw [h] <;> linarith [s4c_latA_pos]
   have hcr := cover_radius_le s4c_latA_pos hlo hhi.le hpW hp1 hu0 hu1
@@ -452,24 +465,24 @@ theorem planarCovSq_lt (c : D.Cusp) : D.planarCovSq c < 3 / 4 * latA ^ 2 := by
 小于 $2z'\cosh s-z'^2-1$。 -/
 theorem planarCovSq_lt_band (c : D.Cusp) {z : ℝ} (h0 : zMinus ≤ z) (h1 : z ≤ zPlus) :
     D.planarCovSq c < 2 * z * Real.cosh sepS - z ^ 2 - 1 := by
-  exact lt_trans (planarCovSq_lt D lit au c) (band_cover h0 h1)
+  exact lt_trans (planarCovSq_lt D lit au con asr thm c) (band_cover h0 h1)
 
 /-- 原稿第 714 行：网点的 $s$-球覆盖全部有限体积部分。 -/
 theorem net_covers_holds : D.netCovers := by
-  exact au.net_covers (au.band_covered (fun c z h0 h1 => planarCovSq_lt_band D lit au c h0 h1))
+  exact au.net_covers (au.band_covered (fun c z h0 h1 => planarCovSq_lt_band D lit au con asr thm c h0 h1))
 
 /-! ### 第三步：等变 Delaunay 剖分（第 716 至 718 行） -/
 
 /-- 原稿第 716 行：紧胞与非紧胞都有半径不超过 $s$ 的空球。 -/
 theorem delaunay_small_holds : D.delaunaySmall := by
-  exact au.delaunay_small (net_covers_holds D lit au)
-    (lit.deBlois (s4c_hypM_le D lit au D.drillCount le_rfl) au.net_separated)
-    (fun c => planarCovSq_lt_band D lit au c (by unfold zMinus zPlus; norm_num) le_rfl)
+  exact au.delaunay_small (net_covers_holds D lit au con asr thm)
+    (lit.deBlois (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated)
+    (fun c => planarCovSq_lt_band D lit au con asr thm c (by unfold zMinus zPlus; norm_num) le_rfl)
 
 /-- 原稿第 718 行：「$b_1(P)>0$」：由 `b1_ge_cusps` 与 `cusps_succ` 推出。 -/
 theorem b1_pos : 0 < D.KlB1 D.groupP := by
   have hc : 1 ≤ D.cusps D.drillCount := by
-    rw [au.cusps_succ D.drillCount le_rfl]
+    rw [lit.std.cusps_succ D.drillCount le_rfl]
     omega
   have h := au.b1_ge_cusps D.drillCount le_rfl hc
   show 0 < D.KlB1 (D.groupM D.drillCount)
@@ -477,8 +490,8 @@ theorem b1_pos : 0 < D.KlB1 D.groupP := by
 
 /-- 原稿第 718 行：混合剖分的每条有限边落在半径至多 $s$ 的空支撑球上。 -/
 theorem support_balls_holds : D.supportBalls := by
-  exact au.support_balls (lit.boyer_rolfsen_wiest (b1_pos D lit au) au.irreducible_orientable)
-    (delaunay_small_holds D lit au)
+  exact con.support_balls (lit.boyer_rolfsen_wiest (b1_pos D lit au con asr thm) lit.std.irreducible_orientable)
+    (delaunay_small_holds D lit au con asr thm)
 
 /-! ### 第四步：核心体积与邻点数上界（第 720 至 758 行） -/
 
@@ -487,7 +500,7 @@ theorem short_commute_P : ShortCommute D D.groupP sepS := by
   intro g h x hg hh
   by_contra hc
   have hM : 292 / 1000 ≤ max (D.KlDisp g x) (D.KlDisp h x) :=
-    lit.margulis_0292 D.groupP (by have := b1_pos D lit au; omega) g h x hc
+    lit.margulis_0292 D.groupP (by have := b1_pos D lit au con asr thm; omega) g h x hc
   have hs := sepS_lt_0292
   have : max (D.KlDisp g x) (D.KlDisp h x) < 292 / 1000 :=
     max_lt (lt_trans hg hs) (lt_trans hh hs)
@@ -495,12 +508,12 @@ theorem short_commute_P : ShortCommute D D.groupP sepS := by
 
 /-- 原稿第 720 行：「故此类非平凡元至多为本原元 $g$ 与 $g^{-1}$」。 -/
 theorem short_cyclic_holds : D.shortCyclic := by
-  exact au.short_elements (short_commute_P D lit au) au.final_systole
+  exact au.short_elements (short_commute_P D lit au con asr thm) con.final_systole
     (by linarith [s4c_waist_ge D, s4c_latA_pos])
 
 /-- 原稿第 723 行：「对体积元 $\sinh^2x\,dx\,d\omega$ 积分得 $\operatorname{Vol}(D_v\cap B(v,L))\ge\pi[(1+\cosh(2L))\tanh(L/2)-L]=E$」。 -/
 theorem core_ge_E (v : D.NetPt) : coreE ≤ D.coreVol v := by
-  have h1 := au.core_ge_integral (short_cyclic_holds D lit au) v
+  have h1 := au.core_ge_integral (short_cyclic_holds D lit au con asr thm) v
   have h2 := core_volume_integral
   have h3 := coreE_eq_formula
   linarith
@@ -508,12 +521,12 @@ theorem core_ge_E (v : D.NetPt) : coreE ≤ D.coreVol v := by
 /-- 原稿第 726、776 行：顶层网点的核心体积是整球体积 $B(L)=\pi(\sinh(2L)-2L)$。 -/
 theorem top_core_eq {v : D.NetPt} (hv : (D.topCusp v).isSome) :
     D.coreVol v = π * (Real.sinh (2 * lenL) - 2 * lenL) := by
-  rw [au.top_core_full (top_sep_holds D lit au) v hv, s4c_integral_sinh_sq]
+  rw [au.top_core_full (top_sep_holds D lit au con asr thm) v hv, s4c_integral_sinh_sq]
 
 /-- 原稿第 728 至 731 行：「故后一界恒成立，结合 Poincaré 距离公式有 $\sin\frac\vartheta2\ge\frac{\sinh(d(h_1,h_2)/2)}{\sinh(2s)}$」。 -/
 theorem nbr_sin_half_angle_ge {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h₂) :
     Real.sinh (D.nbrDist h₁ h₂ / 2) / Real.sinh (2 * sepS) ≤ Real.sin (D.nbrAngle h₁ h₂ / 2) := by
-  have hsb := support_balls_holds D lit au
+  have hsb := support_balls_holds D lit au con asr thm
   have hnorm := au.nbr_norm hsb
   have hs0 : 0 < sepS := s4c_sepS_pos
   have hsinh : 0 < Real.sinh (2 * sepS) := Real.sinh_pos_iff.mpr (by linarith)
@@ -541,19 +554,19 @@ theorem nbr_caps_disjoint {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h�
     2 * Real.arcsin capU ≤ D.nbrAngle h₁ h₂ := by
   exact caps_disjoint hd (InnerProductGeometry.angle_nonneg (D.nbrPos h₁) (D.nbrPos h₂))
     (InnerProductGeometry.angle_le_pi (D.nbrPos h₁) (D.nbrPos h₂))
-    (nbr_sin_half_angle_ge D lit au hne)
+    (nbr_sin_half_angle_ge D lit au con asr thm hne)
 
 /-- 原稿第 734 行：「对于间距小于 $s$ 的例外点对……其方向角距仍至少为 $2\beta$」。 -/
 theorem nbr_caps_exceptional {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h₂) :
     2 * Real.arcsin capSinBeta ≤ D.nbrAngle h₁ h₂ := by
-  exact caps_exceptional (au.nbr_dist_ge (short_cyclic_holds D lit au) v h₁ h₂ hne)
+  exact caps_exceptional (au.nbr_dist_ge (short_cyclic_holds D lit au con asr thm) v h₁ h₂ hne)
     (InnerProductGeometry.angle_nonneg (D.nbrPos h₁) (D.nbrPos h₂))
     (InnerProductGeometry.angle_le_pi (D.nbrPos h₁) (D.nbrPos h₂))
-    (nbr_sin_half_angle_ge D lit au hne)
+    (nbr_sin_half_angle_ge D lit au con asr thm hne)
 
 /-- 原稿第 742 行：「故每条链至多 $8$ 个点」。 -/
 theorem chainSize_le_eight (v : D.NetPt) (i : Fin (D.chainCount v)) : D.chainSize v i ≤ 8 := by
-  have h := au.chain_length (short_cyclic_holds D lit au) v i
+  have h := au.chain_length (short_cyclic_holds D lit au con asr thm) v i
   have h4 := four_sepS_eq
   have hL := s4c_lenL_pos
   have hlt : ((D.chainSize v i : ℝ) - 1) < 8 := by
@@ -566,9 +579,9 @@ theorem chainSize_le_eight (v : D.NetPt) (i : Fin (D.chainCount v)) : D.chainSiz
 
 /-- 原稿第 742 行：「例外边数不超过邻点数 $k_v$ 的 $7/8$」。 -/
 theorem excEdges_le (v : D.NetPt) : (D.excEdgeCount v : ℝ) ≤ 7 / 8 * D.kv v := by
-  obtain ⟨h1, h2, h3⟩ := au.chain_structure (short_cyclic_holds D lit au) v
+  obtain ⟨h1, h2, h3⟩ := au.chain_structure (short_cyclic_holds D lit au con asr thm) v
   have hc : ∀ i, 1 ≤ D.chainSize v i ∧ D.chainSize v i ≤ 8 :=
-    fun i => ⟨h3 i, chainSize_le_eight D lit au v i⟩
+    fun i => ⟨h3 i, chainSize_le_eight D lit au con asr thm v i⟩
   have hcast : (D.excEdgeCount v : ℝ) = ∑ i, ((D.chainSize v i : ℝ) - 1) := by
     rw [h1, Nat.cast_sum]
     exact Finset.sum_congr rfl (fun i _ => by rw [Nat.cast_sub (h3 i), Nat.cast_one])
@@ -593,7 +606,7 @@ theorem lens_overlap : ∀ ϑ : ℝ, 2 * Real.arcsin capSinBeta ≤ ϑ → ϑ �
   have h0 : 0 < 2 * Real.arcsin capSinBeta := by linarith
   have h2α : 2 * Real.arcsin capSinBeta < 2 * Real.arcsin capU := by linarith
   have std := lit.std
-  have hmono := std.cap_overlap_antitone (2 * Real.arcsin capSinBeta) ϑ h0.le h1 h2
+  have hmono := asr.cap_overlap_antitone (2 * Real.arcsin capSinBeta) ϑ h0.le h1 h2
   have hGB := std.gauss_bonnet_lens _ h0 h2α
   obtain ⟨hext, harc⟩ := au.lens_isosceles _ h0 h2α
   have hlen := std.small_circle_length _ h0 h2α
@@ -640,7 +653,7 @@ theorem cap_union : ∀ v : D.NetPt,
   have hα0 : 0 ≤ Real.arcsin capU := Real.arcsin_nonneg.2 (by linarith)
   have hαπ : Real.arcsin capU ≤ π := (Real.arcsin_le_pi_div_two _).trans (by linarith [Real.pi_pos])
   have hne : ∀ h : D.Nbr v, D.nbrPos h ≠ 0 := fun h =>
-    norm_pos_iff.1 (au.nbr_norm (support_balls_holds D lit au) v h).1
+    norm_pos_iff.1 (au.nbr_norm (support_balls_holds D lit au con asr thm) v h).1
   let A : D.Nbr v → Set (EuclideanSpace ℝ (Fin 3)) := fun h => sphCap (D.nbrPos h) (Real.arcsin capU)
   have hbon := bonferroni_two sphereArea A (fun h => measurableSet_sphCap _ _) Finset.univ
   have hunion : sphereArea.real (⋃ h ∈ Finset.univ, A h) ≤ 4 * π := by
@@ -699,7 +712,7 @@ theorem cap_union : ∀ v : D.NetPt,
     rw [hSk, show (k + k) / 2 = k by omega]
     push_cast
     ring
-  have hkv : (D.kv v : ℝ) = Fintype.card (D.Nbr v) := by rw [au.nbr_card]
+  have hkv : (D.kv v : ℝ) = Fintype.card (D.Nbr v) := by rfl
   have hsumA : ∑ i, sphereArea.real (A i) = Fintype.card (D.Nbr v) * capArea := by
     simp only [hcap, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   rw [hkv, hexcR]
@@ -707,24 +720,24 @@ theorem cap_union : ∀ v : D.NetPt,
 
 /-- 原稿第 744 行：「故 $k_v(A-7O/8)\le4\pi$」。 -/
 theorem kv_cap_ineq (v : D.NetPt) : (D.kv v : ℝ) * (capArea - 7 * lensArea / 8) ≤ 4 * π := by
-  have hcap := cap_union D lit au v
-    (fun h₁ h₂ hne hd => nbr_caps_disjoint D lit au hne hd)
-    (fun h₁ h₂ hne _ => lens_overlap D lit au (D.nbrAngle h₁ h₂) (nbr_caps_exceptional D lit au hne)
+  have hcap := cap_union D lit au con asr thm v
+    (fun h₁ h₂ hne hd => nbr_caps_disjoint D lit au con asr thm hne hd)
+    (fun h₁ h₂ hne _ => lens_overlap D lit au con asr thm (D.nbrAngle h₁ h₂) (nbr_caps_exceptional D lit au con asr thm hne)
       (InnerProductGeometry.angle_le_pi (D.nbrPos h₁) (D.nbrPos h₂)))
   have hlens : 0 ≤ lensArea := by
     have := (capArea_lensArea_bounds).2.2.1
     linarith
-  have he := excEdges_le D lit au v
+  have he := excEdges_le D lit au con asr thm v
   have hmul := mul_le_mul_of_nonneg_right he hlens
   linarith
 
 /-- 原稿第 758 行：「从而对所有有限网点一致有 $k_v\le107$」。 -/
 theorem kv_le_107 (v : D.NetPt) : D.kv v ≤ 107 := by
-  exact kv_le (kv_cap_ineq D lit au v)
+  exact kv_le (kv_cap_ineq D lit au con asr thm v)
 
 /-! ### 第五步：骨架坍缩与体积结算（第 760 至 789 行） -/
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 落在理想顶点的四面体角数：按尖点数（各尖点链环的三角形数之和）等于按四面体数（各四面体的理想角数之和）。 -/
 private theorem n3g_ideal_corners_eq : ∑ c, D.cuspLinkTris c = ∑ t, D.idealCorners t := by
@@ -734,7 +747,7 @@ private theorem n3g_ideal_corners_eq : ∑ c, D.cuspLinkTris c = ∑ t, D.idealC
   simp_rw [n3g_sum_inr]
   exact Fintype.sum_prod_type' (fun t i => if (D.cornerAt t i).isRight then 1 else 0)
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 四面体的全部角数 $4M$ 等于落在有限网点的角数加落在理想顶点的角数。 -/
 private theorem n3g_all_corners : ∑ v, D.linkTris v + ∑ c, D.cuspLinkTris c = 4 * D.mixedTetra := by
@@ -749,7 +762,7 @@ private theorem n3g_all_corners : ∑ v, D.linkTris v + ∑ c, D.cuspLinkTris c 
   simp_rw [h1]
   simp [Finset.card_univ, Fintype.card_prod, mul_comm]
 
-omit lit au in
+omit lit au con asr thm in
 open Classical in
 /-- 顶层网点个数 $b$ 等于各尖点的顶层网点数之和。 -/
 private theorem n3g_topNum_eq : D.topNum = ∑ c, (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card := by
@@ -758,7 +771,7 @@ private theorem n3g_topNum_eq : D.topNum = ∑ c, (Finset.univ.filter fun v : D.
   rw [Finset.sum_comm]
   simp_rw [n3g_sum_some]
 
-omit lit in
+omit lit asr thm in
 /-- 每个四面体至多一个理想角（`one_ideal_corner`），所以各四面体的理想角数之和等于含理想顶点的四面体数。 -/
 private theorem n3g_idealCorners_sum : ∑ t, D.idealCorners t = D.idealTetCount := by
   classical
@@ -766,7 +779,7 @@ private theorem n3g_idealCorners_sum : ∑ t, D.idealCorners t = D.idealTetCount
   rw [Finset.card_filter]
   apply Finset.sum_congr rfl
   intro t _
-  have hle := au.one_ideal_corner t
+  have hle := con.one_ideal_corner t
   split_ifs with h
   · obtain ⟨i, hi⟩ := h
     have hpos : 0 < D.idealCorners t :=
@@ -780,33 +793,33 @@ private theorem n3g_idealCorners_sum : ∑ t, D.idealCorners t = D.idealTetCount
 
 /-- 原稿第 760 行：「每个含理想顶点的四面体底面为顶层环面三角形，环面三角剖分的三角形数恰为顶点数两倍，
 故含理想顶点的四面体共 $2b$ 个」。含理想顶点的四面体数等于理想角数（`n3g_idealCorners_sum`），理想角数是各尖点链环
-（环面）的三角形数之和（作者字段 `cusp_link_is_torus` 与标准事实 `torus_triangulation_faces`），链环的顶点是该尖点的顶层网点。 -/
+（环面）的三角形数之和（构造字段 `cusp_link_is_torus` 与标准事实 `torus_triangulation_faces`），链环的顶点是该尖点的顶层网点。 -/
 theorem ideal_tetra_count : D.idealTetCount = 2 * D.topNum := by
   classical
-  rw [← n3g_idealCorners_sum D au, ← n3g_ideal_corners_eq D, n3g_topNum_eq D, Finset.mul_sum]
+  rw [← n3g_idealCorners_sum D au con, ← n3g_ideal_corners_eq D, n3g_topNum_eq D, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro c _
-  rw [lit.std.torus_triangulation_faces _ _ (au.cusp_link_is_torus c), au.cusp_link_vertices c]
+  rw [lit.std.torus_triangulation_faces _ _ (con.cusp_link_is_torus c), con.cusp_link_vertices c]
 
 /-- 原稿第 760 行：「按入射重数逐有限顶点计数四面体角（允许同一四面体的多个角投影至同一商顶点），
 得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$」。按四面体数：$4M$ 个角减去 $2b$ 个理想角（`ideal_tetra_count`，每个含理想顶点的
 四面体恰有一个理想角）；按有限顶点数：非顶层点贡献 $2k_v-4$、顶层点 $2(k_v+1)-4$（球面三角剖分的三角形数，
-作者字段 `link_is_sphere` 与标准事实 `sphere_triangulation_faces`）。 -/
+构造字段 `link_is_sphere` 与标准事实 `sphere_triangulation_faces`）。 -/
 theorem corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.topNum : ℝ)) =
     2 * ∑ v, (D.kv v : ℝ) - 4 * (Fintype.card D.NetPt : ℝ) + 2 * D.topNum := by
   classical
   -- 按四面体数：落在有限网点的角数 = $4M-2b$
   have hall := n3g_all_corners D
   have hideal : ∑ c, D.cuspLinkTris c = 2 * D.topNum := by
-    rw [n3g_ideal_corners_eq D, n3g_idealCorners_sum D au, ideal_tetra_count D lit au]
+    rw [n3g_ideal_corners_eq D, n3g_idealCorners_sum D au con, ideal_tetra_count D lit au con asr thm]
   rw [hideal] at hall
   have hallR : (∑ v, (D.linkTris v : ℝ)) + 2 * D.topNum = 4 * D.mixedTetra := by
     exact_mod_cast hall
   -- 按有限顶点数：落在有限网点的角数 = $\sum_v(2k_v-4)+2b$
   have hlink : ∀ v, (D.linkTris v : ℝ) = 2 * D.kv v + 2 * (if (D.topCusp v).isSome then (1 : ℝ) else 0) - 4 := by
     intro v
-    have h1 := lit.std.sphere_triangulation_faces _ _ (au.link_is_sphere v)
-    rw [au.link_vertices v] at h1
+    have h1 := lit.std.sphere_triangulation_faces _ _ (con.link_is_sphere v)
+    rw [con.link_vertices v] at h1
     have h2 : ((D.linkTris v + 4 : ℕ) : ℝ) = ((2 * (D.kv v + if (D.topCusp v).isSome then 1 else 0) : ℕ) : ℝ) := by
       rw [h1]
     push_cast at h2
@@ -826,11 +839,11 @@ theorem corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.t
 /-- 原稿第 763 行：「即 $M=\frac12\sum_vk_v-m+b$」。 -/
 theorem mixedTetra_eq :
     (D.mixedTetra : ℝ) = 1 / 2 * ∑ v, (D.kv v : ℝ) - Fintype.card D.NetPt + D.topNum := by
-  exact tetra_count (corner_count D lit au)
+  exact tetra_count (corner_count D lit au con asr thm)
 
 /-- 原稿第 771 行：「故真顶点数至多为 $M-2b-(m-b)=\sum_v(k_v/2-2)$」。 -/
 theorem trueVerts_le_sum : (D.trueVerts : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 2) := by
-  have hM := mixedTetra_eq D lit au
+  have hM := mixedTetra_eq D lit au con asr thm
   have hc := au.collapse_true_vertices
   have hsum : ∑ v, ((D.kv v : ℝ) / 2 - 2)
       = 1 / 2 * ∑ v, (D.kv v : ℝ) - 2 * (Fintype.card D.NetPt : ℝ) := by
@@ -844,27 +857,27 @@ theorem trueVerts_le_sum : (D.trueVerts : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 
 （`matveev_ideal`），复杂度等于 $c^{\rm alm}$（`martelli_alm`），$c^{\rm alm}$ 不超过坍缩所得 spine 的真顶点数。 -/
 theorem matveev : D.hypM D.drillCount → D.isSpine → D.T ≤ D.trueVerts := by
   intro hh hs
-  rw [au.triangulation_minimal, lit.matveev_ideal hh, ← lit.martelli_alm]
-  exact au.spine_complexity hs
+  rw [con.triangulation_minimal, lit.matveev_ideal hh, ← lit.martelli_alm]
+  exact con.spine_complexity hs
 
 /-- 原稿第 774 行：「故存在拓扑理想剖分满足 $T\le\sum_v(k_v/2-2)$」。 -/
 theorem T_le_sum : (D.T : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 2) := by
   have h1 : D.T ≤ D.trueVerts :=
-    matveev D lit au (s4c_hypM_le D lit au D.drillCount le_rfl) au.collapse_is_spine
+    matveev D lit au con asr thm (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) au.collapse_is_spine
   have h2 : (D.T : ℝ) ≤ (D.trueVerts : ℝ) := by exact_mod_cast h1
-  linarith [trueVerts_le_sum D lit au]
+  linarith [trueVerts_le_sum D lit au con asr thm]
 
 /-- 原稿第 776 行：「令密度 $D=103/(2E)$。因 $k_v/2-2\le103/2$ 而每个网点核心体积至少为 $E$，按密度 $D$ 分配核心体积即可支付
 全部 $T$ 片四面体」：$T\le\frac{103}{2E}\cdot mE$。 -/
 theorem T_le_payment : (D.T : ℝ) ≤ 103 / (2 * coreE) * (Fintype.card D.NetPt * coreE) := by
   have hE : 0 < coreE := coreE_bound.1
   have h1 : ∑ v, ((D.kv v : ℝ) / 2 - 2) ≤ ∑ _v : D.NetPt, (103 / 2 : ℝ) :=
-    Finset.sum_le_sum (fun v _ => kv_half_sub_le (kv_le_107 D lit au v))
+    Finset.sum_le_sum (fun v _ => kv_half_sub_le (kv_le_107 D lit au con asr thm v))
   have h2 : ∑ _v : D.NetPt, (103 / 2 : ℝ) = Fintype.card D.NetPt * (103 / 2) := by
     rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
   have h3 : 103 / (2 * coreE) * (Fintype.card D.NetPt * coreE) = Fintype.card D.NetPt * (103 / 2) := by
     field_simp
-  linarith [T_le_sum D lit au]
+  linarith [T_le_sum D lit au con asr thm]
 
 /-- 原稿第 782 行：「有 $1$ 或 $2$ 个尖点时（$W=3a$）有 $Q>11/50$；至少 $3$ 个尖点时（$W=16a/5$）有 $Q>13/50$」：深尖点体积的下界。 -/
 theorem deep_vol_gt (c : D.Cusp) :
@@ -895,17 +908,17 @@ theorem idle_per_cusp (c : D.Cusp) :
   have hx : 1 / 300 < π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE := by
     linarith [hbs.1, hbs.2.1, hbs.2.2.2]
   have hx0 : 0 ≤ π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE := by linarith
-  have h6 : (6 : ℝ) ≤ D.topCount c := by exact_mod_cast top_count_ge_six D lit au c
+  have h6 : (6 : ℝ) ≤ D.topCount c := by exact_mod_cast top_count_ge_six D lit au con asr thm c
   have hprod : 6 * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE)
       ≤ D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE) :=
     mul_le_mul_of_nonneg_right h6 hx0
   constructor
   · intro h
-    have hQ := (deep_vol_gt D lit au c).1 h
+    have hQ := (deep_vol_gt D lit au con asr thm c).1 h
     have := (idle_volume hx).1 hQ
     linarith
   · intro h
-    have hQ := (deep_vol_gt D lit au c).2 h
+    have hQ := (deep_vol_gt D lit au con asr thm c).2 h
     have := (idle_volume hx).2 hQ
     linarith
 
@@ -935,9 +948,9 @@ theorem volume_budget :
       ≤ D.coreVol v - coreE := by
     intro v
     by_cases hv : (D.topCusp v).isSome
-    · rw [if_pos hv, top_core_eq D lit au hv]
+    · rw [if_pos hv, top_core_eq D lit au con asr thm hv]
     · rw [if_neg hv]
-      linarith [core_ge_E D lit au v]
+      linarith [core_ge_E D lit au con asr thm v]
   have hsum_low := Finset.sum_le_sum (fun v (_ : v ∈ (Finset.univ : Finset D.NetPt)) => hlow v)
   have hsplit : ∑ v, (D.coreVol v - coreE) = ∑ v, D.coreVol v - Fintype.card D.NetPt * coreE := by
     rw [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -947,22 +960,22 @@ theorem volume_budget :
 /-- 原稿第 784 至 789 行：「结算钻孔总代价（每次 $<7/25$）……三种情形均保留至少 $1/5$ 的原始体积」：$mE<V_K-1/5$。 -/
 theorem payment_lt : Fintype.card D.NetPt * coreE < D.volK - 1 / 5 := by
   have hcusp : (Fintype.card D.Cusp : ℝ) = (D.drillCount : ℝ) + 1 := by
-    rw [au.card_cusp, au.cusps_succ D.drillCount le_rfl]
+    rw [con.card_cusp, lit.std.cusps_succ D.drillCount le_rfl]
     push_cast
     ring
   have : Nonempty D.Cusp :=
-    Fintype.card_pos_iff.mp (by rw [au.card_cusp, au.cusps_succ D.drillCount le_rfl]; omega)
+    Fintype.card_pos_iff.mp (by rw [con.card_cusp, lit.std.cusps_succ D.drillCount le_rfl]; omega)
   set idle : ℝ := ∑ c, (D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE))
     with hidle
-  have hbud : (Fintype.card D.NetPt : ℝ) * coreE + idle ≤ D.vol D.drillCount := volume_budget D lit au
+  have hbud : (Fintype.card D.NetPt : ℝ) * coreE + idle ≤ D.vol D.drillCount := volume_budget D lit au con asr thm
   have hkey : 1 / 5 < idle - (D.vol D.drillCount - D.volK) := by
     obtain ⟨s1, s2, s3⟩ := settlement (j := D.drillCount) (idle := idle)
       (cost := D.vol D.drillCount - D.volK)
-    have hcost := (vol_drill_le D lit au).2
+    have hcost := (vol_drill_le D lit au con asr thm).2
     rcases Nat.lt_or_ge D.drillCount 2 with hj | hj
     · have hfa : ∀ c : D.Cusp,
           (6 / 25 : ℝ) < D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE) :=
-        fun c => (idle_per_cusp D lit au c).1 (by rw [au.cusps_succ D.drillCount le_rfl]; omega)
+        fun c => (idle_per_cusp D lit au con asr thm c).1 (by rw [lit.std.cusps_succ D.drillCount le_rfl]; omega)
       have hid : ((Fintype.card D.Cusp : ℕ) : ℝ) * (6 / 25) < idle :=
         s4c_card_mul_lt_sum (fun c : D.Cusp =>
           D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE)) (6 / 25) hfa
@@ -983,7 +996,7 @@ theorem payment_lt : Fintype.card D.NetPt * coreE < D.volK - 1 / 5 := by
         exact s2 h1 h12 hcst
     · have hfa : ∀ c : D.Cusp,
           (7 / 25 : ℝ) < D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE) :=
-        fun c => (idle_per_cusp D lit au c).2 (by rw [au.cusps_succ D.drillCount le_rfl]; omega)
+        fun c => (idle_per_cusp D lit au con asr thm c).2 (by rw [lit.std.cusps_succ D.drillCount le_rfl]; omega)
       have hid : ((Fintype.card D.Cusp : ℕ) : ℝ) * (7 / 25) < idle :=
         s4c_card_mul_lt_sum (fun c : D.Cusp =>
           D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE)) (7 / 25) hfa
@@ -999,8 +1012,8 @@ theorem proposition_9_1 : (D.T : ℤ) ≤ ⌊103 / (2 * coreE) * (D.volK - 1 / 5
   apply Int.le_floor.mpr
   have hE : 0 < coreE := coreE_bound.1
   have hD : 0 < 103 / (2 * coreE) := div_pos (by norm_num) (by linarith)
-  have h1 := T_le_payment D lit au
-  have h2 := payment_lt D lit au
+  have h1 := T_le_payment D lit au con asr thm
+  have h2 := payment_lt D lit au con asr thm
   have h3 : 103 / (2 * coreE) * (Fintype.card D.NetPt * coreE)
       ≤ 103 / (2 * coreE) * (D.volK - 1 / 5) :=
     mul_le_mul_of_nonneg_left h2.le hD.le

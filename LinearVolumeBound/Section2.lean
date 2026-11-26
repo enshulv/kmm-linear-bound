@@ -16,7 +16,7 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 
 1. 第 95 至 119 行：在奇数阶单位根 $q=e^{2\pi ia/r}$ 上估计 $P_N(K;q^2)$，得式 (2.2)。用到的几何、拓扑断言是
    Detcherry–Kalfagianni–Yang 公式（文献）、「赋平凡表示等价于删去 $B$」（作者）；式 (2.1) 由状态和的定义加原稿第 169 行的
-   作者字段 `racah_pow_two` 证出（`StateSumBound.lean`），$A_r$ 是本原 $2r$ 次单位根（`aR_isPrimitiveRoot`）是文献公式的适用条件；
+   作者断言 `racah_pow_two` 证出（`StateSumBound.lean`），$A_r$ 是本原 $2r$ 次单位根（`aR_isPrimitiveRoot`）是文献公式的适用条件；
    其余（$|q^N-q^{-N}|\ge4/r$、开方吸收）是要证的定理。
 2. 第 121 至 151 行：取 $2N$ 个奇数阶节点，用 Lagrange 插值与留数定理回到 $e^{2\pi i/N}$。只用
    Garoufalidis–Lê 的系数界（文献）与复分析，全部是要证的定理。
@@ -271,17 +271,17 @@ theorem s4b_abs_sin_eq (t : ℝ) (ht : |t| ≤ π / 2) : |Real.sin t| = Real.sin
 
 /-- 「只要 $1\le N\le m$，该项便落在上述非负平方和中，结合 (2.1) 即得」左半：
 $\frac{|q^N-q^{-N}|^2}{r}|P_N(K;q^2)|^2\le U_r(P;q)$。 -/
-theorem term_le_stateSum (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
+theorem term_le_stateSum (D : KnotData) (lit : Sec2Literature D) (s2 : Sec2Standard D)
     {a : ℕ} (ha : IsPowTwoGe4 a) :
     ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N → N ≤ (r - 1) / 2 →
       ‖qOf a r ^ N - (qOf a r)⁻¹ ^ N‖ ^ 2 / r * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖ ^ 2 ≤ ‖D.U a r‖ := by
-  obtain ⟨r₂, htriv⟩ := au.trivial_color_deletes_B a ha
-  obtain ⟨r₃, hunred⟩ := au.unreduced_value a ha
+  obtain ⟨r₂, htriv⟩ := s2.trivial_color_deletes_B a ha
+  obtain ⟨r₃, hunred⟩ := s2.unreduced_value a ha
   refine ⟨max r₂ (max r₃ 3), fun r hr hodd N hN1 hNm => ?_⟩
   have hr2 : r₂ ≤ r := by omega
   have hr3 : r₃ ≤ r := by omega
   have hr3' : 3 ≤ r := by omega
-  have hdU := lit.dky a r hodd hr3' ⟨aR a r, aR_isPrimitiveRoot hodd (ha.coprime hodd), aR_sq a r⟩
+  have hdU := lit.dky s2 a r hodd hr3' ⟨aR a r, aR_isPrimitiveRoot hodd (ha.coprime hodd), aR_sq a r⟩
   have hmem : (Fin.cons N (fun _ => 1) : Fin (D.nB + 1) → ℕ) ∈ colorBox D.nB ((r - 1) / 2) := by
     unfold colorBox
     rw [Fintype.mem_piFinset]
@@ -399,13 +399,13 @@ theorem four_div_le_two_sin {r : ℕ} (hr : 2 ≤ r) : 4 / (r : ℝ) ≤ 2 * Rea
 
 /-- 式 (2.2)：「记 $H=cT/(2\pi)$，对上式两边开方并将 $r$ 的幂吸收进前因子，得到
 $|P_N(K;e^{4\pi ia/r})|\le C'_ar^{p_a}e^{Hr/(2a)}$，$1\le N\le\frac{r-1}{2}$」。 -/
-theorem eq_two_two (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
+theorem eq_two_two (D : KnotData) (lit : Sec2Literature D) (s2 : Sec2Standard D) (asr : AuthorAssertions D)
     {c : ℝ} (hc : 0 ≤ c) {a : ℕ} (ha : IsPowTwoGe4 a) {Ca ba : ℝ} {r₀ : ℕ} (h6j : SixjBoundAt D c a Ca ba r₀) :
     ∃ C' p : ℝ, ∃ r₁ : ℕ, ∀ r : ℕ, r₁ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N → N ≤ (r - 1) / 2 →
       ‖laurentEval (D.coeffP N) (Complex.exp (4 * π * Complex.I * a / r))‖ ≤
         C' * (r : ℝ) ^ p * Real.exp (hConst c D.T * r / (2 * a)) := by
-  obtain ⟨C, d, hU⟩ := au.stateSum_bound c a Ca ba r₀ hc ha h6j
-  obtain ⟨r₁, hterm⟩ := term_le_stateSum D lit au ha
+  obtain ⟨C, d, hU⟩ := asr.stateSum_bound c a Ca ba r₀ hc ha h6j
+  obtain ⟨r₁, hterm⟩ := term_le_stateSum D lit s2 ha
   refine ⟨Real.sqrt (max C 0 / 16), (d + 3) / 2, max (max r₀ r₁) 3,
     fun r hr hodd N hN1 hNm => ?_⟩
   have hr1 : r₀ ≤ r := by omega
@@ -821,11 +821,11 @@ theorem eval_point_node {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) {x : Bool × �
 
 /-- 「……恰好被 $G_N$ 中的归一化因子抵消，故所有节点上均有 $|G_N(u_j^\pm)|\le C''_aN^{p_a}$」
 （$N$ 充分大，使 $r_j^\pm$ 落入 (2.2) 的「$r$ 充分大」范围）。 -/
-theorem norm_gN_node_le (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
+theorem norm_gN_node_le (D : KnotData) (lit : Sec2Literature D) (s2 : Sec2Standard D) (asr : AuthorAssertions D)
     {c : ℝ} (hc : 0 ≤ c) {a : ℕ} (ha : IsPowTwoGe4 a) {Ca ba : ℝ} {r₀ : ℕ} (h6j : SixjBoundAt D c a Ca ba r₀) :
     ∃ C'' p : ℝ, ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → 1 ≤ N → ∀ x ∈ nodeIdx N,
       ‖gN D.coeffP (hConst c D.T) N (nodeU a N x.1 x.2)‖ ≤ C'' * (N : ℝ) ^ p := by
-  obtain ⟨C', p, r₁, hEq⟩ := eq_two_two D lit au hc ha h6j
+  obtain ⟨C', p, r₁, hEq⟩ := eq_two_two D lit s2 asr hc ha h6j
   have ha1 : 1 ≤ a := by
     obtain ⟨k, _, hak⟩ := ha
     rw [hak]
@@ -1626,7 +1626,7 @@ theorem gN_zero_eq (D : KnotData) (H : ℝ) (N : ℕ) :
 
 /-- 命题 2.1（原稿第 83 至 92 行）：设 $c\ge0$，对称量子 $6j$-符号满足命题的假设，则存在常数 $A,p$，
 对所有 $N\ge1$ 有 $|j_N(K)|\le AN^pe^{cTN/(2\pi)}$。「将有限个尚未满足充分大条件的较小 $N$ 吸收至常数 $A$ 中」。 -/
-theorem proposition_2_1 (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author D)
+theorem proposition_2_1 (D : KnotData) (lit : Sec2Literature D) (s2 : Sec2Standard D) (asr : AuthorAssertions D)
     {c : ℝ} (hc : 0 ≤ c) (h6j : SixjHyp D c) :
     ∃ A p : ℝ, ∀ N : ℕ, 1 ≤ N → ‖D.jN N‖ ≤ A * (N : ℝ) ^ p * Real.exp (c * D.T * N / (2 * π)) := by
   obtain ⟨A₀, D₀, hA₀, hD₀, hgar⟩ := lit.garoufalidis_le
@@ -1637,7 +1637,7 @@ theorem proposition_2_1 (D : KnotData) (lit : Sec2Literature D) (au : Sec2Author
     calc 3 ≤ 2 ^ 2 := by norm_num
       _ ≤ 2 ^ k := Nat.pow_le_pow_right (by norm_num) hk
   obtain ⟨Ca, ba, r₀, h6a⟩ := h6j a ha
-  obtain ⟨C'', p'', N₀, hnode⟩ := norm_gN_node_le D lit au hc ha h6a
+  obtain ⟨C'', p'', N₀, hnode⟩ := norm_gN_node_le D lit s2 asr hc ha h6a
   have hH0 : 0 ≤ hConst c D.T := by
     unfold hConst
     positivity
