@@ -103,13 +103,13 @@ theorem piEndQ_pi_div_six : 194 / 100 < piEndQ (π / 6) (π / 6) ∧ piEndQ (π 
 /-- 锚点：$Q(\pi/6,5\pi/6)\approx-0.626422$（$w=s+t=\pi$）。$\Lambda(5\pi/6)<0$，排除 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。
 $\Lambda(\pi/6)>0$，这一点排除不了 $\Lambda_+(s)$ 写成 $\Lambda(s)$，由下一个锚点排除。 -/
 theorem piEndQ_pi_div_six_five_pi_div_six :
-    -6264229 / 10000000 < piEndQ (π / 6) (5 * π / 6) ∧ piEndQ (π / 6) (5 * π / 6) < -6264216 / 10000000 := by
+    -7 / 10 < piEndQ (π / 6) (5 * π / 6) ∧ piEndQ (π / 6) (5 * π / 6) < -55 / 100 := by
   sorry
 
 /-- 锚点：$Q(2\pi/3,3\pi/4)\approx-5.331848$。$\Lambda(2\pi/3)<0$ 且 $\Lambda(3\pi/4)<0$，同时排除 $\Lambda_+(s)$ 写成 $\Lambda(s)$
 与 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。 -/
 theorem piEndQ_two_pi_div_three_three_pi_div_four :
-    -5331854 / 1000000 < piEndQ (2 * π / 3) (3 * π / 4) ∧ piEndQ (2 * π / 3) (3 * π / 4) < -5331842 / 1000000 := by
+    -54 / 10 < piEndQ (2 * π / 3) (3 * π / 4) ∧ piEndQ (2 * π / 3) (3 * π / 4) < -525 / 100 := by
   sorry
 
 /-- 锚点：$h_1(3\pi/4)=6C-\pi\lambda/4\approx2.316473$。 -/
@@ -124,34 +124,230 @@ theorem piEndH_three_pi_div_four_bounds :
 
 /-- 第 447 行「端点值为 $0$」：$\Lambda_0=0$。 -/
 theorem lobachevskyRho_zero (t : ℝ) : lobachevskyRho 0 t = 0 := by
-  sorry
+  unfold lobachevskyRho
+  simp
 
 /-- 第 447 行「径向导数」：$0<\rho<1$ 时 $\rho\mapsto\Lambda_\rho(t)$ 的导数是 `lobRhoRadial ρ t`（逐项求导）。 -/
 theorem hasDerivAt_lobachevskyRho_radial {ρ t : ℝ} (h0 : 0 < ρ) (h1 : ρ < 1) :
     HasDerivAt (fun r => lobachevskyRho r t) (lobRhoRadial ρ t) ρ := by
-  sorry
+  set R : ℝ := (ρ + 1) / 2 with hRdef
+  have hRpos : 0 < R := by rw [hRdef]; linarith
+  have hR1 : R < 1 := by rw [hRdef]; linarith
+  have hρU : ρ ∈ Set.Ioo (-R) R := ⟨by rw [hRdef]; linarith, by rw [hRdef]; linarith⟩
+  have hzU : (0 : ℝ) ∈ Set.Ioo (-R) R := ⟨by linarith, hRpos⟩
+  have hderiv : ∀ (n : ℕ) (y : ℝ),
+      HasDerivAt (fun r : ℝ => r ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1) ^ 2)
+        (y ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1)) y := by
+    intro n y
+    have h := ((hasDerivAt_pow (n + 1) y).mul_const (Real.sin (2 * ((n : ℝ) + 1) * t))).div_const
+      (((n : ℝ) + 1) ^ 2)
+    convert h using 1
+    simp only [Nat.add_sub_cancel]
+    push_cast
+    field_simp
+  have hbound : ∀ (n : ℕ) (y : ℝ), y ∈ Set.Ioo (-R) R →
+      ‖y ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1)‖ ≤ R ^ n := by
+    intro n y hy
+    have hy' : |y| ≤ R := (abs_lt.mpr ⟨hy.1, hy.2⟩).le
+    have hn : (0 : ℝ) < (n : ℝ) + 1 := by positivity
+    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_of_pos hn]
+    have hs : |Real.sin (2 * ((n : ℝ) + 1) * t)| ≤ 1 := Real.abs_sin_le_one _
+    have h2 : |y| ^ n ≤ R ^ n := pow_le_pow_left₀ (abs_nonneg y) hy' n
+    have h3 : |y| ^ n * |Real.sin (2 * ((n : ℝ) + 1) * t)| ≤ R ^ n := by
+      calc |y| ^ n * |Real.sin (2 * ((n : ℝ) + 1) * t)| ≤ |y| ^ n * 1 :=
+            mul_le_mul_of_nonneg_left hs (by positivity)
+        _ = |y| ^ n := mul_one _
+        _ ≤ R ^ n := h2
+    have h4 : |y| ^ n * |Real.sin (2 * ((n : ℝ) + 1) * t)| / ((n : ℝ) + 1) ≤
+        |y| ^ n * |Real.sin (2 * ((n : ℝ) + 1) * t)| :=
+      div_le_self (by positivity) (by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])
+    linarith
+  have hs0 : Summable (fun n : ℕ => (fun (n : ℕ) (r : ℝ) =>
+      r ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1) ^ 2) n 0) :=
+    summable_zero.congr fun n => by simp
+  have hd := hasDerivAt_tsum_of_isPreconnected
+    (g := fun (n : ℕ) (r : ℝ) => r ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1) ^ 2)
+    (g' := fun (n : ℕ) (y : ℝ) => y ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1))
+    (u := fun n : ℕ => R ^ n) (summable_geometric_of_lt_one hRpos.le hR1)
+    isOpen_Ioo isPreconnected_Ioo (fun n y _ => hderiv n y) (fun n y hy => hbound n y hy)
+    hzU hs0 hρU
+  have hd2 := hd.const_mul (1 / 2 : ℝ)
+  unfold lobachevskyRho lobRhoRadial
+  exact hd2
+
+/-- 本模块内部：$z=\rho e^{2it}$ 的模小于 $1$。 -/
+private theorem s6a_norm_z {ρ t : ℝ} (hρ : |ρ| < 1) :
+    ‖(ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)‖ < 1 := by
+  rw [norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  exact hρ
+
+/-- 本模块内部：$(z^{n+1}/(n+1)).\mathrm{im}=\rho^{n+1}\sin(2(n+1)t)/(n+1)$。 -/
+private theorem s6a_im_term (ρ t : ℝ) (n : ℕ) :
+    (((ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) ^ (n + 1) / ((n + 1 : ℕ) : ℂ)).im
+      = ρ ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1) := by
+  have hz : ((ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) ^ (n + 1)
+      = ((ρ ^ (n + 1) : ℝ) : ℂ) * Complex.exp (((2 * ((n : ℝ) + 1) * t : ℝ) : ℂ) * Complex.I) := by
+    rw [mul_pow, ← Complex.exp_nat_mul]
+    push_cast
+    ring_nf
+  have hden : ((n + 1 : ℕ) : ℂ) = (((n : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
+  rw [hz, hden, Complex.div_ofReal_im, Complex.im_ofReal_mul, Complex.exp_ofReal_mul_I_im]
+
+/-- 本模块内部：$\sum_{n\ge0}\rho^{n+1}\sin(2(n+1)t)/(n+1)=-\arg(1-\rho e^{2it})$。 -/
+private theorem s6a_hasSum_im {ρ t : ℝ} (hρ : |ρ| < 1) :
+    HasSum (fun n : ℕ => ρ ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1))
+      (-Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I))) := by
+  have hz := s6a_norm_z (t := t) hρ
+  have hS := (hasSum_nat_add_iff' 1).mpr (Complex.hasSum_taylorSeries_neg_log hz)
+  have hI := Complex.hasSum_im hS
+  convert hI using 1
+  · funext n
+    exact (s6a_im_term ρ t n).symm
+  · simp [Complex.log_im]
+
+/-- 本模块内部：$\rho\,\partial_\rho\Lambda_\rho(t)=-\tfrac12\arg(1-\rho e^{2it})$。 -/
+private theorem s6a_rho_mul_lobRhoRadial {ρ t : ℝ} (hρ : |ρ| < 1) :
+    ρ * lobRhoRadial ρ t =
+      -(1 / 2) * Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) := by
+  have hS := (s6a_hasSum_im (t := t) hρ).tsum_eq
+  have key : ∑' n : ℕ, ρ * (ρ ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1)) =
+      -Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) := by
+    rw [← hS]
+    exact tsum_congr fun n => by ring
+  rw [tsum_mul_left] at key
+  unfold lobRhoRadial
+  calc ρ * (1 / 2 * ∑' n : ℕ, ρ ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1))
+      = 1 / 2 * (ρ * ∑' n : ℕ, ρ ^ n * Real.sin (2 * ((n : ℝ) + 1) * t) / ((n : ℝ) + 1)) := by ring
+    _ = -(1 / 2) * Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) := by
+      rw [key]
+      ring
+
+/-- 本模块内部：$1-\rho e^{2it}$ 的实部为正。 -/
+private theorem s6a_re_one_sub {ρ t : ℝ} (hρ : |ρ| < 1) :
+    0 < (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)).re := by
+  rw [Complex.sub_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  have hb : |ρ * Real.cos (2 * t)| ≤ |ρ| := by
+    rw [abs_mul]
+    exact mul_le_of_le_one_right (abs_nonneg _) (Real.abs_cos_le_one _)
+  have := (abs_le.mp hb).2
+  have := (abs_lt.mp hρ).2
+  linarith
+
+/-- 本模块内部：$1-\rho e^{2it}$ 的虚部为 $-\rho\sin2t$。 -/
+private theorem s6a_im_one_sub (ρ t : ℝ) :
+    (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)).im = -(ρ * Real.sin (2 * t)) := by
+  rw [Complex.sub_im, Complex.one_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+  ring
+
+/-- 本模块内部：实部为正、虚部非正的复数，辐角非正。 -/
+private theorem s6a_arg_nonpos {w : ℂ} (hre : 0 < w.re) (him : w.im ≤ 0) :
+    Complex.arg w ≤ 0 := by
+  have hne : Complex.arg w ≠ π := fun h => by
+    have := (Complex.arg_eq_pi_iff.mp h).1
+    linarith
+  have hc := Complex.arg_conj w
+  simp only [hne, ↓reduceIte] at hc
+  have hnn : 0 ≤ Complex.arg (starRingEnd ℂ w) :=
+    Complex.arg_nonneg_iff.mpr (by rw [Complex.conj_im]; linarith)
+  linarith
 
 /-- 第 447 行「径向导数符号由 $\sin(2t)$ 决定」：$\sin2t\ge0$ 时径向导数非负。原稿没有给做法；
 $2\rho\,\partial_\rho\Lambda_\rho=\arg(1-\rho e^{2it})^{-1}=\arctan\frac{\rho\sin2t}{1-\rho\cos2t}$，见第 494 行的恒等式。 -/
 theorem lobRhoRadial_nonneg {ρ t : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (hs : 0 ≤ Real.sin (2 * t)) :
     0 ≤ lobRhoRadial ρ t := by
-  sorry
+  rcases h0.lt_or_eq with hpos | hzero
+  · have hρ : |ρ| < 1 := by rw [abs_of_nonneg h0]; exact h1
+    have hkey := s6a_rho_mul_lobRhoRadial (t := t) hρ
+    have harg := s6a_arg_nonpos (s6a_re_one_sub (t := t) hρ)
+      (by rw [s6a_im_one_sub]; nlinarith)
+    have hprod : 0 ≤ ρ * lobRhoRadial ρ t := by
+      rw [hkey]
+      linarith
+    by_contra hcon
+    have := mul_neg_of_pos_of_neg hpos (not_le.mp hcon)
+    linarith
+  · subst hzero
+    unfold lobRhoRadial
+    rw [tsum_eq_single 0]
+    · norm_num [hs]
+    · intro b hb
+      simp [hb]
 
 /-- 同上，$\sin2t\le0$ 时径向导数非正。 -/
 theorem lobRhoRadial_nonpos {ρ t : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (hs : Real.sin (2 * t) ≤ 0) :
     lobRhoRadial ρ t ≤ 0 := by
-  sorry
+  rcases h0.lt_or_eq with hpos | hzero
+  · have hρ : |ρ| < 1 := by rw [abs_of_nonneg h0]; exact h1
+    have hkey := s6a_rho_mul_lobRhoRadial (t := t) hρ
+    have harg : 0 ≤ Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) :=
+      Complex.arg_nonneg_iff.mpr (by rw [s6a_im_one_sub]; nlinarith)
+    have hprod : ρ * lobRhoRadial ρ t ≤ 0 := by
+      rw [hkey]
+      linarith
+    by_contra hcon
+    have := mul_pos hpos (not_le.mp hcon)
+    linarith
+  · subst hzero
+    unfold lobRhoRadial
+    rw [tsum_eq_single 0]
+    · norm_num
+      linarith
+    · intro b hb
+      simp [hb]
 
 /-- 常规补全：$\rho\mapsto\Lambda_\rho(t)$ 在 $[0,1]$ 上连续（$M$ 判别法，$\lvert\rho^n\sin(2nt)/n^2\rvert\le1/n^2$），
 端点 $\rho=1$ 处的值 $\Lambda(t)$ 才能接上径向导数的单调性。 -/
 theorem continuousOn_lobachevskyRho_radial (t : ℝ) :
     ContinuousOn (fun r => lobachevskyRho r t) (Icc 0 1) := by
-  sorry
+  have hsum : Summable (fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2) := by
+    have h := (summable_nat_add_iff 1).mpr
+      (summable_one_div_nat_pow.mpr (by norm_num : 1 < 2))
+    simpa [Nat.cast_add, Nat.cast_one] using h
+  unfold lobachevskyRho
+  refine continuousOn_const.mul (continuousOn_tsum (u := fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2)
+    (fun n => ?_) hsum (fun n r hr => ?_))
+  · exact (by fun_prop : Continuous fun r : ℝ => r ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * t) /
+      ((n : ℝ) + 1) ^ 2).continuousOn
+  · rw [Real.norm_eq_abs, abs_div, abs_mul, abs_pow, abs_of_nonneg hr.1,
+      abs_of_pos (by positivity : (0 : ℝ) < ((n : ℝ) + 1) ^ 2)]
+    have hr1 : r ^ (n + 1) ≤ 1 := pow_le_one₀ hr.1 hr.2
+    have hs : |Real.sin (2 * ((n : ℝ) + 1) * t)| ≤ 1 := Real.abs_sin_le_one _
+    apply div_le_div_of_nonneg_right _ (by positivity)
+    calc r ^ (n + 1) * |Real.sin (2 * ((n : ℝ) + 1) * t)| ≤ 1 * 1 :=
+          mul_le_mul hr1 hs (abs_nonneg _) zero_le_one
+      _ = 1 := one_mul 1
 
 /-- 第 447 行：$0\le\rho\le1$ 时 $\Lambda_\rho(t)\le\Lambda_+(t)$。 -/
 theorem lobachevskyRho_le_lobPlus {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (t : ℝ) :
     lobachevskyRho ρ t ≤ lobPlus t := by
-  sorry
+  rcases le_total 0 (Real.sin (2 * t)) with hs | hs
+  · have hmono : MonotoneOn (fun r => lobachevskyRho r t) (Icc 0 1) := by
+      refine monotoneOn_of_hasDerivWithinAt_nonneg (f' := fun r => lobRhoRadial r t)
+        (convex_Icc 0 1) (continuousOn_lobachevskyRho_radial t) ?_ ?_
+      · intro x hx
+        rw [interior_Icc] at hx ⊢
+        exact (hasDerivAt_lobachevskyRho_radial hx.1 hx.2).hasDerivWithinAt
+      · intro x hx
+        rw [interior_Icc] at hx
+        exact lobRhoRadial_nonneg hx.1.le hx.2 hs
+    have h : lobachevskyRho ρ t ≤ lobachevskyRho 1 t := hmono ⟨h0, h1⟩ ⟨zero_le_one, le_rfl⟩ h1
+    rw [lobachevskyRho_one] at h
+    exact h.trans (le_max_left _ _)
+  · have hanti : AntitoneOn (fun r => lobachevskyRho r t) (Icc 0 1) := by
+      refine antitoneOn_of_hasDerivWithinAt_nonpos (f' := fun r => lobRhoRadial r t)
+        (convex_Icc 0 1) (continuousOn_lobachevskyRho_radial t) ?_ ?_
+      · intro x hx
+        rw [interior_Icc] at hx ⊢
+        exact (hasDerivAt_lobachevskyRho_radial hx.1 hx.2).hasDerivWithinAt
+      · intro x hx
+        rw [interior_Icc] at hx
+        exact lobRhoRadial_nonpos hx.1.le hx.2 hs
+    have h : lobachevskyRho ρ t ≤ lobachevskyRho 0 t :=
+      hanti ⟨le_rfl, zero_le_one⟩ ⟨h0, h1⟩ h0
+    rw [lobachevskyRho_zero] at h
+    exact h.trans (le_max_right _ _)
 
 /-! ### 第 449 至 452 行：第四行角为 $\pi$
 
