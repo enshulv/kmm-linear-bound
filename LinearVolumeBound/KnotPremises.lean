@@ -2,6 +2,8 @@ module
 
 public import LinearVolumeBound.HyperboloidModel
 public import LinearVolumeBound.RacahSum
+public import LinearVolumeBound.StateSum
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LinearVolumeBound.Section9Packing
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
@@ -132,8 +134,22 @@ structure KnotData where
   nB : ℕ
   /-- $P$ 的拓扑理想剖分的四面体数 $T$（原稿第 81 行）。 -/
   T : ℕ
-  /-- 偶色 Turaev–Viro 状态和 $U_r(P;q)$（原稿第 97 行）。 -/
-  U : ℕ → ℕ → ℂ
+  /-- 理想剖分的边。 -/
+  Edge : Type
+  [edgeFintype : Fintype Edge]
+  /-- 理想剖分的面。 -/
+  Face : Type
+  [faceFintype : Fintype Face]
+  /-- 第 $t$ 个四面体的六条棱，编号同 `faceSum`：四个面是 $(0,1,2)$、$(0,4,5)$、$(1,3,5)$、$(2,3,4)$。 -/
+  tetEdge : Fin T → Fin 6 → Edge
+  /-- 第 $t$ 个四面体的第 $i$ 个面，面的编号同 `faceEdgeList`。 -/
+  tetFace : Fin T → Fin 4 → Face
+  /-- 每个面的三条边。 -/
+  faceEdge : Face → Fin 3 → Edge
+  /-- 四面体第 $i$ 个面位上的三条棱，就是那个面的三条边（相差一个排列）。 -/
+  tetFace_edges : ∀ t i, ∃ σ : Equiv.Perm (Fin 3), ∀ j, faceEdge (tetFace t i) (σ j) = tetEdge t (faceEdgeList i j)
+  /-- 理想剖分由四面体的面两两粘合而成：每个面恰好是两个四面体面位。 -/
+  face_two : ∀ f, Nat.card {p : Fin T × Fin 4 // tetFace p.1 p.2 = f} = 2
   /-- 未约化多色 Jones 多项式在 $q^2$ 处的值 $J_{K\cup B,\mathbf i}(q^2)$；分支 0 是 $K$（原稿第 106 行）。 -/
   Jmulti : ℕ → ℕ → (Fin (nB + 1) → ℕ) → ℂ
   /-- 只给 $K$ 赋色 $N$ 的未约化有色 Jones 值（原稿第 109 行）。 -/
@@ -255,6 +271,8 @@ structure KnotData where
   isSpine : Prop
 
 attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype
+
+attribute [instance] KnotData.edgeFintype KnotData.faceFintype
 
 
 /-! ### 与纽结数据无关的通用定义（便于锚定）
@@ -398,6 +416,10 @@ def volK : ℝ := D.vol 0
 /-- $j_N(K)=P_N(K;e^{2\pi i/N})$（原稿第 34 行）。 -/
 noncomputable def jN (N : ℕ) : ℂ := jNOf D.coeffP N
 
+/-- 偶色 Turaev–Viro 状态和 $U_r(P;q)$，$q=e^{2\pi ia/r}$（原稿第 97 行）：[6] 定义 2.8 的状态和取 `D` 的理想剖分，
+量子整数 $[n]=(q^n-q^{-n})/(q-q^{-1})$。 -/
+noncomputable def U (a r : ℕ) : ℂ := stateSumOf D.tetEdge D.faceEdge (qBracket (qOf a r)) r
+
 /-- 外部 $P=M_j$ 的基本群。 -/
 def groupP : D.Kl := D.groupM D.drillCount
 
@@ -440,11 +462,12 @@ Jørgensen 不等式（原稿 [12]）、Hodgson–Kerckhoff 定理 6.2、6.5（[
 
 /-- 第 2 节引用的文献定理。 -/
 structure Sec2Literature (D : KnotData) : Prop where
-  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，定理 2.9；原稿第 103 至 107 行）：
-  标准 Turaev–Viro 状态和等于 $2^{n-1}U_r(P;q)$，约去公因子后
-  $U_r(P;q)=\frac{|q-q^{-1}|^2}{r}\sum_{\mathbf i\in\{1,\ldots,m\}^n}|J_{K\cup B,\mathbf i}(q^2)|^2$，$m=(r-1)/2$。
-  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
-  dky : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r →
+  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，arXiv:1701.07818，定理 1.1(2) 与定理 2.9；
+  原稿第 103 至 107 行）：$r\ge3$ 为奇数、$A$ 为本原 $2r$ 次单位根、$q=A^2$、$t=A^4$ 时，定理 1.1(2) 给出
+  $TV_r(S^3\setminus L,q)=2^{n-1}(\eta'_r)^2\sum_{1\le\mathbf i\le(r-1)/2}|J_{L,\mathbf i}(t)|^2$；定理 2.9 给出
+  $TV_r=TV_3\cdot TV'_r$，有边界的连通流形 $TV_3=2^{b_2}$，链环外部 $b_2=n-1$。两式相除得定义 2.8 的状态和
+  $TV'_r=U_r(P;q)=(\eta'_r)^2\sum_{\mathbf i}|J_{K\cup B,\mathbf i}(q^2)|^2$，$(\eta'_r)^2=|q-q^{-1}|^2/r$（$|q|=1$）。 -/
+  dky : ∀ a r : ℕ, Odd r → 3 ≤ r → (∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) →
     D.U a r = ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
       ∑ i ∈ colorBox D.nB ((r - 1) / 2), ((‖D.Jmulti a r i‖ ^ 2 : ℝ) : ℂ)
   /-- Garoufalidis–Lê（原稿 [9] Geom. Topol. 2011，命题 6.1、定理 6.3；原稿第 123 行）：存在 $A_0\ge1$ 与 $D'_0>0$，
@@ -455,11 +478,12 @@ structure Sec2Literature (D : KnotData) : Prop where
 
 /-- 第 3 节引用的文献定理。 -/
 structure Sec3Literature (D : KnotData) : Prop where
-  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，第 3.1 节；原稿第 169 至 172 行）：
-  略去与求和指标无关的单位模相位，对称量子 $6j$-符号的模等于式 (3.1) 的显式和的模。
-  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
-  racah : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
-    D.sixj a r col = sixjAbs a r col
+  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，arXiv:1705.09964，第 3.1 节式 (4)；
+  原稿第 169 至 172 行）：$r\ge3$ 为奇数、$q=e^{2\pi i/r}$（$a=1$）时的量子 $6j$-符号
+  $\zeta_r^{-1}(\sqrt{-1})^\lambda\prod_{i=1}^4\Delta(F_i)\sum_{z=\max_iT_i}^{\min_jQ_j}\frac{(-1)^z\{z+1\}!}{\prod_i\{z-T_i\}!\prod_j\{Q_j-z\}!}$，
+  $\{n\}=2\sin(2n\pi/r)$。取模并把 $\{n\}$ 换成 $[n]$ 后 $\zeta_r$ 的幂消去，得式 (3.1) 的显式和（上限 $\min_jQ_j$）的模。 -/
+  racah : ∀ r : ℕ, 3 ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
+    D.sixj 1 r col = |∑ k ∈ Finset.Icc (kMin col) (qMin col), racahTerm (stepH 1 r) col k|
 
 /-- 第 8、9 节引用的文献定理。 -/
 structure GeomLiterature (D : KnotData) : Prop where
@@ -497,14 +521,13 @@ structure LiteraturePremises (D : KnotData) : Prop where
 
 /-! ### 作者的论证 -/
 
-/-- 作者的论证，本形式化未机器验证：原稿第 2 节里没有文献出处、不靠纽结理论证不了的断言。 -/
+/-- 作者的论证，本形式化未机器验证：原稿第 2、3 节里作者对文献的引用超出文献陈述的部分，以及不靠纽结理论
+证不了的断言。式 (2.1) 不在这里，`Sec2Author.stateSum_bound` 由状态和的定义证出。 -/
 structure Sec2Author (D : KnotData) : Prop where
-  /-- 原稿第 97 至 100 行，式 (2.1)：「剖分固定后，边着色的总方案数至多为 $r^{\#\text{边}}$；边权中的量子整数……
-  至多按 $r$ 的多项式阶增长……将每个公共三角面的权因子开方分配至两侧四面体……逐项取模并代入假设，得
-  $|U_r(P;q)|\le C_{a,P}r^{d_{a,P}}e^{cT/h}$」。 -/
-  stateSum_bound : ∀ (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ), 0 ≤ c → IsPowTwoGe4 a →
-    SixjBoundAt D c a Ca ba r₀ →
-      ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r → ‖D.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * D.T / stepH a r)
+  /-- 原稿第 169 行把 [5] 第 3.1 节的式子用到 $a=2^k$；[5] 原文对 $a=1$ 陈述（`Sec3Literature.racah`）。
+  求和上限照 [5] 取 $\min_jQ_j$。 -/
+  racah_pow_two : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ,
+    Admissible r col → D.sixj a r col = |∑ k ∈ Finset.Icc (kMin col) (qMin col), racahTerm (stepH a r) col k|
   /-- 原稿第 109 行：「给 $B$ 的每个分支赋以 $1$ 维平凡表示等价于删去 $B$」。量词取原稿用到的范围。 -/
   trivial_color_deletes_B : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N →
     N ≤ (r - 1) / 2 → D.Jmulti a r (Fin.cons N fun _ => 1) = D.Junred a r N

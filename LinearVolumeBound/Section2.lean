@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.KnotPremises
+public import LinearVolumeBound.StateSumBound
 public import Mathlib.Analysis.Complex.CauchyIntegral
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -14,7 +15,8 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 原稿的证明分两段：
 
 1. 第 95 至 119 行：在奇数阶单位根 $q=e^{2\pi ia/r}$ 上估计 $P_N(K;q^2)$，得式 (2.2)。用到的几何、拓扑断言是
-   $(2.1)$（作者）、Detcherry–Kalfagianni–Yang 公式（文献）、「赋平凡表示等价于删去 $B$」（作者）；
+   Detcherry–Kalfagianni–Yang 公式（文献）、「赋平凡表示等价于删去 $B$」（作者）；式 (2.1) 由状态和的定义证出
+   （`StateSumBound.lean`），$A_r$ 是本原 $2r$ 次单位根（`aR_isPrimitiveRoot`）是文献公式的适用条件；
    其余（$|q^N-q^{-N}|\ge4/r$、开方吸收）是要证的定理。
 2. 第 121 至 151 行：取 $2N$ 个奇数阶节点，用 Lagrange 插值与留数定理回到 $e^{2\pi i/N}$。只用
    Garoufalidis–Lê 的系数界（文献）与复分析，全部是要证的定理。
@@ -273,15 +275,13 @@ theorem term_le_stateSum (D : KnotData) (lit : Sec2Literature D) (au : Sec2Autho
     {a : ℕ} (ha : IsPowTwoGe4 a) :
     ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N → N ≤ (r - 1) / 2 →
       ‖qOf a r ^ N - (qOf a r)⁻¹ ^ N‖ ^ 2 / r * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖ ^ 2 ≤ ‖D.U a r‖ := by
-  obtain ⟨r₁, hdky⟩ := lit.dky a ha
   obtain ⟨r₂, htriv⟩ := au.trivial_color_deletes_B a ha
   obtain ⟨r₃, hunred⟩ := au.unreduced_value a ha
-  refine ⟨max (max r₁ r₂) (max r₃ 3), fun r hr hodd N hN1 hNm => ?_⟩
-  have hr1 : r₁ ≤ r := by omega
+  refine ⟨max r₂ (max r₃ 3), fun r hr hodd N hN1 hNm => ?_⟩
   have hr2 : r₂ ≤ r := by omega
   have hr3 : r₃ ≤ r := by omega
   have hr3' : 3 ≤ r := by omega
-  have hdU := hdky r hr1 hodd
+  have hdU := lit.dky a r hodd hr3' ⟨aR a r, aR_isPrimitiveRoot hodd (ha.coprime hodd), aR_sq a r⟩
   have hmem : (Fin.cons N (fun _ => 1) : Fin (D.nB + 1) → ℕ) ∈ colorBox D.nB ((r - 1) / 2) := by
     unfold colorBox
     rw [Fintype.mem_piFinset]
@@ -1012,8 +1012,7 @@ theorem s4b_centerWeight_cast (a N : ℕ) (x : Bool × ℕ) :
   push_cast
   rfl
 
-/-- 辅助（Lagrange 插值的多项式恒等式）：$\Omega(z)-\Omega(0)=z\sum_xw_x\prod_{y\ne x}(z-u_y)$。
-两边之差是次数不超过 $2N$ 的多项式，在 $0$ 与 $2N$ 个节点上为零，故恒为零。 -/
+/-- 辅助（Lagrange 插值的多项式恒等式）：$\Omega(z)-\Omega(0)=z\sum_xw_x\prod_{y\ne x}(z-u_y)$。 -/
 theorem s4b_omega_lagrange {a N : ℕ} (ha : 1 ≤ a) (hN : 1 ≤ N) (z : ℂ) :
     omegaC a N z - omegaC a N 0 =
       z * ∑ x ∈ nodeIdx N, (centerWeight a N x : ℂ) *
@@ -1412,7 +1411,7 @@ theorem s4b_abs_cw_prod {a N : ℕ} (ha : 1 ≤ a) {σ : Bool} {j : ℕ} (hj : j
     exact mul_comm _ _
   · simp only [Bool.false_eq_true, Bool.true_eq_false, if_false, if_true, ite_false, ite_true]
 
-/-- 辅助：闭式。对 $N=j+m$ 归纳，基点 $N=j$ 用阶乘恒等式，步骤用 $v_{N+1}^2/((N+1-j)(N+j))$。 -/
+/-- 辅助：$N=j+m$ 时两个乘积之积的闭式 $\prod_{l=1}^N(l-\frac12)^2/\bigl((j-\frac12)(N-j)!(N+j-1)!\bigr)$。 -/
 theorem s4b_closed_aux (j : ℕ) (hj1 : 1 ≤ j) (m : ℕ) :
     (∏ l ∈ Finset.Icc 1 (j + m), (if l = j then (1 : ℝ) else ((l : ℝ) - 1 / 2) / |(j : ℝ) - l|)) *
       (∏ l ∈ Finset.Icc 1 (j + m), ((l : ℝ) - 1 / 2) / ((j : ℝ) + l - 1)) =
