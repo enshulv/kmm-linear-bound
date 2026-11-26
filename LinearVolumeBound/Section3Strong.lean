@@ -4,6 +4,9 @@ public import LinearVolumeBound.RacahSum
 public import LinearVolumeBound.Proposition41
 public import LinearVolumeBound.AbelPlana
 public import LinearVolumeBound.RectContour
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
+public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 
 /-!
 # 第 3 节加强分支：交错号的抵消（原稿第 197 至 262 行）
@@ -177,7 +180,7 @@ theorem racahTerm_succ_ratio {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 �
     (hk1 : k + 1 ≤ kMax r c) :
     -(racahTerm (stepH a r) c (k + 1) / racahTerm (stepH a r) c k) =
       Real.sin (stepH a r * k + 2 * stepH a r) *
-          ∏ j : Fin 3, Real.sin (stepH a r * qHalf c j - stepH a r * k) /
+          (∏ j : Fin 3, Real.sin (stepH a r * qHalf c j - stepH a r * k)) /
         ∏ i, Real.sin (stepH a r * k - stepH a r * tHalf c i + stepH a r) := by
   sorry
 
@@ -186,9 +189,9 @@ theorem racahTerm_succ_ratio {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 �
 theorem ratio_eq_folded {h : ℝ} {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible r c) (k : ℕ)
     (hS : totalAngle (foldX h c k) (foldY h c k) = 3 * π)
     (hx : ∀ i, foldX h c k i + h < π) (hy : 2 * h < foldY h c k 3) :
-    Real.sin (h * k + 2 * h) * ∏ j : Fin 3, Real.sin (h * qHalf c j - h * k) /
+    Real.sin (h * k + 2 * h) * (∏ j : Fin 3, Real.sin (h * qHalf c j - h * k)) /
         ∏ i, Real.sin (h * k - h * tHalf c i + h) =
-      Real.sin (foldY h c k 3 - 2 * h) * ∏ j : Fin 3, Real.sin (foldY h c k j.castSucc) /
+      Real.sin (foldY h c k 3 - 2 * h) * (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) /
         ∏ i, Real.sin (foldX h c k i + h) := by
   sorry
 
@@ -196,7 +199,7 @@ theorem ratio_eq_folded {h : ℝ} {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible
 theorem folded_ratio_pos {h : ℝ} {c : Fin 6 → ℕ} {k : ℕ}
     (hx0 : ∀ i, 0 < foldX h c k i + h) (hx : ∀ i, foldX h c k i + h < π)
     (hy0 : ∀ j : Fin 3, 0 < foldY h c k j.castSucc) (hy : 2 * h < foldY h c k 3) :
-    0 < Real.sin (foldY h c k 3 - 2 * h) * ∏ j : Fin 3, Real.sin (foldY h c k j.castSucc) /
+    0 < Real.sin (foldY h c k 3 - 2 * h) * (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) /
         ∏ i, Real.sin (foldX h c k i + h) := by
   sorry
 
@@ -222,7 +225,21 @@ theorem fZero_eq_manuscript (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) (z : ℂ) :
       Complex.log (Complex.sin (segY h c P z.re 3 - 2 * h - z.im * Complex.I)) +
         ∑ j : Fin 3, Complex.log (Complex.sin (segY h c P z.re j.castSucc - z.im * Complex.I)) -
         ∑ i, Complex.log (Complex.sin (segX h c P z.re i + h + z.im * Complex.I)) := by
-  sorry
+  have eY : ∀ a : ℝ, ((a - (z.re - h * P) : ℝ) : ℂ) - z.im * Complex.I = (a : ℂ) - (z - h * P) := by
+    intro a; apply Complex.ext <;> simp
+  have eX : ∀ a : ℝ, ((a + (z.re - h * P) : ℝ) : ℂ) + z.im * Complex.I = (a : ℂ) + (z - h * P) := by
+    intro a; apply Complex.ext <;> simp
+  have e3 : ((segY h c P z.re 3 : ℝ) : ℂ) - 2 * h - z.im * Complex.I =
+      ((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P) := by
+    rw [← eY]; unfold segY; push_cast; ring
+  have ej : ∀ j : Fin 3, ((segY h c P z.re j.castSucc : ℝ) : ℂ) - z.im * Complex.I =
+      ((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P) := fun j => eY _
+  have ei : ∀ i : Fin 4, ((segX h c P z.re i : ℝ) : ℂ) + h + z.im * Complex.I =
+      ((foldX h c P i + h : ℝ) : ℂ) + (z - h * P) := by
+    intro i; rw [← eX]; unfold segX; push_cast; ring
+  simp only [e3, ej, ei, fZero]
+  push_cast
+  ring_nf
 
 /-- 「因各正弦实部均落于 $[\varepsilon/2,\pi-\varepsilon/2]$」：原稿说的是八个正弦的自变量的实部
 （见 `docs/证明分析/推断登记.md`）。 -/
@@ -231,33 +248,313 @@ theorem sin_arg_re_mem {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε /
     (segY h c P x 3 - 2 * h ∈ Icc (ε / 2) (π - ε / 2)) ∧
       (∀ j : Fin 3, segY h c P x j.castSucc ∈ Icc (ε / 2) (π - ε / 2)) ∧
       (∀ i, segX h c P x i + h ∈ Icc (ε / 2) (π - ε / 2)) := by
-  sorry
+  obtain ⟨hX, hY⟩ := seg_angles_far hε hh hhε hrun hx
+  refine ⟨⟨?_, ?_⟩, fun j => ⟨?_, ?_⟩, fun i => ⟨?_, ?_⟩⟩
+  · linarith [(hY 3).1]
+  · linarith [(hY 3).2]
+  · linarith [(hY j.castSucc).1]
+  · linarith [(hY j.castSucc).2]
+  · linarith [(hX i).1]
+  · linarith [(hX i).2]
+
+/-- $\operatorname{Re}\sin w=\sin(\operatorname{Re}w)\cosh(\operatorname{Im}w)$。 -/
+theorem s3b2_sin_re (w : ℂ) : (Complex.sin w).re = Real.sin w.re * Real.cosh w.im := by
+  conv_lhs => rw [← Complex.re_add_im w, Complex.sin_add_mul_I]
+  simp [Complex.sin_ofReal_re, Complex.cos_ofReal_re, Complex.sinh_ofReal_re, Complex.cosh_ofReal_re,
+    Complex.sin_ofReal_im, Complex.cos_ofReal_im, Complex.sinh_ofReal_im, Complex.cosh_ofReal_im]
+
+/-- $\operatorname{Im}\sin w=\cos(\operatorname{Re}w)\sinh(\operatorname{Im}w)$。 -/
+theorem s3b2_sin_im (w : ℂ) : (Complex.sin w).im = Real.cos w.re * Real.sinh w.im := by
+  conv_lhs => rw [← Complex.re_add_im w, Complex.sin_add_mul_I]
+  simp [Complex.sin_ofReal_re, Complex.cos_ofReal_re, Complex.sinh_ofReal_re, Complex.cosh_ofReal_re,
+    Complex.sin_ofReal_im, Complex.cos_ofReal_im, Complex.sinh_ofReal_im, Complex.cosh_ofReal_im]
+
+/-- $\|\sin(t+iv)\|^2=\sin^2t+\sinh^2v$。 -/
+theorem s3b2_norm_sin_sq (w : ℂ) :
+    ‖Complex.sin w‖ ^ 2 = Real.sin w.re ^ 2 + Real.sinh w.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, s3b2_sin_re, s3b2_sin_im]
+  have h1 := Real.cosh_sq w.im
+  have h2 := Real.sin_sq_add_cos_sq w.re
+  linear_combination (Real.sin w.re ^ 2) * h1 + (Real.sinh w.im ^ 2) * h2
+
+/-- $u\in[m,\pi-m]$、$m>0$ 时 $0<\sin m\le\sin u$。 -/
+theorem s3b2_sin_ge {m u : ℝ} (hm : 0 < m) (hu : u ∈ Icc m (π - m)) :
+    0 < Real.sin m ∧ Real.sin m ≤ Real.sin u := by
+  obtain ⟨h1, h2⟩ := hu
+  have hmπ : m ≤ π / 2 := by linarith
+  refine ⟨Real.sin_pos_of_pos_of_lt_pi hm (by linarith [Real.pi_pos]), ?_⟩
+  by_cases hu2 : u ≤ π / 2
+  · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hu2 h1
+  · rw [← Real.sin_pi_sub u]
+    exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+
+/-- 自变量实部在 $(0,\pi)$ 中时，$\sin w$ 的实部为正，落在主值对数的可微区域内。 -/
+theorem s3b2_sin_mem_slitPlane {w : ℂ} (h0 : 0 < w.re) (hπ : w.re < π) :
+    Complex.sin w ∈ Complex.slitPlane := by
+  rw [Complex.mem_slitPlane_iff]
+  left
+  rw [s3b2_sin_re]
+  exact mul_pos (Real.sin_pos_of_pos_of_lt_pi h0 hπ) (Real.cosh_pos _)
+
+/-- 在实部 $x$ 处，$F_0$ 的八个正弦自变量的实部都落在 $[m,\pi-m]$ 中（与 `sin_arg_re_mem` 的结论同形）。 -/
+def s3b2_ArgsIn (m h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) (x : ℝ) : Prop :=
+  segY h c P x 3 - 2 * h ∈ Icc m (π - m) ∧
+    (∀ j : Fin 3, segY h c P x j.castSucc ∈ Icc m (π - m)) ∧
+    (∀ i, segX h c P x i + h ∈ Icc m (π - m))
+
+theorem s3b2_argY_re (h a : ℝ) (P : ℕ) (z : ℂ) :
+    ((a : ℂ) - (z - h * P)).re = a - (z.re - h * P) := by simp
+
+theorem s3b2_argX_re (h a : ℝ) (P : ℕ) (z : ℂ) :
+    ((a : ℂ) + (z - h * P)).re = a + (z.re - h * P) := by simp
+
+/-- `s3b2_ArgsIn` 写成 `fZero` 里八个自变量的实部。 -/
+theorem s3b2_args_re {m h : ℝ} {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ} (hA : s3b2_ArgsIn m h c P z.re) :
+    (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P)).re ∈ Icc m (π - m) ∧
+      (∀ j : Fin 3, (((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P)).re ∈ Icc m (π - m)) ∧
+      (∀ i, (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P)).re ∈ Icc m (π - m)) := by
+  obtain ⟨h3, hj, hi⟩ := hA
+  refine ⟨?_, fun j => ?_, fun i => ?_⟩
+  · rw [s3b2_argY_re h _]; convert h3 using 1; unfold segY; ring
+  · rw [s3b2_argY_re h _]; convert hj j using 1; unfold segY; ring
+  · rw [s3b2_argX_re]; convert hi i using 1; unfold segX; ring
+
+/-- `fZero` 的自变量写成「实常数 $\mp(z-hP)$」。 -/
+theorem s3b2_fZero_eq_args (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) :
+    fZero h c P = fun z => Complex.log (Complex.sin (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P))) +
+      ∑ j : Fin 3, Complex.log (Complex.sin (((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P))) -
+      ∑ i, Complex.log (Complex.sin (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P))) := by
+  funext z; unfold fZero; push_cast; rfl
+
+/-- $F_0'$：八个余切之和（分子三项与首项取 $-\cot$，分母四项取 $-\cot$）。 -/
+noncomputable def s3b2_dZero (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) (z : ℂ) : ℂ :=
+  -(Complex.cos (foldY h c P 3 - 2 * h - (z - h * P)) /
+      Complex.sin (foldY h c P 3 - 2 * h - (z - h * P))) +
+    ∑ j : Fin 3, -(Complex.cos (foldY h c P j.castSucc - (z - h * P)) /
+      Complex.sin (foldY h c P j.castSucc - (z - h * P))) -
+    ∑ i, Complex.cos (foldX h c P i + h + (z - h * P)) /
+      Complex.sin (foldX h c P i + h + (z - h * P))
+
+theorem s3b2_dZero_eq_args (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) :
+    s3b2_dZero h c P = fun z =>
+      -(Complex.cos (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P)) /
+        Complex.sin (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P))) +
+      ∑ j : Fin 3, -(Complex.cos (((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P)) /
+        Complex.sin (((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P))) +
+      ∑ i, -(Complex.cos (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P)) /
+        Complex.sin (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P))) := by
+  funext z; unfold s3b2_dZero; push_cast; simp only [Finset.sum_neg_distrib]; ring
+
+theorem s3b2_hasDerivAt_logSin_sub {a z : ℂ} {h : ℝ} {P : ℕ}
+    (h0 : 0 < (a - (z - h * P)).re) (hπ : (a - (z - h * P)).re < π) :
+    HasDerivAt (fun z => Complex.log (Complex.sin (a - (z - h * P))))
+      (-(Complex.cos (a - (z - h * P)) / Complex.sin (a - (z - h * P)))) z := by
+  have hA : HasDerivAt (fun z : ℂ => a - (z - h * P)) (-1) z := by
+    simpa using ((hasDerivAt_id z).sub_const ((h : ℂ) * P)).const_sub a
+  have := (hA.csin).clog (s3b2_sin_mem_slitPlane h0 hπ)
+  convert this using 1
+  ring
+
+theorem s3b2_hasDerivAt_logSin_add {a z : ℂ} {h : ℝ} {P : ℕ}
+    (h0 : 0 < (a + (z - h * P)).re) (hπ : (a + (z - h * P)).re < π) :
+    HasDerivAt (fun z => Complex.log (Complex.sin (a + (z - h * P))))
+      (Complex.cos (a + (z - h * P)) / Complex.sin (a + (z - h * P))) z := by
+  have hA : HasDerivAt (fun z : ℂ => a + (z - h * P)) 1 z := by
+    simpa using ((hasDerivAt_id z).sub_const ((h : ℂ) * P)).const_add a
+  have := (hA.csin).clog (s3b2_sin_mem_slitPlane h0 hπ)
+  convert this using 1
+  ring
+
+/-- 八个自变量的实部在 $[m,\pi-m]$ 中时，$F_0$ 在 $z$ 处可导，导数为 `s3b2_dZero`。 -/
+theorem s3b2_hasDerivAt_fZero {m h : ℝ} (hm : 0 < m) {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ}
+    (hA : s3b2_ArgsIn m h c P z.re) : HasDerivAt (fZero h c P) (s3b2_dZero h c P z) z := by
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  rw [s3b2_fZero_eq_args, s3b2_dZero_eq_args]
+  have hpos : ∀ {u : ℝ}, u ∈ Icc m (π - m) → 0 < u ∧ u < π := fun hu =>
+    ⟨by linarith [hu.1], by linarith [hu.2]⟩
+  refine ((s3b2_hasDerivAt_logSin_sub (hpos h3).1 (hpos h3).2).add
+    (HasDerivAt.fun_sum fun j _ => s3b2_hasDerivAt_logSin_sub (hpos (hj j)).1 (hpos (hj j)).2)).sub
+    (HasDerivAt.fun_sum fun i _ => s3b2_hasDerivAt_logSin_add (hpos (hi i)).1 (hpos (hi i)).2)
+    |>.congr_deriv ?_
+  simp only [Finset.sum_neg_distrib]; ring
 
 /-- 「$F_0$ 可从实轴上的实对数唯一解析延拓至该竖带的开邻域」：$w\mapsto F_0(hw)$ 在包含闭竖带
 $\{P\le\operatorname{Re}w\le Q\}$ 的开竖带上全纯（`AbelPlana.lean` 的前提形式）。 -/
 theorem fZero_apHolo {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
     {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) :
     ApHolo (fun w => fZero h c P (h * w)) P Q := by
-  sorry
+  refine ⟨P - 1 / 2, Q + 1 / 2, by linarith, by linarith, fun w hw => ?_⟩
+  have hx : (↑h * w).re ∈ segI h P Q := by
+    obtain ⟨h1, h2⟩ := hw
+    simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
+    exact ⟨by nlinarith, by nlinarith⟩
+  have hd := s3b2_hasDerivAt_fZero (by linarith : 0 < ε / 2) (sin_arg_re_mem hε hh hhε hrun hx)
+  exact ((hd.differentiableAt.comp w ((differentiableAt_id).const_mul (h : ℂ)))).differentiableWithinAt
+
+/-- 实轴上（$\operatorname{Im}w=0$）自变量实部在 $(0,\pi)$ 中时，$\log\sin w$ 取实值。 -/
+theorem s3b2_log_sin_im_eq_zero {w : ℂ} (h0 : 0 < w.re) (hπ : w.re < π) (him : w.im = 0) :
+    (Complex.log (Complex.sin w)).im = 0 := by
+  rw [Complex.log_im, Complex.arg_eq_zero_iff, s3b2_sin_re, s3b2_sin_im, him, Real.sinh_zero,
+    Real.cosh_zero]
+  exact ⟨by nlinarith [Real.sin_pos_of_pos_of_lt_pi h0 hπ], by ring⟩
 
 /-- 实轴上 $F_0$ 取实值（主值对数在正实数上就是实对数）。 -/
 theorem fZero_im_real {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
     {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {x : ℝ} (hx : x ∈ segI h P Q) :
     (fZero h c P x).im = 0 := by
-  sorry
+  have hA : s3b2_ArgsIn (ε / 2) h c P (x : ℂ).re := by
+    rw [Complex.ofReal_re]; exact sin_arg_re_mem hε hh hhε hrun hx
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  have key : ∀ w : ℂ, w.re ∈ Icc (ε / 2) (π - ε / 2) → w.im = 0 →
+      (Complex.log (Complex.sin w)).im = 0 := fun w hw him =>
+    s3b2_log_sin_im_eq_zero (by linarith [hw.1]) (by linarith [hw.2]) him
+  rw [s3b2_fZero_eq_args]
+  simp only [Complex.add_im, Complex.sub_im, Complex.im_sum]
+  rw [key _ h3 (by simp), Finset.sum_eq_zero fun j _ => key _ (hj j) (by simp),
+    Finset.sum_eq_zero fun i _ => key _ (hi i) (by simp)]
+  ring
+
+/-- $\operatorname{Re}\cos w=\cos(\operatorname{Re}w)\cosh(\operatorname{Im}w)$。 -/
+theorem s3b2_cos_re (w : ℂ) : (Complex.cos w).re = Real.cos w.re * Real.cosh w.im := by
+  conv_lhs => rw [← Complex.re_add_im w, Complex.cos_add_mul_I]
+  simp [Complex.sin_ofReal_re, Complex.cos_ofReal_re, Complex.sinh_ofReal_re, Complex.cosh_ofReal_re,
+    Complex.sin_ofReal_im, Complex.cos_ofReal_im, Complex.sinh_ofReal_im, Complex.cosh_ofReal_im]
+
+/-- $\operatorname{Im}\cos w=-\sin(\operatorname{Re}w)\sinh(\operatorname{Im}w)$。 -/
+theorem s3b2_cos_im (w : ℂ) : (Complex.cos w).im = -(Real.sin w.re * Real.sinh w.im) := by
+  conv_lhs => rw [← Complex.re_add_im w, Complex.cos_add_mul_I]
+  simp [Complex.sin_ofReal_re, Complex.cos_ofReal_re, Complex.sinh_ofReal_re, Complex.cosh_ofReal_re,
+    Complex.sin_ofReal_im, Complex.cos_ofReal_im, Complex.sinh_ofReal_im, Complex.cosh_ofReal_im]
+
+/-- $\|\cos(t+iv)\|^2=\cos^2t+\sinh^2v$。 -/
+theorem s3b2_norm_cos_sq (w : ℂ) :
+    ‖Complex.cos w‖ ^ 2 = Real.cos w.re ^ 2 + Real.sinh w.im ^ 2 := by
+  rw [Complex.sq_norm, Complex.normSq_apply, s3b2_cos_re, s3b2_cos_im]
+  have h1 := Real.cosh_sq w.im
+  have h2 := Real.sin_sq_add_cos_sq w.re
+  linear_combination (Real.cos w.re ^ 2) * h1 + (Real.sinh w.im ^ 2) * h2
 
 /-- 「由 $|\cot(t+iv)|^2=(\cos^2t+\sinh^2v)/(\sin^2t+\sinh^2v)$」。 -/
 theorem norm_cot_sq (t v : ℝ) (hne : Real.sin t ^ 2 + Real.sinh v ^ 2 ≠ 0) :
     ‖Complex.cot (t + v * Complex.I)‖ ^ 2 =
       (Real.cos t ^ 2 + Real.sinh v ^ 2) / (Real.sin t ^ 2 + Real.sinh v ^ 2) := by
-  sorry
+  rw [Complex.cot_eq_cos_div_sin, norm_div, div_pow, s3b2_norm_sin_sq, s3b2_norm_cos_sq]
+  simp
+
+/-- 自变量实部在 $[m,\pi-m]$ 中时 $\|\sin w\|\ge\sin m$。 -/
+theorem s3b2_norm_sin_ge {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    Real.sin m ≤ ‖Complex.sin w‖ := by
+  obtain ⟨hs0, hs⟩ := s3b2_sin_ge hm hw
+  have h2 : Real.sin m ^ 2 ≤ ‖Complex.sin w‖ ^ 2 := by
+    rw [s3b2_norm_sin_sq]
+    nlinarith [sq_nonneg (Real.sinh w.im)]
+  exact le_of_pow_le_pow_left₀ two_ne_zero (norm_nonneg _) h2
+
+/-- 自变量实部在 $[m,\pi-m]$ 中时 $\|\cot w\|\le1/\sin m$：由 `norm_cot_sq`，
+$(\cos^2t+s)/(\sin^2t+s)\le1/\sin^2t$（$s=\sinh^2v\ge0$）。 -/
+theorem s3b2_norm_cot_le {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    ‖Complex.cos w / Complex.sin w‖ ≤ 1 / Real.sin m := by
+  obtain ⟨hs0, hs⟩ := s3b2_sin_ge hm hw
+  have hS : 0 < Real.sin w.re := lt_of_lt_of_le hs0 hs
+  have hne : Real.sin w.re ^ 2 + Real.sinh w.im ^ 2 ≠ 0 := by positivity
+  have hcot := norm_cot_sq w.re w.im hne
+  rw [Complex.re_add_im, Complex.cot_eq_cos_div_sin] at hcot
+  have hsq : ‖Complex.cos w / Complex.sin w‖ ^ 2 ≤ (1 / Real.sin w.re) ^ 2 := by
+    rw [hcot, div_pow, one_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+    have := Real.sin_sq_add_cos_sq w.re
+    have h1 : Real.sin w.re ^ 2 ≤ 1 := by nlinarith [sq_nonneg (Real.cos w.re)]
+    nlinarith [sq_nonneg (Real.sinh w.im), sq_nonneg (Real.cos w.re), sq_nonneg (Real.sin w.re)]
+  have h1 := le_of_pow_le_pow_left₀ two_ne_zero (by positivity) hsq
+  exact h1.trans (one_div_le_one_div_of_le hs0 hs)
+
+/-- 八项和的三角不等式（`fZero` 及其导数的形状：首项、三项和、四项和）。 -/
+theorem s3b2_norm8_le {E : Type*} [SeminormedAddCommGroup E] (a b0 b1 b2 c0 c1 c2 c3 : E) :
+    ‖a + (b0 + b1 + b2) + (c0 + c1 + c2 + c3)‖ ≤
+      ‖a‖ + ‖b0‖ + ‖b1‖ + ‖b2‖ + ‖c0‖ + ‖c1‖ + ‖c2‖ + ‖c3‖ := by
+  calc _ ≤ ‖a‖ + ‖b0 + b1 + b2‖ + ‖c0 + c1 + c2 + c3‖ := norm_add₃_le
+    _ ≤ ‖a‖ + (‖b0‖ + ‖b1‖ + ‖b2‖) + (‖c0‖ + ‖c1‖ + ‖c2‖ + ‖c3‖) := by
+        gcongr
+        · exact norm_add₃_le
+        · exact norm_add₄_le
+    _ = _ := by ring
+
+/-- 同上，四项和取减号。 -/
+theorem s3b2_norm8_sub_le {E : Type*} [SeminormedAddCommGroup E] (a b0 b1 b2 c0 c1 c2 c3 : E) :
+    ‖a + (b0 + b1 + b2) - (c0 + c1 + c2 + c3)‖ ≤
+      ‖a‖ + ‖b0‖ + ‖b1‖ + ‖b2‖ + ‖c0‖ + ‖c1‖ + ‖c2‖ + ‖c3‖ := by
+  have := s3b2_norm8_le a b0 b1 b2 (-c0) (-c1) (-c2) (-c3)
+  simp only [norm_neg] at this
+  convert this using 2
+  abel
+
+/-- 八个自变量的实部在 $[m,\pi-m]$ 中时 $\|F_0'\|\le8/\sin m$。 -/
+theorem s3b2_norm_dZero_le {m h : ℝ} (hm : 0 < m) {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ}
+    (hA : s3b2_ArgsIn m h c P z.re) : ‖s3b2_dZero h c P z‖ ≤ 8 * (1 / Real.sin m) := by
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  rw [s3b2_dZero_eq_args]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four]
+  have b3 := s3b2_norm_cot_le hm h3
+  have b0 := s3b2_norm_cot_le hm (hj 0)
+  have b1 := s3b2_norm_cot_le hm (hj 1)
+  have b2 := s3b2_norm_cot_le hm (hj 2)
+  have c0 := s3b2_norm_cot_le hm (hi 0)
+  have c1 := s3b2_norm_cot_le hm (hi 1)
+  have c2 := s3b2_norm_cot_le hm (hi 2)
+  have c3 := s3b2_norm_cot_le hm (hi 3)
+  refine (s3b2_norm8_le _ _ _ _ _ _ _ _).trans ?_
+  simp only [norm_neg]
+  linarith
 
 /-- 「知 $F_0'$ 在竖带内一致有界」：常数只依赖 $\varepsilon$。 -/
 theorem fZero_deriv_bounded {ε : ℝ} (hε : 0 < ε) :
     ∃ M : ℝ, 0 ≤ M ∧ ∀ (h : ℝ) (r : ℕ) (c : Fin 6 → ℕ) (P Q : ℕ), 0 < h → h < ε / 8 →
       IsMaxRun ε h r c P Q → ∀ z : ℂ, z.re ∈ segI h P Q →
         ∃ d : ℂ, HasDerivAt (fZero h c P) d z ∧ ‖d‖ ≤ M := by
-  sorry
+  refine ⟨max 0 (8 * (1 / Real.sin (ε / 2))), le_max_left _ _, fun h r c P Q hh hhε hrun z hz => ?_⟩
+  have hA := sin_arg_re_mem hε hh hhε hrun hz
+  exact ⟨_, s3b2_hasDerivAt_fZero (by linarith) hA,
+    (s3b2_norm_dZero_le (by linarith) hA).trans (le_max_right _ _)⟩
+
+theorem s3b2_clog_sin_ofReal {u : ℝ} (hu : 0 < Real.sin u) :
+    Complex.log (Complex.sin (u : ℂ)) = (Real.log (Real.sin u) : ℂ) := by
+  rw [← Complex.ofReal_sin, Complex.ofReal_log hu.le]
+
+theorem s3b2_stepH_pos {a r : ℕ} (ha : 1 ≤ a) (hr3 : 3 ≤ r) : 0 < stepH a r := by
+  unfold stepH
+  have : (0 : ℝ) < a := Nat.cast_pos.mpr (by omega)
+  have : (0 : ℝ) < r := Nat.cast_pos.mpr (by omega)
+  positivity
+
+/-- 格点处的计算：段内格点上线性延拓等于折叠角，相邻项比等于折叠角的正弦商且为正时，
+$F_0(hk)=\log|t_{k+1}/t_k|$。 -/
+theorem s3b2_fZero_lattice_of_ratio {h : ℝ} {c : Fin 6 → ℕ} {P k : ℕ} {t t' : ℝ}
+    (hseg : segX h c P (h * k) = foldX h c k ∧ segY h c P (h * k) = foldY h c k)
+    (s3 : 0 < Real.sin (foldY h c k 3 - 2 * h))
+    (sj : ∀ j : Fin 3, 0 < Real.sin (foldY h c k j.castSucc))
+    (si : ∀ i, 0 < Real.sin (foldX h c k i + h))
+    (hratio : -(t' / t) = Real.sin (foldY h c k 3 - 2 * h) *
+      (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) / ∏ i, Real.sin (foldX h c k i + h))
+    (hRpos : 0 < Real.sin (foldY h c k 3 - 2 * h) *
+      (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) / ∏ i, Real.sin (foldX h c k i + h)) :
+    fZero h c P (h * k) = (Real.log |t' / t| : ℂ) := by
+  have habs : |t' / t| = Real.sin (foldY h c k 3 - 2 * h) *
+      (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) / ∏ i, Real.sin (foldX h c k i + h) := by
+    rw [← hratio] at hRpos ⊢
+    rw [abs_of_neg (by linarith)]
+  have hz : ((h : ℂ) * k) = ((h * k : ℝ) : ℂ) := by push_cast; ring
+  rw [hz, fZero_eq_manuscript, Complex.ofReal_re, Complex.ofReal_im, hseg.1, hseg.2, habs,
+    Real.log_div (mul_pos s3 (Finset.prod_pos fun j _ => sj j)).ne'
+      (Finset.prod_ne_zero_iff.mpr fun i _ => (si i).ne'),
+    Real.log_mul s3.ne' (Finset.prod_ne_zero_iff.mpr fun j _ => (sj j).ne'),
+    Real.log_prod (fun j _ => (sj j).ne'), Real.log_prod (fun i _ => (si i).ne')]
+  simp only [Complex.ofReal_zero, zero_mul, sub_zero, add_zero]
+  have e3 : (foldY h c k 3 : ℂ) - 2 * h = ((foldY h c k 3 - 2 * h : ℝ) : ℂ) := by push_cast; ring
+  have ei : ∀ i, (foldX h c k i : ℂ) + h = ((foldX h c k i + h : ℝ) : ℂ) := fun i => by
+    push_cast; ring
+  simp only [e3, ei, s3b2_clog_sin_ofReal s3, s3b2_clog_sin_ofReal (sj _),
+    s3b2_clog_sin_ofReal (si _)]
+  push_cast
+  ring
 
 /-- 「且在格点处有 $F_0(hk)=\log|t_{k+1}/t_k|$」。 -/
 theorem fZero_lattice {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : ℕ} (hr : Odd r)
@@ -266,7 +563,39 @@ theorem fZero_lattice {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : �
     (hkQ : k < Q) :
     fZero (stepH a r) c P (stepH a r * k) =
       (Real.log |racahTerm (stepH a r) c (k + 1) / racahTerm (stepH a r) c k| : ℂ) := by
-  sorry
+  have hh := s3b2_stepH_pos ha hr3
+  have hminP := hrun.2.1
+  have hQmax := hrun.2.2.1
+  obtain ⟨hS, hnear⟩ := hrun.2.2.2.1 k hPk hkQ.le
+  -- 段内指标 k 不在 ε 邻域里：八个折叠角都在 (ε, π-ε) 中
+  have hX : ∀ i, ε < foldX (stepH a r) c k i ∧ foldX (stepH a r) c k i < π - ε := by
+    intro i
+    by_contra hcon
+    apply hnear
+    left; refine ⟨i, ?_⟩
+    by_cases h1 : foldX (stepH a r) c k i ≤ ε
+    · exact Or.inl h1
+    · right; push Not at h1; by_contra h2; push Not at h2; exact hcon ⟨h1, h2⟩
+  have hY : ∀ j, ε < foldY (stepH a r) c k j ∧ foldY (stepH a r) c k j < π - ε := by
+    intro j
+    by_contra hcon
+    apply hnear
+    right; refine ⟨j, ?_⟩
+    by_cases h1 : foldY (stepH a r) c k j ≤ ε
+    · exact Or.inl h1
+    · right; push Not at h1; by_contra h2; push Not at h2; exact hcon ⟨h1, h2⟩
+  have hratio := racahTerm_succ_ratio ha hr hr3 hcop hc (hminP.trans hPk) (by omega)
+  rw [ratio_eq_folded hc k hS (fun i => by linarith [(hX i).2]) (by linarith [(hY 3).1])] at hratio
+  have hRpos := folded_ratio_pos (h := stepH a r) (c := c) (k := k)
+    (fun i => by linarith [(hX i).1]) (fun i => by linarith [(hX i).2])
+    (fun j => by linarith [(hY j.castSucc).1]) (by linarith [(hY 3).1])
+  have s3 : 0 < Real.sin (foldY (stepH a r) c k 3 - 2 * stepH a r) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [(hY 3).1]) (by linarith [(hY 3).2])
+  have sj : ∀ j : Fin 3, 0 < Real.sin (foldY (stepH a r) c k j.castSucc) := fun j =>
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [(hY j.castSucc).1]) (by linarith [(hY j.castSucc).2])
+  have si : ∀ i, 0 < Real.sin (foldX (stepH a r) c k i + stepH a r) := fun i =>
+    Real.sin_pos_of_pos_of_lt_pi (by linarith [(hX i).1]) (by linarith [(hX i).2])
+  exact s3b2_fZero_lattice_of_ratio (seg_lattice hε hh hhε hrun hPk hkQ.le) s3 sj si hratio hRpos
 
 /-! ### 第 219 至 225 行：$H$、Abel–Plana、$p(z)$ -/
 
@@ -281,7 +610,55 @@ noncomputable def hFn (F : ℂ → ℂ) (h z₀ : ℝ) (z : ℂ) : ℂ :=
 theorem norm_sub_conj_le {F : ℂ → ℂ} {M : ℝ} {z : ℂ}
     (hF : ∀ s : ℝ, ∃ d, HasDerivAt F d (z + s * Complex.I) ∧ ‖d‖ ≤ M) {v : ℝ} (hv : 0 ≤ v) :
     ‖F (z + v * Complex.I) - F (z - v * Complex.I)‖ ≤ 2 * v * M := by
-  sorry
+  choose d hd hdM using hF
+  have hg : ∀ s : ℝ, HasDerivAt (fun s : ℝ => F (z + s * Complex.I)) (d s * Complex.I) s := by
+    intro s
+    have hl : HasDerivAt (fun w : ℂ => z + w * Complex.I) Complex.I (s : ℂ) := by
+      simpa using ((hasDerivAt_id (s : ℂ)).mul_const Complex.I).const_add z
+    exact ((hd s).comp (s : ℂ) hl).comp_ofReal
+  -- 中值不等式：沿竖直线 s ↦ F(z+is) 的导数模不超过 M
+  have key := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le (𝕜 := ℝ) (s := univ)
+    (f := fun s : ℝ => F (z + s * Complex.I)) (fun s _ => (hg s).hasDerivWithinAt)
+    (fun s _ => by rw [norm_mul, Complex.norm_I, mul_one]; exact hdM s) convex_univ
+    (mem_univ (-v)) (mem_univ v)
+  have e : z - v * Complex.I = z + ((-v : ℝ) : ℂ) * Complex.I := by push_cast; ring
+  rw [e]
+  refine key.trans (le_of_eq ?_)
+  rw [Real.norm_eq_abs, show v - -v = 2 * v by ring, abs_of_nonneg (by linarith)]
+  ring
+
+/-- 末项被积函数的界：$\|(F(z+iv)-F(z-iv))/(e^{2\pi v/h}-1)\|\le(Mh/\pi)e^{-\pi v/h}$（$v>0$）。
+由 `norm_sub_conj_le` 与 $e^x-1\ge xe^{x/2}$（即 $2\sinh(x/2)\ge x$）。 -/
+theorem s3b2_tail_integrand_le {F : ℂ → ℂ} {M h : ℝ} (hh : 0 < h) {z : ℂ}
+    (hF : ∀ s : ℝ, ∃ d, HasDerivAt F d (z + s * Complex.I) ∧ ‖d‖ ≤ M) {v : ℝ} (hv : 0 < v) :
+    ‖(F (z + v * Complex.I) - F (z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1)‖ ≤
+      M * h / π * Real.exp (-(π / h) * v) := by
+  have hM : 0 ≤ M := by
+    obtain ⟨d, -, hd⟩ := hF 0
+    exact (norm_nonneg d).trans hd
+  have hnum := norm_sub_conj_le hF hv.le
+  set E := Real.exp (π * v / h) with hE
+  have hE0 : 0 < E := Real.exp_pos _
+  have hx : Real.exp (2 * π * v / h) = E ^ 2 := by
+    rw [hE, ← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hEinv : Real.exp (-(π / h) * v) = E⁻¹ := by
+    rw [hE, ← Real.exp_neg]; congr 1; ring
+  have hsinh : π * v / h ≤ (E - E⁻¹) / 2 := by
+    have h1 := (Real.self_le_sinh_iff (x := π * v / h)).mpr (by positivity)
+    rwa [Real.sinh_eq, Real.exp_neg, ← hE] at h1
+  have hgap : 2 * (π * v / h) * E ≤ E ^ 2 - 1 := by
+    have : E * E⁻¹ = 1 := mul_inv_cancel₀ hE0.ne'
+    nlinarith
+  have hD : 0 < E ^ 2 - 1 := lt_of_lt_of_le (by positivity) hgap
+  have hden : ‖((Real.exp (2 * π * v / h) : ℂ) - 1)‖ = E ^ 2 - 1 := by
+    rw [hx, show ((E ^ 2 : ℝ) : ℂ) - 1 = ((E ^ 2 - 1 : ℝ) : ℂ) by push_cast; ring,
+      Complex.norm_real, Real.norm_eq_abs, abs_of_pos hD]
+  rw [norm_div, hden, div_le_iff₀ hD, hEinv]
+  refine hnum.trans ?_
+  have key : M * h / π * E⁻¹ * (2 * (π * v / h) * E) = 2 * v * M := by
+    field_simp
+  calc 2 * v * M = M * h / π * E⁻¹ * (2 * (π * v / h) * E) := key.symm
+    _ ≤ M * h / π * E⁻¹ * (E ^ 2 - 1) := by gcongr
 
 /-- 「及换元 $v=hu$，末尾积分绝对收敛……且一致为 $O(h)$」：末项不超过 $Mh/\pi^2$。
 由 $|F(z+iv)-F(z-iv)|\le2vM$ 与 $e^x-1\ge xe^{x/2}$ 得 $\int_0^\infty u/(e^{2\pi u}-1)\,du\le1/(2\pi^2)$。
@@ -291,7 +668,155 @@ theorem hFn_tail_le {F : ℂ → ℂ} {M h : ℝ} (hh : 0 < h) {z : ℂ}
     ‖Complex.I / h * ∫ v in Ioi (0 : ℝ),
         (F (z + v * Complex.I) - F (z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1)‖ ≤
       M * h / π ^ 2 := by
-  sorry
+  have hint : IntegrableOn (fun v : ℝ => M * h / π * Real.exp (-(π / h) * v)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 (by positivity : 0 < π / h)).const_mul _
+  have hbound := norm_integral_le_of_norm_le hint
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall
+      fun v (hv : 0 < v) => s3b2_tail_integrand_le hh hF hv))
+  rw [integral_const_mul, integral_exp_mul_Ioi (by
+    have : 0 < π / h := by positivity
+    linarith) 0] at hbound
+  rw [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hh]
+  calc 1 / h * _ ≤ 1 / h * (M * h / π * (-Real.exp (-(π / h) * 0) / -(π / h))) := by gcongr
+    _ = M * h / π ^ 2 := by
+        rw [mul_zero, Real.exp_zero]
+        field_simp
+
+/-- 自变量实部在 $[m,\pi-m]$ 中时 $\|1/\sin^2w\|\le1/\sin^2m$。 -/
+theorem s3b2_norm_inv_sin_sq_le {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    ‖1 / Complex.sin w ^ 2‖ ≤ 1 / Real.sin m ^ 2 := by
+  obtain ⟨hs0, -⟩ := s3b2_sin_ge hm hw
+  rw [norm_div, norm_one, norm_pow]
+  exact one_div_le_one_div_of_le (by positivity) (pow_le_pow_left₀ hs0.le (s3b2_norm_sin_ge hm hw) 2)
+
+theorem s3b2_sin_ne_zero_of_re {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    Complex.sin w ≠ 0 := by
+  intro h0
+  have := s3b2_norm_sin_ge hm hw
+  rw [h0, norm_zero] at this
+  linarith [(s3b2_sin_ge hm hw).1]
+
+theorem s3b2_hasDerivAt_cot_sub {a z : ℂ} {h : ℝ} {P : ℕ}
+    (hne : Complex.sin (a - (z - h * P)) ≠ 0) :
+    HasDerivAt (fun z => -(Complex.cos (a - (z - h * P)) / Complex.sin (a - (z - h * P))))
+      (-(1 / Complex.sin (a - (z - h * P)) ^ 2)) z := by
+  have hA : HasDerivAt (fun z : ℂ => a - (z - h * P)) (-1) z := by
+    simpa using ((hasDerivAt_id z).sub_const ((h : ℂ) * P)).const_sub a
+  have := ((hA.ccos).div (hA.csin) hne).neg
+  convert this using 1
+  have h1 := Complex.sin_sq_add_cos_sq (a - (z - h * P))
+  field_simp
+  linear_combination h1
+
+theorem s3b2_hasDerivAt_cot_add {a z : ℂ} {h : ℝ} {P : ℕ}
+    (hne : Complex.sin (a + (z - h * P)) ≠ 0) :
+    HasDerivAt (fun z => -(Complex.cos (a + (z - h * P)) / Complex.sin (a + (z - h * P))))
+      (1 / Complex.sin (a + (z - h * P)) ^ 2) z := by
+  have hA : HasDerivAt (fun z : ℂ => a + (z - h * P)) 1 z := by
+    simpa using ((hasDerivAt_id z).sub_const ((h : ℂ) * P)).const_add a
+  have := ((hA.ccos).div (hA.csin) hne).neg
+  convert this using 1
+  have h1 := Complex.sin_sq_add_cos_sq (a + (z - h * P))
+  field_simp
+  linear_combination -h1
+
+/-- $F_0''$：八个 $\pm1/\sin^2$ 之和。 -/
+noncomputable def s3b2_d2Zero (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) (z : ℂ) : ℂ :=
+  -(1 / Complex.sin (foldY h c P 3 - 2 * h - (z - h * P)) ^ 2) +
+    ∑ j : Fin 3, -(1 / Complex.sin (foldY h c P j.castSucc - (z - h * P)) ^ 2) +
+    ∑ i, 1 / Complex.sin (foldX h c P i + h + (z - h * P)) ^ 2
+
+theorem s3b2_d2Zero_eq_args (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) :
+    s3b2_d2Zero h c P = fun z =>
+      -(1 / Complex.sin (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P)) ^ 2) +
+      ∑ j : Fin 3, -(1 / Complex.sin (((foldY h c P j.castSucc : ℝ) : ℂ) - (z - h * P)) ^ 2) +
+      ∑ i, 1 / Complex.sin (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P)) ^ 2 := by
+  funext z; unfold s3b2_d2Zero; push_cast; rfl
+
+/-- 八个自变量的实部在 $[m,\pi-m]$ 中时，$F_0'$ 在 $z$ 处可导，导数为 `s3b2_d2Zero`。 -/
+theorem s3b2_hasDerivAt_dZero {m h : ℝ} (hm : 0 < m) {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ}
+    (hA : s3b2_ArgsIn m h c P z.re) : HasDerivAt (s3b2_dZero h c P) (s3b2_d2Zero h c P z) z := by
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  rw [s3b2_dZero_eq_args, s3b2_d2Zero_eq_args]
+  exact ((s3b2_hasDerivAt_cot_sub (s3b2_sin_ne_zero_of_re hm h3)).add
+    (HasDerivAt.fun_sum fun j _ => s3b2_hasDerivAt_cot_sub (s3b2_sin_ne_zero_of_re hm (hj j)))).add
+    (HasDerivAt.fun_sum fun i _ => s3b2_hasDerivAt_cot_add (s3b2_sin_ne_zero_of_re hm (hi i)))
+
+/-- 八个自变量的实部在 $[m,\pi-m]$ 中时 $\|F_0''\|\le8/\sin^2m$。 -/
+theorem s3b2_norm_d2Zero_le {m h : ℝ} (hm : 0 < m) {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ}
+    (hA : s3b2_ArgsIn m h c P z.re) : ‖s3b2_d2Zero h c P z‖ ≤ 8 * (1 / Real.sin m ^ 2) := by
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  rw [s3b2_d2Zero_eq_args]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four]
+  have b3 := s3b2_norm_inv_sin_sq_le hm h3
+  have b0 := s3b2_norm_inv_sin_sq_le hm (hj 0)
+  have b1 := s3b2_norm_inv_sin_sq_le hm (hj 1)
+  have b2 := s3b2_norm_inv_sin_sq_le hm (hj 2)
+  have c0 := s3b2_norm_inv_sin_sq_le hm (hi 0)
+  have c1 := s3b2_norm_inv_sin_sq_le hm (hi 1)
+  have c2 := s3b2_norm_inv_sin_sq_le hm (hi 2)
+  have c3 := s3b2_norm_inv_sin_sq_le hm (hi 3)
+  refine (s3b2_norm8_le _ _ _ _ _ _ _ _).trans ?_
+  simp only [norm_neg]
+  linarith
+
+/-- `segI` 两侧各放宽 $\varepsilon/4$ 的开区间。 -/
+noncomputable def s3b2_band (ε h : ℝ) (P Q : ℕ) : Set ℝ :=
+  Ioo (h * (P - 1 / 2) - ε / 4) (h * (Q + 1 / 2) + ε / 4)
+
+theorem s3b2_exists_near_segI {ε h : ℝ} {P Q : ℕ} (hε : 0 < ε) (hPQ : P ≤ Q) (hh : 0 < h)
+    {x : ℝ} (hx : x ∈ s3b2_band ε h P Q) : ∃ x' ∈ segI h P Q, |x - x'| < ε / 4 := by
+  obtain ⟨hx1, hx2⟩ := hx
+  have hPQ' : (P : ℝ) ≤ Q := by exact_mod_cast hPQ
+  have hlohi : h * (P - 1 / 2) ≤ h * (Q + 1 / 2) := by nlinarith
+  by_cases hlo : x < h * (P - 1 / 2)
+  · refine ⟨h * (P - 1 / 2), ⟨le_rfl, hlohi⟩, ?_⟩
+    rw [abs_lt]; constructor <;> linarith
+  by_cases hhi : h * (Q + 1 / 2) < x
+  · refine ⟨h * (Q + 1 / 2), ⟨hlohi, le_rfl⟩, ?_⟩
+    rw [abs_lt]; constructor <;> linarith
+  push Not at hlo hhi
+  refine ⟨x, ⟨hlo, hhi⟩, ?_⟩
+  simp; linarith
+
+/-- 放宽的竖带上八个自变量的实部都在 $[\varepsilon/4,\pi-\varepsilon/4]$ 中（由 `sin_arg_re_mem`）。 -/
+theorem s3b2_argsIn_band {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
+    {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {x : ℝ}
+    (hx : x ∈ s3b2_band ε h P Q) : s3b2_ArgsIn (ε / 4) h c P x := by
+  obtain ⟨x', hx', hd⟩ := s3b2_exists_near_segI hε hrun.1 hh hx
+  obtain ⟨h3, hj, hi⟩ := sin_arg_re_mem hε hh hhε hrun hx'
+  rw [abs_lt] at hd
+  have eY : ∀ j, segY h c P x j = segY h c P x' j - (x - x') := by
+    intro j; unfold segY; ring
+  have eX : ∀ i, segX h c P x i = segX h c P x' i + (x - x') := by
+    intro i; unfold segX; ring
+  refine ⟨?_, fun j => ?_, fun i => ?_⟩
+  · rw [eY]; obtain ⟨a, b⟩ := h3; constructor <;> linarith
+  · rw [eY]; obtain ⟨a, b⟩ := hj j; constructor <;> linarith
+  · rw [eX]; obtain ⟨a, b⟩ := hi i; constructor <;> linarith
+
+theorem s3b2_segI_subset_band {ε h : ℝ} (hε : 0 < ε) {P Q : ℕ} :
+    segI h P Q ⊆ s3b2_band ε h P Q :=
+  fun _ hx => ⟨by linarith [hx.1], by linarith [hx.2]⟩
+
+/-- $G$ 在竖直线上连续时，$v\mapsto(G(z+iv)-G(z-iv))/(e^{2\pi v/h}-1)$ 在 $(0,\infty)$ 上可测。 -/
+theorem s3b2_tail_aesm {G : ℂ → ℂ} {h : ℝ} (hh : 0 < h) {z : ℂ}
+    (hG : ∀ t : ℝ, ContinuousAt G (z + t * Complex.I)) :
+    AEStronglyMeasurable (fun v : ℝ => (G (z + v * Complex.I) - G (z - v * Complex.I)) /
+      (Real.exp (2 * π * v / h) - 1)) (volume.restrict (Ioi 0)) := by
+  have hc1 : Continuous fun v : ℝ => G (z + v * Complex.I) :=
+    continuous_iff_continuousAt.mpr fun t =>
+      ContinuousAt.comp (g := G) (hG t)
+        (by fun_prop : ContinuousAt (fun v : ℝ => z + (v : ℂ) * Complex.I) t)
+  have hc2 : Continuous fun v : ℝ => G (z - v * Complex.I) := by
+    have : (fun v : ℝ => G (z - v * Complex.I)) =
+        fun v : ℝ => G (z + ((-v : ℝ) : ℂ) * Complex.I) := by
+      funext v; congr 1; push_cast; ring
+    rw [this]; exact hc1.comp continuous_neg
+  refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
+  refine ((hc1.sub hc2).continuousOn).div (by fun_prop) fun v (hv : 0 < v) => ?_
+  rw [sub_ne_zero, ← Complex.ofReal_one, Ne, Complex.ofReal_inj]
+  exact (Real.one_lt_exp_iff.mpr (by positivity)).ne'
 
 /-- 「末尾积分……全纯」：末项作为 $z$ 的函数在竖带内部全纯。 -/
 theorem hFn_tail_differentiableAt {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
@@ -299,19 +824,159 @@ theorem hFn_tail_differentiableAt {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε
     DifferentiableAt ℂ (fun z => ∫ v in Ioi (0 : ℝ),
       (fZero h c P (z + v * Complex.I) - fZero h c P (z - v * Complex.I)) /
         (Real.exp (2 * π * v / h) - 1)) z := by
-  sorry
+  have hm : 0 < ε / 4 := by linarith
+  set S : Set ℂ := {w | w.re ∈ s3b2_band ε h P Q} with hS
+  have hSopen : IsOpen S := isOpen_Ioo.preimage Complex.continuous_re
+  have hzS : z ∈ S := s3b2_segI_subset_band hε hz
+  have hA : ∀ w ∈ S, ∀ t : ℝ, s3b2_ArgsIn (ε / 4) h c P (w + t * Complex.I).re ∧
+      s3b2_ArgsIn (ε / 4) h c P (w - t * Complex.I).re := by
+    intro w hw t
+    have := s3b2_argsIn_band hε hh hhε hrun hw
+    simpa using this
+  have hA0 : ∀ w ∈ S, ∀ t : ℝ, s3b2_ArgsIn (ε / 4) h c P (w + t * Complex.I).re :=
+    fun w hw t => (hA w hw t).1
+  set M1 := 8 * (1 / Real.sin (ε / 4))
+  set M2 := 8 * (1 / Real.sin (ε / 4) ^ 2)
+  have hF1 : ∀ w ∈ S, ∀ t : ℝ,
+      ∃ d, HasDerivAt (fZero h c P) d (w + t * Complex.I) ∧ ‖d‖ ≤ M1 :=
+    fun w hw t => ⟨_, s3b2_hasDerivAt_fZero hm (hA0 w hw t), s3b2_norm_dZero_le hm (hA0 w hw t)⟩
+  have hF2 : ∀ w ∈ S, ∀ t : ℝ,
+      ∃ d, HasDerivAt (s3b2_dZero h c P) d (w + t * Complex.I) ∧ ‖d‖ ≤ M2 :=
+    fun w hw t => ⟨_, s3b2_hasDerivAt_dZero hm (hA0 w hw t), s3b2_norm_d2Zero_le hm (hA0 w hw t)⟩
+  have hint : ∀ K : ℝ, Integrable (fun v : ℝ => K * h / π * Real.exp (-(π / h) * v))
+      (volume.restrict (Ioi 0)) := fun K =>
+    (exp_neg_integrableOn_Ioi 0 (by positivity : 0 < π / h)).const_mul _
+  -- 积分号下求导：被积函数对 z 的导数由 F₀″ 有界控制，与 F₀ 本身同一种指数界
+  have key := hasDerivAt_integral_of_dominated_loc_of_deriv_le (μ := volume.restrict (Ioi 0))
+    (F := fun w v => (fZero h c P (w + v * Complex.I) - fZero h c P (w - v * Complex.I)) /
+      (Real.exp (2 * π * v / h) - 1))
+    (F' := fun w v =>
+      (s3b2_dZero h c P (w + v * Complex.I) - s3b2_dZero h c P (w - v * Complex.I)) /
+        (Real.exp (2 * π * v / h) - 1))
+    (bound := fun v => M2 * h / π * Real.exp (-(π / h) * v))
+    (hSopen.mem_nhds hzS)
+    (Filter.eventually_of_mem (hSopen.mem_nhds hzS) fun w hw =>
+      s3b2_tail_aesm hh fun t => (s3b2_hasDerivAt_fZero hm (hA0 w hw t)).continuousAt)
+    ((hint M1).mono'
+      (s3b2_tail_aesm hh fun t => (s3b2_hasDerivAt_fZero hm (hA0 z hzS t)).continuousAt)
+      ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall
+        fun v (hv : 0 < v) => s3b2_tail_integrand_le hh (hF1 z hzS) hv)))
+    (s3b2_tail_aesm hh fun t => (s3b2_hasDerivAt_dZero hm (hA0 z hzS t)).continuousAt)
+    ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall
+        fun v (hv : 0 < v) w hw => s3b2_tail_integrand_le hh (hF2 w hw) hv))
+    (hint M2)
+    (Filter.Eventually.of_forall fun v w hw => by
+      have e1 := (s3b2_hasDerivAt_fZero hm (hA0 w hw v)).comp_add_const w (v * Complex.I)
+      have e2 := (s3b2_hasDerivAt_fZero hm (by simpa using (hA w hw v).2)).comp_sub_const w
+        (v * Complex.I)
+      exact (e1.sub e2).div_const _)
+  exact key.2.differentiableAt
+
+theorem s3b2_cosh_le_exp_abs (y : ℝ) : Real.cosh y ≤ Real.exp |y| := by
+  rw [Real.cosh_eq]
+  have h1 : Real.exp y ≤ Real.exp |y| := Real.exp_le_exp.mpr (le_abs_self y)
+  have h2 : Real.exp (-y) ≤ Real.exp |y| := Real.exp_le_exp.mpr (neg_le_abs y)
+  linarith
+
+/-- 自变量实部在 $[m,\pi-m]$ 中时 $|\log\|\sin w\||\le|\operatorname{Im}w|+|\log\sin m|$：
+$\sin m\le\|\sin w\|\le\cosh(\operatorname{Im}w)\le e^{|\operatorname{Im}w|}$。 -/
+theorem s3b2_abs_log_norm_sin_le {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    |Real.log ‖Complex.sin w‖| ≤ |w.im| + |Real.log (Real.sin m)| := by
+  have hs0 := (s3b2_sin_ge hm hw).1
+  have hge := s3b2_norm_sin_ge hm hw
+  have hpos : 0 < ‖Complex.sin w‖ := lt_of_lt_of_le hs0 hge
+  have hle : ‖Complex.sin w‖ ≤ Real.exp |w.im| := by
+    have h2 : ‖Complex.sin w‖ ^ 2 ≤ Real.cosh w.im ^ 2 := by
+      rw [s3b2_norm_sin_sq, Real.cosh_sq]
+      nlinarith [Real.sin_sq_le_one w.re]
+    exact (le_of_pow_le_pow_left₀ two_ne_zero (Real.cosh_pos _).le h2).trans
+      (s3b2_cosh_le_exp_abs _)
+  have hlo : Real.log (Real.sin m) ≤ Real.log ‖Complex.sin w‖ := Real.log_le_log hs0 hge
+  have hhi : Real.log ‖Complex.sin w‖ ≤ |w.im| := (Real.log_le_iff_le_exp hpos).mpr hle
+  rw [abs_le]
+  constructor
+  · linarith [neg_abs_le (Real.log (Real.sin m)), abs_nonneg w.im]
+  · linarith [abs_nonneg (Real.log (Real.sin m))]
+
+/-- 自变量实部在 $[m,\pi-m]$ 中时 $\|\log\sin w\|\le|\operatorname{Im}w|+|\log\sin m|+\pi$。 -/
+theorem s3b2_norm_log_sin_le {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :
+    ‖Complex.log (Complex.sin w)‖ ≤ |w.im| + |Real.log (Real.sin m)| + π := by
+  refine (Complex.norm_le_abs_re_add_abs_im _).trans ?_
+  rw [Complex.log_re, Complex.log_im]
+  linarith [s3b2_abs_log_norm_sin_le hm hw, Complex.abs_arg_le_pi (Complex.sin w)]
 
 /-- Abel–Plana 的增长条件（原稿没有核对，见 `docs/证明分析/推断登记.md`）：
 $|F_0(hw)|\le C(1+|\operatorname{Im}w|)$。 -/
 theorem fZero_apGrowth {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
     {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) :
     ApGrowth (fun w => fZero h c P (h * w)) P Q := by
-  sorry
+  set K := |Real.log (Real.sin (ε / 2))| + π with hK
+  have hK0 : 0 ≤ K := by positivity
+  refine ⟨8 * (h + K), fun w hw => ?_⟩
+  have hm : 0 < ε / 2 := by linarith
+  have hre : (↑h * w).re = h * w.re := by simp
+  have hx : (↑h * w).re ∈ segI h P Q := by
+    rw [hre]; obtain ⟨h1, h2⟩ := hw
+    exact ⟨by nlinarith, by nlinarith⟩
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re (sin_arg_re_mem hε hh hhε hrun hx)
+  have key : ∀ w' : ℂ, w'.re ∈ Icc (ε / 2) (π - ε / 2) → |w'.im| = h * |w.im| →
+      ‖Complex.log (Complex.sin w')‖ ≤ h * |w.im| + K := by
+    intro w' hw' hi'
+    have := s3b2_norm_log_sin_le hm hw'
+    rw [hi'] at this; linarith
+  have e : ∀ a : ℝ, |(((a : ℝ) : ℂ) - ((↑h * w) - h * P)).im| = h * |w.im| := fun a => by
+    simp [abs_mul, abs_of_pos hh]
+  have e' : ∀ a : ℝ, |(((a : ℝ) : ℂ) + ((↑h * w) - h * P)).im| = h * |w.im| := fun a => by
+    simp [abs_mul, abs_of_pos hh]
+  show ‖fZero h c P (↑h * w)‖ ≤ _
+  rw [s3b2_fZero_eq_args]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four]
+  refine (s3b2_norm8_sub_le _ _ _ _ _ _ _ _).trans ?_
+  have hw0 := abs_nonneg w.im
+  nlinarith [key _ h3 (e _), key _ (hj 0) (e _), key _ (hj 1) (e _), key _ (hj 2) (e _),
+    key _ (hi 0) (e' _), key _ (hi 1) (e' _), key _ (hi 2) (e' _), key _ (hi 3) (e' _)]
 
 /-- 换元 $w=z/h$、$v=hy$：实轴上 $H$ 就是 `apPrim` 套在 $w\mapsto F(hw)$ 上。 -/
 theorem hFn_eq_apPrim {F : ℂ → ℂ} {h : ℝ} (hh : 0 < h) (z₀ x : ℝ) :
     hFn F h z₀ x = apPrim (fun w => F (h * w)) (z₀ / h) (x / h) := by
-  sorry
+  have hne : h ≠ 0 := hh.ne'
+  have hneC : (h : ℂ) ≠ 0 := by exact_mod_cast hne
+  unfold hFn apPrim
+  simp only [Complex.ofReal_re, Complex.ofReal_im, intervalIntegral.integral_same, mul_zero,
+    add_zero]
+  -- 首项：换元 t ↦ h t
+  have h1 : (∫ t in z₀ / h..x / h, F (↑h * ↑t)) = (1 / h : ℂ) * ∫ t in z₀..x, F ↑t := by
+    have := intervalIntegral.integral_comp_mul_left (f := fun t : ℝ => F ↑t) (a := z₀ / h)
+      (b := x / h) hne
+    simp only [Complex.ofReal_mul, mul_div_cancel₀ _ hne] at this
+    rw [this, Complex.real_smul]
+    push_cast; ring
+  have h2 : F (↑h * ↑(x / h)) = F ↑x := by
+    congr 1; push_cast; field_simp
+  -- 末项：换元 v = h y，核 1/(e^{2πy}-1) 变成 1/(e^{2πv/h}-1)
+  have h3 : (∫ y in Ioi (0 : ℝ), (F (↑h * (↑(x / h) + ↑y * Complex.I)) -
+        F (↑h * (↑(x / h) - ↑y * Complex.I))) * ↑(apKernel y)) =
+      (1 / h : ℂ) * ∫ v in Ioi (0 : ℝ),
+        (F (↑x + ↑v * Complex.I) - F (↑x - ↑v * Complex.I)) /
+          (↑(Real.exp (2 * π * v / h)) - 1) := by
+    have := integral_comp_mul_left_Ioi (fun v : ℝ =>
+      (F (↑x + ↑v * Complex.I) - F (↑x - ↑v * Complex.I)) /
+        (↑(Real.exp (2 * π * v / h)) - 1)) 0 hh
+    rw [mul_zero] at this
+    rw [show ∀ w : ℂ, (1 / (h : ℂ)) * w = h⁻¹ • w from fun w => by
+      rw [Complex.real_smul]; push_cast; ring, ← this]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
+    simp only [apKernel]
+    have e1 : (↑h : ℂ) * (↑(x / h) + ↑y * Complex.I) = ↑x + ↑(h * y) * Complex.I := by
+      push_cast; field_simp
+    have e2 : (↑h : ℂ) * (↑(x / h) - ↑y * Complex.I) = ↑x - ↑(h * y) * Complex.I := by
+      push_cast; field_simp
+    have e3 : 2 * π * (h * y) / h = 2 * Real.pi * y := by field_simp
+    rw [e1, e2, e3]
+    push_cast
+    ring
+  rw [h1, h2, h3]
+  ring
 
 /-- 「对 $w\mapsto F_0(hw)$ 应用有限区间 Abel–Plana 公式并平移端点，得 $H(hk)-H(hP)=\sum_{j=P}^{k-1}F_0(hj)$」。
 由 `hFn_eq_apPrim` 与 `apPrim_sum`（`AbelPlana.lean`，已证）。 -/
@@ -359,7 +1024,26 @@ $[\varepsilon/2,\pi-\varepsilon/2]$ 中（`sin_arg_re_mem`），正弦取值在 
 theorem fZero_real_bounded {ε : ℝ} (hε : 0 < ε) :
     ∃ C : ℝ, ∀ (h : ℝ) (r : ℕ) (c : Fin 6 → ℕ) (P Q : ℕ), 0 < h → h < ε / 8 →
       IsMaxRun ε h r c P Q → ∀ x ∈ segI h P Q, ‖fZero h c P (x : ℂ)‖ ≤ C := by
-  sorry
+  refine ⟨8 * |Real.log (Real.sin (ε / 2))|, fun h r c P Q hh hhε hrun x hx => ?_⟩
+  have him : (fZero h c P x).im = 0 := fZero_im_real hε hh hhε hrun hx
+  have hA : s3b2_ArgsIn (ε / 2) h c P (x : ℂ).re := by
+    rw [Complex.ofReal_re]; exact sin_arg_re_mem hε hh hhε hrun hx
+  obtain ⟨h3, hj, hi⟩ := s3b2_args_re hA
+  have hm : 0 < ε / 2 := by linarith
+  -- 实轴上每个 log sin 的实部是 log ‖sin‖，正弦值落在 [sin(ε/2), 1]
+  have key : ∀ w : ℂ, w.re ∈ Icc (ε / 2) (π - ε / 2) → |w.im| = 0 →
+      ‖(Complex.log (Complex.sin w)).re‖ ≤ |Real.log (Real.sin (ε / 2))| := by
+    intro w hw him
+    rw [Complex.log_re, Real.norm_eq_abs]
+    have := s3b2_abs_log_norm_sin_le hm hw
+    linarith
+  rw [← (Complex.abs_re_eq_norm).mpr him, ← Real.norm_eq_abs, s3b2_fZero_eq_args]
+  simp only [Complex.add_re, Complex.sub_re, Fin.sum_univ_three, Fin.sum_univ_four]
+  refine (s3b2_norm8_sub_le _ _ _ _ _ _ _ _).trans ?_
+  have e : ∀ a : ℝ, |(((a : ℝ) : ℂ) - ((x : ℂ) - h * P)).im| = 0 := fun a => by simp
+  have e' : ∀ a : ℝ, |(((a : ℝ) : ℂ) + ((x : ℂ) - h * P)).im| = 0 := fun a => by simp
+  linarith [key _ h3 (e _), key _ (hj 0) (e _), key _ (hj 1) (e _), key _ (hj 2) (e _),
+    key _ (hi 0) (e' _), key _ (hi 1) (e' _), key _ (hi 2) (e' _), key _ (hi 3) (e' _)]
 
 /-- 「由于 $F_0$ 在实轴上有界且各角远离奇点、交叉角和不变，式 (3.2) 的估计对整个实区间 $I$ 上的 $p(x)$ 均成立」。
 原稿没写中间步骤（见 `docs/证明分析/推断登记.md`）。证明经过 `fZero_real_bounded` 与 `hFn_tail_le`。 -/
