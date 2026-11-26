@@ -14,12 +14,67 @@ open Real Set Polynomial
 
 /-! ### 命题 5.1(2) 的证明（第 394 至 411 行） -/
 
+/-- 辅助：$G(0,t)=4(-\Lambda(t)+ut)-3\pi u$（$\Lambda(0)=0$）。 -/
+theorem s5b_GFn_zero_t (t : ℝ) :
+    GFn 0 t = 4 * (-lobachevsky t + uConst * t) - 3 * π * uConst := by
+  unfold GFn
+  rw [zero_add, lobachevsky_zero]
+  ring
+
+/-- 辅助：$G(s,0)=3(-\Lambda(s)+us)-3\pi u$。 -/
+theorem s5b_GFn_s_zero (s : ℝ) :
+    GFn s 0 = 3 * (-lobachevsky s + uConst * s) - 3 * π * uConst := by
+  unfold GFn
+  rw [add_zero, lobachevsky_zero]
+  ring
+
+/-- 辅助：$G(\pi,t)=4(-\Lambda(t)+ut)$。 -/
+theorem s5b_GFn_pi_t (t : ℝ) : GFn π t = 4 * (-lobachevsky t + uConst * t) := by
+  unfold GFn
+  rw [show π + t = t + π by ring, lobachevsky_add_pi, lobachevsky_pi]
+  ring
+
+/-- 辅助：$G(s,\pi)=3(-\Lambda(s)+us)+\pi u$。 -/
+theorem s5b_GFn_s_pi (s : ℝ) : GFn s π = 3 * (-lobachevsky s + uConst * s) + π * uConst := by
+  unfold GFn
+  rw [lobachevsky_add_pi, lobachevsky_pi]
+  ring
+
 /-- 第 394 行：「在窄条 $s\le\tau$ 或 $t\le\tau$ 上，原边界由 $J$ 控制（且在 $s=\pi$ 或 $t=\pi$ 而另一角在 $[0,\tau]$ 时
 可直接利用 $\Lambda\ge0$）」。窄条并集在正方形边界上的四段都小于 $18/5$。 -/
 theorem strip_boundary_lt :
     (∀ t ∈ Icc 0 π, GFn 0 t < 18 / 5) ∧ (∀ s ∈ Icc 0 π, GFn s 0 < 18 / 5) ∧
       (∀ t ∈ Icc 0 tauConst, GFn π t < 18 / 5) ∧ (∀ s ∈ Icc 0 tauConst, GFn s π < 18 / 5) := by
-  sorry
+  have hu : uConst = 97 / 500 := rfl
+  have hπ : π < 315 / 100 := lt_of_lt_of_eq Real.pi_lt_d2 (by norm_num)
+  have hΛ6 : lobachevsky (π / 6) < 51 / 100 := lobachevsky_pi_div_six_lt
+  have hA : ∀ t, -(51 / 100 : ℝ) < lobachevsky t ∧ lobachevsky t < 51 / 100 := fun t =>
+    abs_lt.mp ((abs_lobachevsky_le t).trans_lt hΛ6)
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro t ht
+    have key := s5b_GFn_zero_t t
+    rw [hu] at key
+    rw [key]
+    linarith [(hA t).1, ht.2]
+  · intro s hs
+    have key := s5b_GFn_s_zero s
+    rw [hu] at key
+    rw [key]
+    linarith [(hA s).1, hs.2]
+  · intro t ht
+    have ht2 : t ≤ π / 12 := ht.2
+    have hΛ0 : 0 ≤ lobachevsky t := lobachevsky_nonneg ht.1 (by linarith [Real.pi_pos])
+    have key := s5b_GFn_pi_t t
+    rw [hu] at key
+    rw [key]
+    linarith
+  · intro s hs
+    have hs2 : s ≤ π / 12 := hs.2
+    have hΛ0 : 0 ≤ lobachevsky s := lobachevsky_nonneg hs.1 (by linarith [Real.pi_pos])
+    have key := s5b_GFn_s_pi s
+    rw [hu] at key
+    rw [key]
+    linarith
 
 /-- 第 394 行：「前文内部驻点中仅较小正根的非补角点落入窄条且显然满足上界」。 -/
 theorem stationary_in_strip {s t : ℝ} (h : IsInteriorStationaryG s t) (hmin : min s t ≤ tauConst) :
@@ -30,14 +85,82 @@ theorem stationary_in_strip {s t : ℝ} (h : IsInteriorStationaryG s t) (hmin : 
 theorem exists_isMaxOn_GFn_strip :
     ∃ s ∈ Icc 0 π, ∃ t ∈ Icc 0 π, min s t ≤ tauConst ∧
       ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, min s' t' ≤ tauConst → GFn s' t' ≤ GFn s t := by
-  sorry
+  have hcont : Continuous (fun p : ℝ × ℝ => GFn p.1 p.2) := by
+    have := continuous_lobachevsky
+    unfold GFn
+    fun_prop
+  have hK : IsCompact ((Icc (0 : ℝ) π ×ˢ Icc (0 : ℝ) π) ∩ {p : ℝ × ℝ | min p.1 p.2 ≤ tauConst}) :=
+    (isCompact_Icc.prod isCompact_Icc).inter_right
+      (isClosed_le (continuous_fst.min continuous_snd) continuous_const)
+  have h0 : ((0 : ℝ), (0 : ℝ)) ∈ (Icc (0 : ℝ) π ×ˢ Icc (0 : ℝ) π) ∩
+      {p : ℝ × ℝ | min p.1 p.2 ≤ tauConst} := by
+    refine ⟨⟨⟨le_rfl, Real.pi_pos.le⟩, ⟨le_rfl, Real.pi_pos.le⟩⟩, ?_⟩
+    show min (0 : ℝ) 0 ≤ tauConst
+    rw [min_self]
+    unfold tauConst
+    positivity
+  obtain ⟨⟨s, t⟩, hst, hmax⟩ := hK.exists_isMaxOn ⟨(0, 0), h0⟩ hcont.continuousOn
+  exact ⟨s, hst.1.1, t, hst.1.2, hst.2, fun s' hs' t' ht' hm' =>
+    isMaxOn_iff.mp hmax (s', t') ⟨⟨hs', ht'⟩, hm'⟩⟩
 
 /-- 命题 5.1(2) 证明的骨架：该截口上的最大点在正方形外边界、新边 $s=\tau$ 或 $t=\tau$ 上，或是内部驻点（直线 $s+t=\pi$ 由第 362 行排除）。 -/
 theorem isMaxOn_GFn_strip_cases {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
     (hmin : min s t ≤ tauConst)
     (hmax : ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, min s' t' ≤ tauConst → GFn s' t' ≤ GFn s t) :
     s = 0 ∨ s = π ∨ t = 0 ∨ t = π ∨ s = tauConst ∨ t = tauConst ∨ IsInteriorStationaryG s t := by
-  sorry
+  obtain ⟨hs0, hsπ⟩ := hs
+  obtain ⟨ht0, htπ⟩ := ht
+  by_cases h1 : s = 0
+  · exact Or.inl h1
+  by_cases h2 : s = π
+  · exact Or.inr (Or.inl h2)
+  by_cases h3 : t = 0
+  · exact Or.inr (Or.inr (Or.inl h3))
+  by_cases h4 : t = π
+  · exact Or.inr (Or.inr (Or.inr (Or.inl h4)))
+  by_cases h5 : s = tauConst
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h5))))
+  by_cases h6 : t = tauConst
+  · exact Or.inr (Or.inr (Or.inr (Or.inr (Or.inr (Or.inl h6)))))
+  right; right; right; right; right; right
+  have hs' : 0 < s := lt_of_le_of_ne hs0 (Ne.symm h1)
+  have hsπ' : s < π := lt_of_le_of_ne hsπ h2
+  have ht' : 0 < t := lt_of_le_of_ne ht0 (Ne.symm h3)
+  have htπ' : t < π := lt_of_le_of_ne htπ h4
+  have hmin' : s < tauConst ∨ t < tauConst := by
+    rcases min_le_iff.mp hmin with h | h
+    · exact Or.inl (lt_of_le_of_ne h h5)
+    · exact Or.inr (lt_of_le_of_ne h h6)
+  -- 二维：$\{(0,\pi)^2\cap\{\min<\tau\}\}$ 是开集，内部的点不是 $G$ 的局部极大点（线 $s+t=\pi$ 另排除）
+  have hopen : IsOpen ((Ioo 0 π ×ˢ Ioo 0 π) ∩ {p : ℝ × ℝ | min p.1 p.2 < tauConst}) :=
+    (isOpen_Ioo.prod isOpen_Ioo).inter (isOpen_lt (continuous_fst.min continuous_snd) continuous_const)
+  have hmem : ((s, t) : ℝ × ℝ) ∈ (Ioo 0 π ×ˢ Ioo 0 π) ∩ {p : ℝ × ℝ | min p.1 p.2 < tauConst} :=
+    ⟨⟨⟨hs', hsπ'⟩, ⟨ht', htπ'⟩⟩, min_lt_iff.mpr hmin'⟩
+  have hloc2 : IsLocalMax (fun p : ℝ × ℝ => GFn p.1 p.2) (s, t) := by
+    filter_upwards [hopen.mem_nhds hmem] with p hp
+    exact hmax p.1 ⟨hp.1.1.1.le, hp.1.1.2.le⟩ p.2 ⟨hp.1.2.1.le, hp.1.2.2.le⟩ hp.2.le
+  have hst : s + t ≠ π := fun h => not_isLocalMax_GFn hs' ht' h hloc2
+  have hsin_s : Real.sin s ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi hs' hsπ').ne'
+  have hsin_t : Real.sin t ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi ht' htπ').ne'
+  have hsin_st : Real.sin (s + t) ≠ 0 := s5b_sin_add_ne_zero hs' hsπ' ht' htπ' hst
+  -- 固定 $t$ 时，$s'$ 落在 $(0,\pi)\cap\{\min(s',t)<\tau\}$ 内即属于截口
+  have hVs : IsOpen (Ioo 0 π ∩ {x : ℝ | min x t < tauConst}) :=
+    isOpen_Ioo.inter (isOpen_lt (continuous_id.min continuous_const) continuous_const)
+  have hloc_s : IsLocalMax (fun s' => GFn s' t) s := by
+    filter_upwards [hVs.mem_nhds (show s ∈ Ioo 0 π ∩ {x : ℝ | min x t < tauConst} from
+      ⟨⟨hs', hsπ'⟩, min_lt_iff.mpr hmin'⟩)]
+      with x hx
+    exact hmax x ⟨hx.1.1.le, hx.1.2.le⟩ t ⟨ht0, htπ⟩ hx.2.le
+  have hVt : IsOpen (Ioo 0 π ∩ {x : ℝ | min s x < tauConst}) :=
+    isOpen_Ioo.inter (isOpen_lt (continuous_const.min continuous_id) continuous_const)
+  have hloc_t : IsLocalMax (fun t' => GFn s t') t := by
+    filter_upwards [hVt.mem_nhds (show t ∈ Ioo 0 π ∩ {x : ℝ | min s x < tauConst} from
+      ⟨⟨ht', htπ'⟩, min_lt_iff.mpr hmin'⟩)]
+      with x hx
+    exact hmax s ⟨hs0, hsπ⟩ x ⟨hx.1.1.le, hx.1.2.le⟩ hx.2.le
+  have E1 := hloc_s.hasDerivAt_eq_zero (hasDerivAt_GFn_fst hsin_s hsin_st)
+  have E2 := hloc_t.hasDerivAt_eq_zero (hasDerivAt_GFn_snd hsin_t hsin_st)
+  exact ⟨⟨hs', hsπ'⟩, ⟨ht', htπ'⟩, hst, E1, E2⟩
 
 /-- 第 396 至 398 行的分式 $\lvert c+dy\rvert^m/(1+y^2)^{(m-1)/2}$，$c=\cos\tau$、$d=\sin\tau$；
 $(1+y^2)^{(m-1)/2}$ 写成 $\sqrt{1+y^2}^{\,m-1}$。 -/

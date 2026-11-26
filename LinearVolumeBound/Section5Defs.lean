@@ -101,35 +101,304 @@ theorem GFn_pi_div_six :
 原文：「在直线 $s+t=\pi$ 的内部，$-\Lambda(s+t)$ 沿任一坐标的导数均趋于 $-\infty$，故该线段内部既不可能是 $G$ 或 $b$ 的
 二维内部极大点，也不可能是固定一坐标后的一元内部极大点。」 -/
 
+/-! #### 直线 $s+t=\pi$ 附近的单侧判据（辅助） -/
+
+theorem s5b_aConst_pos : 0 < aConst := Real.exp_pos _
+
+theorem s5b_aConst_lt_three : aConst < 3 := by
+  have h1 : Real.exp uConst < Real.exp 1 := Real.exp_lt_exp.mpr (by unfold uConst; norm_num)
+  have h2 : Real.exp 1 < 3 := lt_trans Real.exp_one_lt_d9 (by norm_num)
+  have h3 : aConst = Real.exp uConst := rfl
+  rw [h3]
+  linarith
+
+theorem s5b_continuous_GFn_fst (t : ℝ) : Continuous (fun s' => GFn s' t) := by
+  have := continuous_lobachevsky
+  unfold GFn
+  fun_prop
+
+theorem s5b_continuous_GFn_snd (s : ℝ) : Continuous (fun t' => GFn s t') := by
+  have := continuous_lobachevsky
+  unfold GFn
+  fun_prop
+
+theorem s5b_continuous_bFn_fst (t : ℝ) : Continuous (fun s' => bFn s' t) := by
+  have := continuous_lobachevsky
+  unfold bFn
+  fun_prop
+
+/-- 辅助：$\Lambda(s'+t)$ 对 $s'$ 求导，前提 $\sin(s+t)\ne0$。 -/
+theorem s5b_hasDerivAt_lob_add_right {s t : ℝ} (h : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun s' => lobachevsky (s' + t)) (-Real.log |2 * Real.sin (s + t)|) s := by
+  have h1 := (hasDerivAt_lobachevsky h).comp s ((hasDerivAt_id s).add_const t)
+  exact h1.congr_deriv (mul_one _)
+
+/-- 辅助：$\Lambda(s+t')$ 对 $t'$ 求导，前提 $\sin(s+t)\ne0$。 -/
+theorem s5b_hasDerivAt_lob_add_left {s t : ℝ} (h : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun t' => lobachevsky (s + t')) (-Real.log |2 * Real.sin (s + t)|) t := by
+  have h1 : HasDerivAt (fun x => lobachevsky (s + x)) (-Real.log |2 * Real.sin (s + t)| * 1) t :=
+    (hasDerivAt_lobachevsky h).comp t ((hasDerivAt_id t).const_add s)
+  exact h1.congr_deriv (mul_one _)
+
+/-- 辅助：$G$ 对 $s$ 的偏导（`hasDerivAt_GFn_fst` 的内容，供 Interior 直接引用）。 -/
+theorem s5b_hasDerivAt_GFn_fst {s t : ℝ} (hs : Real.sin s ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun s' => GFn s' t)
+      (-3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + t)| + 3 * uConst) s := by
+  have hA : HasDerivAt (fun s' => 3 * lobachevsky s') (3 * (-Real.log |2 * Real.sin s|)) s :=
+    (hasDerivAt_lobachevsky hs).const_mul 3
+  have hL : HasDerivAt (fun s' : ℝ => uConst * (3 * s' + 4 * t - 3 * π)) (uConst * (3 * 1)) s :=
+    ((((hasDerivAt_id s).const_mul 3).add_const (4 * t)).sub_const (3 * π)).const_mul uConst
+  have h := ((hA.add (hasDerivAt_const s (2 * lobachevsky t))).sub
+    ((s5b_hasDerivAt_lob_add_right hst).const_mul 6)).add hL
+  exact h.congr_deriv (by ring)
+
+/-- 辅助：$G$ 对 $t$ 的偏导（`hasDerivAt_GFn_snd` 的内容）。 -/
+theorem s5b_hasDerivAt_GFn_snd {s t : ℝ} (ht : Real.sin t ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun t' => GFn s t')
+      (-2 * Real.log |2 * Real.sin t| + 6 * Real.log |2 * Real.sin (s + t)| + 4 * uConst) t := by
+  have hB : HasDerivAt (fun t' => 2 * lobachevsky t') (2 * (-Real.log |2 * Real.sin t|)) t :=
+    (hasDerivAt_lobachevsky ht).const_mul 2
+  have hL : HasDerivAt (fun t' : ℝ => uConst * (3 * s + 4 * t' - 3 * π)) (uConst * (4 * 1)) t :=
+    ((((hasDerivAt_id t).const_mul 4).const_add (3 * s)).sub_const (3 * π)).const_mul uConst
+  have h := ((hasDerivAt_const t (3 * lobachevsky s)).add hB |>.sub
+    ((s5b_hasDerivAt_lob_add_left hst).const_mul 6)).add hL
+  exact h.congr_deriv (by ring)
+
+/-- 辅助：$b$ 对 $s$ 的偏导，前提 $\sin s\ne0$、$\sin(s+t)\ne0$。 -/
+theorem s5b_hasDerivAt_bFn_fst {s t : ℝ} (hs : Real.sin s ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun s' => bFn s' t)
+      (-Real.log |2 * Real.sin s| + 2 * Real.log |2 * Real.sin (s + t)| + uConst) s := by
+  have hL : HasDerivAt (fun s' : ℝ => uConst * (s' + t)) (uConst * 1) s :=
+    (((hasDerivAt_id s).add_const t).const_mul uConst)
+  have h := ((((hasDerivAt_lobachevsky hs).add (hasDerivAt_const s (lobachevsky t))).sub
+    ((s5b_hasDerivAt_lob_add_right hst).const_mul 2)).add hL)
+  exact h.congr_deriv (by ring)
+
+/-- 辅助：$\log(p^2a)=2\log p+u$，故 $p^2a<q$ 蕴含 $2\log p+u-\log q<0$（$a=e^u$）。 -/
+theorem s5b_log_crit_two {p q : ℝ} (hp : 0 < p) (_hq : 0 < q) (h : p ^ 2 * aConst < q) :
+    2 * Real.log p + uConst - Real.log q < 0 := by
+  have hA : Real.log aConst = uConst := Real.log_exp _
+  have h2 : Real.log (p ^ 2 * aConst) = 2 * Real.log p + uConst := by
+    rw [Real.log_mul (pow_pos hp 2).ne' s5b_aConst_pos.ne', Real.log_pow, hA]
+    norm_num
+  have h1 := Real.log_lt_log (mul_pos (pow_pos hp 2) s5b_aConst_pos) h
+  linarith
+
+/-- 辅助：$\log(p^3a^2)=3\log p+2u$，故 $p^3a^2<q$ 蕴含 $3\log p+2u-\log q<0$。 -/
+theorem s5b_log_crit_three {p q : ℝ} (hp : 0 < p) (_hq : 0 < q) (h : p ^ 3 * aConst ^ 2 < q) :
+    3 * Real.log p + 2 * uConst - Real.log q < 0 := by
+  have hA : Real.log aConst = uConst := Real.log_exp _
+  have h2 : Real.log (p ^ 3 * aConst ^ 2) = 3 * Real.log p + 2 * uConst := by
+    rw [Real.log_mul (pow_pos hp 3).ne' (pow_pos s5b_aConst_pos 2).ne', Real.log_pow,
+      Real.log_pow, hA]
+    norm_num
+  have h1 := Real.log_lt_log (mul_pos (pow_pos hp 3) (pow_pos s5b_aConst_pos 2)) h
+  linarith
+
+/-- 辅助：$G$ 的 $s$-偏导在判据成立时为负。 -/
+theorem s5b_deriv_GFn_fst_neg {x t : ℝ} (h1 : 0 < Real.sin x) (h2 : 0 < Real.sin (x + t))
+    (h : (2 * Real.sin (x + t)) ^ 2 * aConst < 2 * Real.sin x) :
+    -3 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (x + t)| + 3 * uConst < 0 := by
+  have hq : 0 < 2 * Real.sin x := by linarith
+  have hp : 0 < 2 * Real.sin (x + t) := by linarith
+  have := s5b_log_crit_two hp hq h
+  rw [abs_of_pos hq, abs_of_pos hp]
+  linarith
+
+/-- 辅助：$G$ 的 $t$-偏导在判据成立时为负。 -/
+theorem s5b_deriv_GFn_snd_neg {x s : ℝ} (h1 : 0 < Real.sin x) (h2 : 0 < Real.sin (s + x))
+    (h : (2 * Real.sin (s + x)) ^ 3 * aConst ^ 2 < 2 * Real.sin x) :
+    -2 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (s + x)| + 4 * uConst < 0 := by
+  have hq : 0 < 2 * Real.sin x := by linarith
+  have hp : 0 < 2 * Real.sin (s + x) := by linarith
+  have := s5b_log_crit_three hp hq h
+  rw [abs_of_pos hq, abs_of_pos hp]
+  linarith
+
+/-- 辅助：$b$ 的 $s$-偏导在判据成立时为负。 -/
+theorem s5b_deriv_bFn_fst_neg {x t : ℝ} (h1 : 0 < Real.sin x) (h2 : 0 < Real.sin (x + t))
+    (h : (2 * Real.sin (x + t)) ^ 2 * aConst < 2 * Real.sin x) :
+    -Real.log |2 * Real.sin x| + 2 * Real.log |2 * Real.sin (x + t)| + uConst < 0 := by
+  have hq : 0 < 2 * Real.sin x := by linarith
+  have hp : 0 < 2 * Real.sin (x + t) := by linarith
+  have := s5b_log_crit_two hp hq h
+  rw [abs_of_pos hq, abs_of_pos hp]
+  linarith
+
+/-- 辅助：在 $u_0$ 左侧取 $\delta=\min(\sin u_0/8,1/8)$，$x=u_0-d$（$0<d<\delta$）时，$\sin x>0$、
+$\sin(x+v)>0$，且判据 $(2\sin(x+v))^2a<2\sin x$ 成立（$u_0+v=\pi$ 时 $\sin(x+v)=\sin d$）。 -/
+theorem s5b_exists_delta_fst {u0 v : ℝ} (hu0 : 0 < u0) (hsum : u0 + v = π) (hv : 0 < v) :
+    ∃ δ > 0, ∀ x ∈ Ioo (u0 - δ) u0,
+      0 < Real.sin x ∧ 0 < Real.sin (x + v) ∧
+        (2 * Real.sin (x + v)) ^ 2 * aConst < 2 * Real.sin x := by
+  have hsu : 0 < Real.sin u0 := Real.sin_pos_of_pos_of_lt_pi hu0 (by linarith)
+  have ha0 := s5b_aConst_pos
+  have ha3 := s5b_aConst_lt_three
+  refine ⟨min (Real.sin u0 / 8) (1 / 8), lt_min (by positivity) (by norm_num), ?_⟩
+  rintro x ⟨hx1, hx2⟩
+  have hδ1 : min (Real.sin u0 / 8) (1 / 8) ≤ Real.sin u0 / 8 := min_le_left _ _
+  have hδ2 : min (Real.sin u0 / 8) (1 / 8) ≤ 1 / 8 := min_le_right _ _
+  have hd0 : 0 < u0 - x := by linarith
+  have hd1 : u0 - x < Real.sin u0 / 8 := by linarith
+  have hd2 : u0 - x < 1 / 8 := by linarith
+  have hxv : x + v = π - (u0 - x) := by linarith
+  have hsin_xv : Real.sin (x + v) = Real.sin (u0 - x) := by rw [hxv, Real.sin_pi_sub]
+  have hsd_pos : 0 < Real.sin (u0 - x) :=
+    Real.sin_pos_of_pos_of_lt_pi hd0 (by linarith [Real.pi_gt_three])
+  have hsd_lt : Real.sin (u0 - x) < u0 - x := Real.sin_lt hd0
+  have hLip : Real.sin u0 - Real.sin x ≤ u0 - x := by
+    have h := Real.abs_sin_sub_sin_le u0 x
+    rw [abs_of_pos hd0] at h
+    exact (le_abs_self _).trans h
+  have hsinx_ge : Real.sin u0 - (u0 - x) ≤ Real.sin x := by linarith
+  have hsinx_pos : 0 < Real.sin x := by linarith
+  have hsq : (u0 - x) ^ 2 ≤ (u0 - x) * (1 / 8) := by nlinarith
+  have hkey : 6 * (u0 - x) ^ 2 ≤ Real.sin x := by linarith
+  have hsd2 : Real.sin (u0 - x) ^ 2 ≤ (u0 - x) ^ 2 := by nlinarith
+  refine ⟨hsinx_pos, by rw [hsin_xv]; exact hsd_pos, ?_⟩
+  rw [hsin_xv]
+  have e1 : (2 * Real.sin (u0 - x)) ^ 2 * aConst = 4 * (Real.sin (u0 - x) ^ 2 * aConst) := by ring
+  have e2 : Real.sin (u0 - x) ^ 2 * aConst ≤ (u0 - x) ^ 2 * aConst :=
+    mul_le_mul_of_nonneg_right hsd2 ha0.le
+  have e3 : (u0 - x) ^ 2 * aConst < (u0 - x) ^ 2 * 3 :=
+    mul_lt_mul_of_pos_left ha3 (pow_pos hd0 2)
+  rw [e1]
+  linarith
+
+/-- 辅助：$u_0$ 左侧的 $t$ 型判据（`hasDerivAt_GFn_snd` 的负号所需）：$(2\sin(v+x))^3a^2<2\sin x$。 -/
+theorem s5b_exists_delta_snd {u0 v : ℝ} (hu0 : 0 < u0) (hsum : u0 + v = π) (hv : 0 < v) :
+    ∃ δ > 0, ∀ x ∈ Ioo (u0 - δ) u0,
+      0 < Real.sin x ∧ 0 < Real.sin (v + x) ∧
+        (2 * Real.sin (v + x)) ^ 3 * aConst ^ 2 < 2 * Real.sin x := by
+  have hsu : 0 < Real.sin u0 := Real.sin_pos_of_pos_of_lt_pi hu0 (by linarith)
+  have ha0 := s5b_aConst_pos
+  have ha3 := s5b_aConst_lt_three
+  refine ⟨min (Real.sin u0 / 8) (1 / 8), lt_min (by positivity) (by norm_num), ?_⟩
+  rintro x ⟨hx1, hx2⟩
+  have hδ1 : min (Real.sin u0 / 8) (1 / 8) ≤ Real.sin u0 / 8 := min_le_left _ _
+  have hδ2 : min (Real.sin u0 / 8) (1 / 8) ≤ 1 / 8 := min_le_right _ _
+  have hd0 : 0 < u0 - x := by linarith
+  have hd1 : u0 - x < Real.sin u0 / 8 := by linarith
+  have hd2 : u0 - x < 1 / 8 := by linarith
+  have hxv : v + x = π - (u0 - x) := by linarith
+  have hsin_xv : Real.sin (v + x) = Real.sin (u0 - x) := by rw [hxv, Real.sin_pi_sub]
+  have hsd_pos : 0 < Real.sin (u0 - x) :=
+    Real.sin_pos_of_pos_of_lt_pi hd0 (by linarith [Real.pi_gt_three])
+  have hsd_lt : Real.sin (u0 - x) < u0 - x := Real.sin_lt hd0
+  have hLip : Real.sin u0 - Real.sin x ≤ u0 - x := by
+    have h := Real.abs_sin_sub_sin_le u0 x
+    rw [abs_of_pos hd0] at h
+    exact (le_abs_self _).trans h
+  have hsinx_ge : Real.sin u0 - (u0 - x) ≤ Real.sin x := by linarith
+  have hsinx_pos : 0 < Real.sin x := by linarith
+  have hd_sq : (u0 - x) ^ 2 ≤ 1 / 64 := by nlinarith
+  have hd3 : (u0 - x) * (u0 - x) ^ 2 ≤ (u0 - x) * (1 / 64) :=
+    mul_le_mul_of_nonneg_left hd_sq hd0.le
+  have hkey : 36 * (u0 - x) ^ 3 ≤ Real.sin x := by nlinarith
+  have hs3 : Real.sin (u0 - x) ^ 3 ≤ (u0 - x) ^ 3 := pow_le_pow_left₀ hsd_pos.le hsd_lt.le 3
+  refine ⟨hsinx_pos, by rw [hsin_xv]; exact hsd_pos, ?_⟩
+  rw [hsin_xv]
+  have ha2 : aConst ^ 2 < 9 := by nlinarith
+  have e1 : (2 * Real.sin (u0 - x)) ^ 3 * aConst ^ 2 = 8 * (Real.sin (u0 - x) ^ 3 * aConst ^ 2) := by
+    ring
+  have e2 : Real.sin (u0 - x) ^ 3 * aConst ^ 2 ≤ (u0 - x) ^ 3 * aConst ^ 2 :=
+    mul_le_mul_of_nonneg_right hs3 (sq_nonneg _)
+  have e3 : (u0 - x) ^ 3 * aConst ^ 2 < (u0 - x) ^ 3 * 9 :=
+    mul_lt_mul_of_pos_left ha2 (pow_pos hd0 3)
+  rw [e1]
+  linarith
+
+/-- 辅助：单侧（左侧 $(u_0-\delta,u_0)$ 内导数为负）的 $f$ 不是 $u_0$ 处的局部极大。 -/
+theorem s5b_not_isLocalMax_of_deriv_neg_left {f f' : ℝ → ℝ} {u0 δ : ℝ} (hδ : 0 < δ)
+    (hc : ContinuousOn f (Icc (u0 - δ) u0))
+    (hd : ∀ x ∈ Ioo (u0 - δ) u0, HasDerivAt f (f' x) x)
+    (hneg : ∀ x ∈ Ioo (u0 - δ) u0, f' x < 0) : ¬ IsLocalMax f u0 := by
+  have key : ∀ ε, 0 < ε → ε ≤ δ → f u0 < f (u0 - ε) := by
+    intro ε hε hεδ
+    obtain ⟨c, hc', hceq⟩ := exists_hasDerivAt_eq_slope f f' (show u0 - ε < u0 by linarith)
+      (hc.mono (Icc_subset_Icc (by linarith) le_rfl))
+      (fun x hx => hd x ⟨by linarith [hx.1], hx.2⟩)
+    have hcn : f' c < 0 := hneg c ⟨by linarith [hc'.1], hc'.2⟩
+    rw [hceq] at hcn
+    have hpos : 0 < u0 - (u0 - ε) := by linarith
+    rcases div_neg_iff.mp hcn with ⟨_, h2⟩ | ⟨h1, _⟩ <;> linarith
+  intro hmax
+  have hmax' : ∀ᶠ y in nhds u0, f y ≤ f u0 := hmax
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hmax'
+  have hη0 : 0 < min ε δ / 2 := half_pos (lt_min hε hδ)
+  have hηδ : min ε δ / 2 ≤ δ := by linarith [min_le_right ε δ]
+  have hdist : dist (u0 - min ε δ / 2) u0 < ε := by
+    rw [Real.dist_eq, abs_of_neg (by linarith [min_le_left ε δ])]
+    linarith [min_le_left ε δ]
+  have h1 := hball hdist
+  have h2 := key (min ε δ / 2) hη0 hηδ
+  linarith
+
 /-- 固定 $t$ 时，直线 $s+t=\pi$ 内部的点不是 $s\mapsto G(s,t)$ 的局部极大点。 -/
 theorem not_isLocalMax_GFn_fst {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun s' => GFn s' t) s := by
-  sorry
+  obtain ⟨δ, hδ, hyp⟩ := s5b_exists_delta_fst hs hst ht
+  refine s5b_not_isLocalMax_of_deriv_neg_left (f' := fun x =>
+    -3 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (x + t)| + 3 * uConst) hδ
+    (s5b_continuous_GFn_fst t).continuousOn ?_ ?_
+  · intro x hx
+    obtain ⟨h1, h2, -⟩ := hyp x hx
+    exact s5b_hasDerivAt_GFn_fst h1.ne' h2.ne'
+  · intro x hx
+    obtain ⟨h1, h2, h3⟩ := hyp x hx
+    exact s5b_deriv_GFn_fst_neg h1 h2 h3
 
 /-- 固定 $s$ 时，直线 $s+t=\pi$ 内部的点不是 $t\mapsto G(s,t)$ 的局部极大点。 -/
 theorem not_isLocalMax_GFn_snd {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun t' => GFn s t') t := by
-  sorry
+  obtain ⟨δ, hδ, hyp⟩ := s5b_exists_delta_snd ht (by linarith : t + s = π) hs
+  refine s5b_not_isLocalMax_of_deriv_neg_left (f' := fun x =>
+    -2 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (s + x)| + 4 * uConst) hδ
+    (s5b_continuous_GFn_snd s).continuousOn ?_ ?_
+  · intro x hx
+    obtain ⟨h1, h2, -⟩ := hyp x hx
+    exact s5b_hasDerivAt_GFn_snd h1.ne' h2.ne'
+  · intro x hx
+    obtain ⟨h1, h2, h3⟩ := hyp x hx
+    exact s5b_deriv_GFn_snd_neg h1 h2 h3
 
 /-- 直线 $s+t=\pi$ 内部的点不是 $G$ 的二维局部极大点。 -/
 theorem not_isLocalMax_GFn {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun p : ℝ × ℝ => GFn p.1 p.2) (s, t) := by
-  sorry
+  intro h
+  have hg : ContinuousAt (fun s' : ℝ => (s', t)) s :=
+    (continuous_id.prodMk continuous_const).continuousAt
+  exact not_isLocalMax_GFn_fst hs ht hst (h.comp_continuous (g := fun s' : ℝ => (s', t)) (b := s) hg)
 
 /-- 固定 $t$ 时，直线 $s+t=\pi$ 内部的点不是 $s\mapsto b(s,t)$ 的局部极大点。 -/
 theorem not_isLocalMax_bFn_fst {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun s' => bFn s' t) s := by
-  sorry
+  obtain ⟨δ, hδ, hyp⟩ := s5b_exists_delta_fst hs hst ht
+  refine s5b_not_isLocalMax_of_deriv_neg_left (f' := fun x =>
+    -Real.log |2 * Real.sin x| + 2 * Real.log |2 * Real.sin (x + t)| + uConst) hδ
+    (s5b_continuous_bFn_fst t).continuousOn ?_ ?_
+  · intro x hx
+    obtain ⟨h1, h2, -⟩ := hyp x hx
+    exact s5b_hasDerivAt_bFn_fst h1.ne' h2.ne'
+  · intro x hx
+    obtain ⟨h1, h2, h3⟩ := hyp x hx
+    exact s5b_deriv_bFn_fst_neg h1 h2 h3
 
 /-- 固定 $s$ 时，直线 $s+t=\pi$ 内部的点不是 $t\mapsto b(s,t)$ 的局部极大点。 -/
 theorem not_isLocalMax_bFn_snd {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun t' => bFn s t') t := by
-  sorry
+  have hfun : (fun t' => bFn s t') = (fun t' => bFn t' s) :=
+    funext fun t' => by unfold bFn; rw [add_comm t' s]; ring
+  rw [hfun]
+  exact not_isLocalMax_bFn_fst ht hs (by linarith)
 
 /-- 直线 $s+t=\pi$ 内部的点不是 $b$ 的二维局部极大点。 -/
 theorem not_isLocalMax_bFn {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
     ¬ IsLocalMax (fun p : ℝ × ℝ => bFn p.1 p.2) (s, t) := by
-  sorry
+  intro h
+  have hg : ContinuousAt (fun s' : ℝ => (s', t)) s :=
+    (continuous_id.prodMk continuous_const).continuousAt
+  exact not_isLocalMax_bFn_fst hs ht hst (h.comp_continuous (g := fun s' : ℝ => (s', t)) (b := s) hg)
 
 /-! ### 命题 5.1 的陈述（第 364 至 367 行） -/
 
