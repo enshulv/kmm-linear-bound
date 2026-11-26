@@ -220,7 +220,40 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_acute_close, "原稿第 571 行：锐角解与 $0.472$ 相差不到 $1/1000$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_value_at_rational, "原稿第 571 行：$4(S_8(0.472)-2\\Lambda(0.472))$ 的区间"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.edge_deriv_lt, "原稿第 571 行：邻域内一阶导数 $<16$"⟩,
-  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.fRho_edges_lt, "原稿第 571 行：两类边界上 $|F_\\rho|<27/10$"⟩
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.fRho_edges_lt, "原稿第 571 行：两类边界上 $|F_\\rho|<27/10$"⟩,
+  -- 汇总与定理 1.2
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.sixjAbs_le_of_three_bounds, "原稿第 579 至 581 行：加强后的命题 3.1 由第 3 节的三类实函数上界推出"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.threeRealBounds_cStar, "原稿第 577 行：逐一汇总第 3 节的三类估计"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.exists_eps_nearEdge_lt_cStar, "原稿第 575 行：由紧性与连续性得与 $r$ 无关的 $\\epsilon$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.isCompact_threePi_params, "原稿第 575 行：紧参数空间"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.lemma_6_1, "原稿第 575 行：第 6 节已证精确的 $0$-端角配置 $\\sup E_\\rho<C_*$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eRho_lt_of_pi_end, "原稿第 575 行：精确的 $\\pi$-端角配置 $E_\\rho<41/10$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.lemma_7_1, "原稿第 512 行：低径向插值所用的 $\\rho=3/4$ 估计（经引理 6.1）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.octaPhi_lt_prop41, "原稿第 577 行：命题 4.1 给出 $<4.10$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eRho_exp_neg_six_lt, "原稿第 577 行：水平边 $E_{e^{-6}}<4.10$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.prop51_three_le_cStar, "原稿第 577 行：$S=4\\pi$ 含大角分支加强到 $\\le C_*$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.outer_three_lt_413, "原稿第 577 行：外侧三界均小于 $4.13$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.three_bFn_add_bFn_pi, "原稿第 435、577 行：$3b(s,t)+b(\\pi,t)-4\\pi u=G(s,t)\\le C_*$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.case_middle_le, "原稿第 433 行：中央区间最大值在 $z=\\pi$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.case_low_le_max, "原稿第 437 行：只需比较 $z=\\pi$ 与 $z=z_0$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.bFn_z0_antitoneOn, "原稿第 437 行：$b(z_0,t)$ 递减"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.octaPhi_le_cStar_of_large, "原稿第 439 行：逐列应用并四列取平均"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.octaPhi_eq_sum_bFn, "原稿第 439 行：$\\Phi=\\frac14\\sum b-4\\pi u$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.proposition_2_1, "原稿第 583 行：代入命题 2.1"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.abs_sum_qMin_eq_sixjAbs, "原稿第 175 行：截断把 $6j$-符号的模换成 `sixjAbs`"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.cStar_lt, "原稿第 799 行：$C_*<4.130682$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.cStar_mul_density_lt, "原稿第 799 行：$C_*\\cdot\\frac{103}{2E}<25000$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.proposition_9_1, "原稿第 802 行：命题 9.1"⟩,
+  ⟨`LinearVolumeBound.cStar_mul_density_lt, `LinearVolumeBound.coreE_bound, "原稿第 799 行：$103/(2E)<6000$"⟩,
+  -- 定理 1.2 沿用短版主定理的步骤
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.racahInner_eq_zero_of_le, "原稿第 175 行：$k\\ge r-1$ 时分子含因子 $[r]=0$ 的截断"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.aR_isPrimitiveRoot, "原稿第 95 行：所取的根是本原 $2r$ 次单位根（DKY 定理 1.1(2) 的前提）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.symSixj_eq, "原稿第 97 行：面权开方分到两侧四面体"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.card_admissibleColorings_le, "原稿第 97 行：着色数至多 $r^{\\#\\text{边}}$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b_ge_of_decomp, "原稿第 728 行：沿 $f$ 分解 $w$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.spatial_dist_sq_eq, "原稿第 607 行式 (8.1)：空间坐标差的范数"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.gauss_bonnet_lens, "原稿第 744 行：透镜面积由 Gauss–Bonnet 推出，不是前提"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomAuthor.lens_isosceles, "原稿第 744 行：由球面等腰三角形"⟩
 ]
 
 /-- 去掉 `private` 改写，得到源码里写的名字。 -/
