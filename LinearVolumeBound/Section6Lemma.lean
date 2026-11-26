@@ -60,7 +60,7 @@ theorem highTilt_anchor :
     highTilt 1 = -uConst ∧ -51 / 1000 < highTilt (3 / 4) ∧ highTilt (3 / 4) < -50 / 1000 := by
   sorry
 
-/-- 锚点：「特别地 $G_1=G$」（第 492 行）。 -/
+/-- 锚点：「特别地 $G_1=G$」（第 494 行）。 -/
 theorem gRho_one (s t : ℝ) : gRho 1 s t = GFn s t := by
   sorry
 
@@ -77,6 +77,11 @@ theorem aX_log_three_pi_div_four :
 /-- 锚点：$A_{\log3}(3\pi/4)=-\arctan(1/2)$（$\cot\theta<0$，钉住符号）。 -/
 theorem aX_log_three_three_pi_div_four :
     -464 / 1000 < aX (Real.log 3) (3 * π / 4) ∧ aX (Real.log 3) (3 * π / 4) < -463 / 1000 := by
+  sorry
+
+/-- 锚点：$A_{\log3}(\pi/6)=\arctan(\sqrt3/2)\approx0.713724$。排除 $\cot$ 写成 $\tan$ 的错误（换成 $\tan$ 时值约 $0.281035$）。 -/
+theorem aX_log_three_pi_div_six :
+    7137236 / 10000000 < aX (Real.log 3) (π / 6) ∧ aX (Real.log 3) (π / 6) < 7137251 / 10000000 := by
   sorry
 
 /-- 见证：第 460 行的前提可满足：$x=(\pi,\pi,\pi,0)$、$y=(0,0,0,0)$，第四行角为 $0$，总角 $3\pi$。 -/

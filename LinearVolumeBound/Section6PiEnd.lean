@@ -21,9 +21,11 @@ $0$-端角（引理 6.1）在 `Section6Lemma.lean`。证明全部留 `sorry`。
 
 ## Lean 的约定值
 
-- `tsum` 对不可和级数取 $0$：`lobachevskyRho` 与 `lobRhoRadial` 的陈述都在 $0\le\rho\le1$（径向导数在 $0<\rho<1$）上，
+- `tsum` 对不可和级数取 $0$。`lobachevskyRho` 与 `lobRhoRadial` 的多数陈述在 $0\le\rho\le1$ 上（径向导数在 $0<\rho<1$），
   前者由 $\sum1/n^2$ 控制，后者由几何级数控制，都绝对收敛。$\rho=1$ 时 $\sum\sin(2nt)/n$ 不绝对收敛，`lobRhoRadial 1 t`
-  按约定取 $0$，所以径向导数只在 $\rho<1$ 陈述。
+  按约定取 $0$，所以径向导数只在 $\rho<1$ 陈述。`lobachevskyRho_pi` 与 `eRho_pi_end_eq` 对一切 $\rho$ 陈述：前者的每项
+  $\sin(2n\pi)$ 为 $0$；后者两边都是 $\Lambda_\rho$ 在各角上取值的线性组合，$\Lambda_\rho(\pi)=0$ 对一切 $\rho$ 成立，
+  二者都不依赖级数可和。
 - `Real.log 0 = 0`：`gDeriv`（`Pairing.lean`）在 $w=\pi$ 处 $\cos(w/2)=0$，`gFun_deriv_shape` 只在 $(0,\pi)$ 上陈述；`piEndH` 的导数带
   $\sin w\ne0$。
 -/
@@ -96,6 +98,18 @@ theorem piEndQ_pi_div_four : 272 / 100 < piEndQ (π / 4) (π / 4) ∧ piEndQ (π
 
 /-- 锚点：$Q(\pi/6,\pi/6)\approx1.945551$；$s+t=\pi/3$，$\Lambda(w)$ 的系数由此钉住。 -/
 theorem piEndQ_pi_div_six : 194 / 100 < piEndQ (π / 6) (π / 6) ∧ piEndQ (π / 6) (π / 6) < 195 / 100 := by
+  sorry
+
+/-- 锚点：$Q(\pi/6,5\pi/6)\approx-0.626422$（$w=s+t=\pi$）。$\Lambda(5\pi/6)<0$，排除 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。
+$\Lambda(\pi/6)>0$，这一点排除不了 $\Lambda_+(s)$ 写成 $\Lambda(s)$，由下一个锚点排除。 -/
+theorem piEndQ_pi_div_six_five_pi_div_six :
+    -6264229 / 10000000 < piEndQ (π / 6) (5 * π / 6) ∧ piEndQ (π / 6) (5 * π / 6) < -6264216 / 10000000 := by
+  sorry
+
+/-- 锚点：$Q(2\pi/3,3\pi/4)\approx-5.331848$。$\Lambda(2\pi/3)<0$ 且 $\Lambda(3\pi/4)<0$，同时排除 $\Lambda_+(s)$ 写成 $\Lambda(s)$
+与 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。 -/
+theorem piEndQ_two_pi_div_three_three_pi_div_four :
+    -5331854 / 1000000 < piEndQ (2 * π / 3) (3 * π / 4) ∧ piEndQ (2 * π / 3) (3 * π / 4) < -5331842 / 1000000 := by
   sorry
 
 /-- 锚点：$h_1(3\pi/4)=6C-\pi\lambda/4\approx2.316473$。 -/
@@ -200,7 +214,8 @@ theorem piEndQ_le_case_one {s t : ℝ} (hs : s ∈ Icc 0 (π / 2)) (ht : t ∈ I
     piEndQ s t ≤ 2 * π * lamSix + 3 * (gFun (s + t) - lamSix * (s + t)) := by
   sorry
 
-/-- 第 456 行「由第 4 节 $g'$ 先增后减」（第 290 行：$g''$ 先正后负，变号点在 $\pi/2$ 左侧）。 -/
+/-- 第 456 行「由第 4 节 $g'$ 先增后减」（第 290 行：$g''$ 先正后负，变号点在 $\pi/2$ 左侧）。
+这一单调性可由 `Pairing.lean` 的 `gDeriv_deriv_sign`（$g''$ 的符号）经导数的符号推出。 -/
 theorem gFun_deriv_shape :
     ∃ w₀ ∈ Ioo 0 (π / 2), StrictMonoOn gDeriv (Ioc 0 w₀) ∧ StrictAntiOn gDeriv (Ico w₀ π) := by
   sorry
@@ -209,8 +224,8 @@ theorem gFun_deriv_shape :
 theorem gDeriv_two_pi_div_three : gDeriv (2 * π / 3) = lamSix := by
   sorry
 
-/-- 第 456 行：$[0,\pi]$ 上 $g(w)-\lambda w$ 的最大值取于 $0$ 或 $2\pi/3$。原稿只列这两点；右端点 $w=\pi$ 处的值
-$-\pi\lambda<0$ 不影响结论。 -/
+/-- 第 456 行：$[0,\pi]$ 上 $g(w)-\lambda w$ 的最大值取于 $0$ 或 $2\pi/3$。原稿第 456 行「$g'(2\pi/3)=\lambda$ 位于减段」使
+$g'-\lambda$ 在 $(2\pi/3,\pi)$ 上为负，$g(w)-\lambda w$ 在该段严格递减；右端点 $w=\pi$ 处的值 $-\pi\lambda<0$ 因此不会是最大值。 -/
 theorem gFun_sub_le_max {w : ℝ} (hw : w ∈ Icc 0 π) :
     gFun w - lamSix * w ≤ max 0 (gFun (2 * π / 3) - lamSix * (2 * π / 3)) := by
   sorry

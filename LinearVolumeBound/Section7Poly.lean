@@ -26,7 +26,10 @@ $U=\Lambda(\pi/6)$，Lean 里分别叫 `quadQ`（本节）与 `piEndQ`（第 6 �
 - `Real.sqrt` 对负数取 $0$：`bSt` 里是 $\sqrt w$，`wSt` 是平方和的四倍，非负；用到 `bSt` 的陈述都在 $\sin(s+t)\ne0$ 下，
   $w>0$。
 - 除以 $0$ 得 $0$：`bSt` 在 $w=0$ 时取 $0$，同上不落入；`stationary_U_eq` 里除以常数 $3/4$。
-- `tsum` 对不可和级数取 $0$：`lobachevskyRho` 在 $\rho=3/4$ 时绝对收敛，不落入。
+- `tsum` 对不可和级数取 $0$。本文件的 `lobachevskyRho_pi_sub`、`fRho_pi_sub_pi_sub`、`abs_fRho_le_of_le` 对一切 $\rho$ 陈述；
+  `Section7Lemma.lean` 的 `fRho_edges`、`fRho_corners` 与 `Section6PiEnd.lean` 的 `lobachevskyRho_pi` 同样。级数不可和时这些陈述
+  照样为真（$\pi-x$ 处的项恰是 $x$ 处的项取负，`tsum_neg` 不要可和前提；$x=0$、$\pi$ 处每项为 $0$）。用到 $\rho=3/4$ 的陈述里，
+  `lobachevskyRho` 在 $\rho=3/4$ 时绝对收敛，不落入。
 -/
 
 @[expose] public section
@@ -101,6 +104,11 @@ theorem fRho_pi_div_four :
     1570 / 1000 < fRho (3 / 4) (π / 4) (π / 4) ∧ fRho (3 / 4) (π / 4) (π / 4) < 1572 / 1000 := by
   sorry
 
+/-- 锚点：$F_{3/4}(0.83,1.728)\approx3.927438$。$s\ne t$，排除 $s$、$t$ 的系数对调。 -/
+theorem fRho_083_1728 :
+    3927433 / 1000000 < fRho (3 / 4) (83 / 100) (1728 / 1000) ∧ fRho (3 / 4) (83 / 100) (1728 / 1000) < 3927442 / 1000000 := by
+  sorry
+
 /-- 锚点：$w(\pi/4,\pi/12)=4\sin^2(\pi/3)=3$。 -/
 theorem wSt_anchor : wSt (π / 4) (π / 12) = 3 := by
   sorry
@@ -113,16 +121,33 @@ theorem bSt_anchor : 2988 / 10000 < bSt (π / 4) (π / 12) ∧ bSt (π / 4) (π 
 theorem quadQ_one_one : quadQ 1 1 = -3 / 16 := by
   sorry
 
+/-- 锚点：$Q(2,1/2)=-25/16$。$w=2$、$b=1/2$ 互异且都不为 $1$，排除 $w$、$b$ 的次数与系数写错。 -/
+theorem quadQ_two_half : -1562502 / 1000000 < quadQ 2 (1 / 2) ∧ quadQ 2 (1 / 2) < -1562498 / 1000000 := by
+  sorry
+
 /-- 锚点：$P(1,1,1)=6-3-1=2$。 -/
 theorem heronP_one_one_one : heronP 1 1 1 = 2 := by
+  sorry
+
+/-- 锚点：$P(2,3,1/2)=3/4$。三个分量互不相等且都不为 $1$，排除 $U$、$V$、$w$ 的次数与配对项写错。 -/
+theorem heronP_two_three_half :
+    7499992 / 10000000 < heronP 2 3 (1 / 2) ∧ heronP 2 3 (1 / 2) < 7500008 / 10000000 := by
   sorry
 
 /-- 锚点：$p_1(1)=59/27$。 -/
 theorem p1Fn_one : p1Fn 1 = 59 / 27 := by
   sorry
 
+/-- 锚点：$p_1(2)=-1448/27\approx-53.629630$。$w=2$ 时各次幂互异，排除指数写错。 -/
+theorem p1Fn_two : -5362969 / 100000 < p1Fn 2 ∧ p1Fn 2 < -5362957 / 100000 := by
+  sorry
+
 /-- 锚点：$p_0(1)=-83/432$。 -/
 theorem p0Fn_one : p0Fn 1 = -83 / 432 := by
+  sorry
+
+/-- 锚点：$p_0(2)=-2099/216\approx-9.717593$。$w=2$ 时各次幂互异，排除指数写错。 -/
+theorem p0Fn_two : -9717603 / 1000000 < p0Fn 2 ∧ p0Fn 2 < -9717582 / 1000000 := by
   sorry
 
 /-- 锚点：$R(1)=-23319$、$R(1/2)=8289$。 -/

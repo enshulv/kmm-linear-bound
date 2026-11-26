@@ -56,12 +56,25 @@ theorem bPlus_one : 1267 / 1000 < bPlus 1 ∧ bPlus 1 < 1268 / 1000 := by
 theorem bMinus_one : 657 / 10000 < bMinus 1 ∧ bMinus 1 < 658 / 10000 := by
   sorry
 
+/-- 锚点：$b_+(1.323)\approx1.727539$。排除 $\sqrt{\cdot}$ 内的 $4\rho\delta/w$ 写成乘以 $w$（乘以 $w$ 时值约 $1.699113$）。 -/
+theorem bPlus_1323 : 1727537 / 1000000 < bPlus (1323 / 1000) ∧ bPlus (1323 / 1000) < 1727541 / 1000000 := by
+  sorry
+
+/-- 锚点：$b_-(1.323)\approx0.036461$。排除 $\sqrt{\cdot}$ 内的 $4\rho\delta/w$ 写成乘以 $w$（乘以 $w$ 时值约 $0.064887$）。 -/
+theorem bMinus_1323 : 3646117 / 100000000 < bMinus (1323 / 1000) ∧ bMinus (1323 / 1000) < 3646125 / 100000000 := by
+  sorry
+
 /-- 锚点：$S_8(\pi/4)=\frac12(\rho-\rho^3/9+\rho^5/25-\rho^7/49)\approx0.354947$。 -/
 theorem sEight_pi_div_four : 354 / 1000 < sEight (π / 4) ∧ sEight (π / 4) < 356 / 1000 := by
   sorry
 
 /-- 锚点：$S_8(\pi/6)\approx0.374836$。 -/
 theorem sEight_pi_div_six : 374 / 1000 < sEight (π / 6) ∧ sEight (π / 6) < 376 / 1000 := by
+  sorry
+
+/-- 锚点：$S_8(0.849)\approx0.339258$（第二行的有理中心 $s_c=0.849$ 处）。排除截成 7 项或 9 项：7 项约 $0.338592$，
+9 项约 $0.339449$，都在区间外。 -/
+theorem sEight_849 : 3392573 / 10000000 < sEight (849 / 1000) ∧ sEight (849 / 1000) < 3392581 / 10000000 := by
   sorry
 
 /-! ### 第 545 行：两支 $b_\pm$、剔除增根、余弦定理
@@ -102,6 +115,10 @@ theorem stationary_row_one_branch {s t : ℝ} (h : IsInteriorStationaryF s t) (h
 /-- 表第二行「保留分支 $b_+$」。 -/
 theorem stationary_row_two_branch {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000)) : bSt s t = bPlus (wSt s t) := by
+  sorry
+
+/-- 第 552 行表第一行「把根夹窄」所需的数值：$R(0.92314)>0>R(0.92316)$，$R$ 在两端点之间有根。原稿没有写这一步的计算过程。 -/
+theorem rFn_bracket_row_one : 0 < rFn (92314 / 100000) ∧ rFn (92316 / 100000) < 0 := by
   sorry
 
 /-- 表第一行的定位：驻角与有理中心 $(2.603,0.038)$ 在各坐标上相差不到 $3/1000$（第 552 行）。真驻角约
