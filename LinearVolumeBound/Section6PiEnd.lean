@@ -364,30 +364,74 @@ $2\pi\lambda$。这是本文件对第 449 行的重建，原稿没有写中间�
 
 /-- $\Lambda_\rho(\pi)=0$。 -/
 theorem lobachevskyRho_pi (ρ : ℝ) : lobachevskyRho ρ π = 0 := by
-  sorry
+  have h : ∀ n : ℕ, Real.sin (2 * ((n : ℝ) + 1) * π) = 0 := fun n => by
+    rw [show 2 * ((n : ℝ) + 1) * π = ((2 * (n + 1) : ℕ) : ℝ) * π by push_cast; ring]
+    exact Real.sin_nat_mul_pi _
+  unfold lobachevskyRho
+  simp [h]
 
 /-- 第 449 行：第四行角为 $\pi$、总角 $3\pi$ 时，$E_\rho$ 的十二项平均写法。 -/
 theorem eRho_pi_end_eq (ρ : ℝ) {x y : Fin 4 → ℝ} (hx3 : x 3 = π) (hS : totalAngle x y = 3 * π) :
     eRho ρ x y = 1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4,
       (3 * lobachevskyRho ρ (x i.castSucc) + 4 * lobachevskyRho ρ (y j) - 2 * lobachevsky (y j) -
         6 * lobachevsky (x i.castSucc + y j) - lamSix * (3 * x i.castSucc + 4 * y j)) + 2 * π * lamSix := by
-  sorry
+  have hS' : x 0 + x 1 + x 2 + (y 0 + y 1 + y 2 + y 3) = 2 * π := by
+    have h := hS
+    unfold totalAngle at h
+    simp only [Fin.sum_univ_four] at h
+    rw [hx3] at h
+    linarith
+  have hπ : ∀ j : Fin 4, lobachevsky (π + y j) = lobachevsky (y j) := fun j => by
+    rw [add_comm, lobachevsky_add_pi]
+  have e0 : Fin.castSucc (0 : Fin 3) = (0 : Fin 4) := rfl
+  have e1 : Fin.castSucc (1 : Fin 3) = (1 : Fin 4) := rfl
+  have e2 : Fin.castSucc (2 : Fin 3) = (2 : Fin 4) := rfl
+  unfold eRho
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four, e0, e1, e2, hx3, lobachevskyRho_pi, hπ]
+  linear_combination lamSix * hS'
 
 /-- 第 449 行：$4\Lambda_+(t)-2\Lambda(t)=2\lvert\Lambda(t)\rvert$。 -/
 theorem four_lobPlus_sub (t : ℝ) : 4 * lobPlus t - 2 * lobachevsky t = 2 * |lobachevsky t| := by
-  sorry
+  unfold lobPlus
+  rcases le_total 0 (lobachevsky t) with h | h
+  · rw [max_eq_left h, abs_of_nonneg h]
+    ring
+  · rw [max_eq_right h, abs_of_nonpos h]
+    ring
 
 /-- 第 449 行：十二项中的每一项（加回 $2\pi\lambda$ 后）不超过 $Q(s,t)$，$0\le\rho\le1$。 -/
 theorem pi_end_term_le_piEndQ {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) (s t : ℝ) :
     3 * lobachevskyRho ρ s + 4 * lobachevskyRho ρ t - 2 * lobachevsky t - 6 * lobachevsky (s + t) -
         lamSix * (3 * s + 4 * t) + 2 * π * lamSix ≤ piEndQ s t := by
-  sorry
+  have hA := lobachevskyRho_le_lobPlus h0 h1 s
+  have hB := lobachevskyRho_le_lobPlus h0 h1 t
+  have hC := four_lobPlus_sub t
+  unfold piEndQ
+  linarith
 
 /-- 第 449 行「$E_\rho\le\sup_{s,t}Q(s,t)$」：十二项的平均不超过某一项，取到的 $(s,t)$ 是某个 $(x_i,y_j)$。 -/
 theorem eRho_le_piEndQ {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) {x y : Fin 4 → ℝ} (hx3 : x 3 = π)
     (hS : totalAngle x y = 3 * π) :
     ∃ i : Fin 3, ∃ j : Fin 4, eRho ρ x y ≤ piEndQ (x i.castSucc) (y j) := by
-  sorry
+  obtain ⟨p, -, hp⟩ := Finset.exists_max_image (Finset.univ : Finset (Fin 3 × Fin 4))
+    (fun p => piEndQ (x p.1.castSucc) (y p.2)) ⟨(0, 0), Finset.mem_univ _⟩
+  refine ⟨p.1, p.2, ?_⟩
+  rw [eRho_pi_end_eq ρ hx3 hS]
+  have hgen : ∀ (g : Fin 3 → Fin 4 → ℝ) (c M : ℝ), (∀ i j, g i j + c ≤ M) →
+      1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4, g i j + c ≤ M := by
+    intro g c M hg
+    have hsum : ∑ i : Fin 3, ∑ j : Fin 4, (g i j + c) ≤ ∑ i : Fin 3, ∑ j : Fin 4, M :=
+      Finset.sum_le_sum fun i _ => Finset.sum_le_sum fun j _ => hg i j
+    simp only [Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+      nsmul_eq_mul] at hsum
+    norm_num at hsum
+    linarith
+  refine hgen (fun i j => 3 * lobachevskyRho ρ (x i.castSucc) + 4 * lobachevskyRho ρ (y j) -
+    2 * lobachevsky (y j) - 6 * lobachevsky (x i.castSucc + y j) -
+    lamSix * (3 * x i.castSucc + 4 * y j)) (2 * π * lamSix)
+    (piEndQ (x p.1.castSucc) (y p.2)) ?_
+  intro i j
+  exact (pi_end_term_le_piEndQ h0 h1 (x i.castSucc) (y j)).trans (hp (i, j) (Finset.mem_univ _))
 
 /-! ### 第 456 行：情形 $0\le s,t\le\pi/2$
 
