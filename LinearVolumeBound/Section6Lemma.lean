@@ -51,9 +51,62 @@ noncomputable def aX (x θ : ℝ) : ℝ := Real.arctan (Real.tanh (x / 2) * Real
 
 /-! ### 定义的锚点 -/
 
+/-- 本模块内部：$\operatorname{Li}_2$ 的级数在 $[0,1)$ 上可和（几何级数控制）。 -/
+private theorem s6b1_dilog_summable {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) :
+    Summable (fun n : ℕ => x ^ (n + 1) / ((n : ℝ) + 1) ^ 2) := by
+  refine Summable.of_nonneg_of_le (fun n => div_nonneg (pow_nonneg h0 _) (by positivity))
+    (fun n => ?_) ((summable_geometric_of_lt_one h0 h1).mul_left x)
+  have hd : (1 : ℝ) ≤ ((n : ℝ) + 1) ^ 2 := by nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  calc x ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ x ^ (n + 1) := div_le_self (pow_nonneg h0 _) hd
+    _ = x * x ^ n := by ring
+
+/-- 本模块内部：$\operatorname{Li}_2$ 自第 $k$ 项起的尾项不超过几何级数上界 $x^{k+1}/(k+1)^2\cdot(1-x)^{-1}$。 -/
+private theorem s6b1_dilog_tail {x : ℝ} (h0 : 0 ≤ x) (h1 : x < 1) (k : ℕ) :
+    ∑' i : ℕ, x ^ (i + k + 1) / (((i + k : ℕ) : ℝ) + 1) ^ 2 ≤
+      x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * (1 - x)⁻¹ := by
+  have hgs : Summable (fun i : ℕ => x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * x ^ i) :=
+    (summable_geometric_of_lt_one h0 h1).mul_left _
+  have hnn : ∀ i : ℕ, 0 ≤ x ^ (i + k + 1) / (((i + k : ℕ) : ℝ) + 1) ^ 2 := fun i =>
+    div_nonneg (pow_nonneg h0 _) (by positivity)
+  have hterm : ∀ i : ℕ, x ^ (i + k + 1) / (((i + k : ℕ) : ℝ) + 1) ^ 2 ≤
+      x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * x ^ i := by
+    intro i
+    have hk : (k : ℝ) ≤ ((i + k : ℕ) : ℝ) := by
+      push_cast
+      linarith [(Nat.cast_nonneg i : (0 : ℝ) ≤ i)]
+    have hA : (0 : ℝ) < ((k : ℝ) + 1) ^ 2 := by positivity
+    have hd : ((k : ℝ) + 1) ^ 2 ≤ (((i + k : ℕ) : ℝ) + 1) ^ 2 := by
+      have hk1 : (0 : ℝ) ≤ (k : ℝ) := Nat.cast_nonneg k
+      nlinarith
+    have hp : 0 ≤ x ^ (k + 1) * x ^ i := mul_nonneg (pow_nonneg h0 _) (pow_nonneg h0 _)
+    have e : x ^ (i + k + 1) = x ^ (k + 1) * x ^ i := by ring
+    have e2 : x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * x ^ i = x ^ (k + 1) * x ^ i / ((k : ℝ) + 1) ^ 2 := by
+      ring
+    rw [e, e2]
+    exact div_le_div_of_nonneg_left hp hA hd
+  calc ∑' i : ℕ, x ^ (i + k + 1) / (((i + k : ℕ) : ℝ) + 1) ^ 2
+      ≤ ∑' i : ℕ, x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * x ^ i :=
+        Summable.tsum_le_tsum hterm (Summable.of_nonneg_of_le hnn hterm hgs) hgs
+    _ = x ^ (k + 1) / ((k : ℝ) + 1) ^ 2 * (1 - x)⁻¹ := by
+        rw [tsum_mul_left, tsum_geometric_of_lt_one h0 h1]
+
 /-- 锚点：$\operatorname{Li}_2(1/4)\approx0.267653$。 -/
 theorem dilog_quarter : 2676 / 10000 < dilog (1 / 4) ∧ dilog (1 / 4) < 2677 / 10000 := by
-  sorry
+  have hs := s6b1_dilog_summable (x := (1 / 4 : ℝ)) (by norm_num) (by norm_num)
+  have hsplit : ∑ n ∈ Finset.range 5, (1 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 +
+      ∑' i : ℕ, (1 / 4 : ℝ) ^ (i + 5 + 1) / (((i + 5 : ℕ) : ℝ) + 1) ^ 2 = dilog (1 / 4) :=
+    hs.sum_add_tsum_nat_add 5
+  have htail := s6b1_dilog_tail (x := (1 / 4 : ℝ)) (by norm_num) (by norm_num) 5
+  have hnn : 0 ≤ ∑' i : ℕ, (1 / 4 : ℝ) ^ (i + 5 + 1) / (((i + 5 : ℕ) : ℝ) + 1) ^ 2 :=
+    tsum_nonneg fun i => by positivity
+  have hfin : (2676 / 10000 : ℝ) < ∑ n ∈ Finset.range 5, (1 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ∧
+      ∑ n ∈ Finset.range 5, (1 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 < 26765 / 100000 := by
+    norm_num [Finset.sum_range_succ]
+  have htb : (1 / 4 : ℝ) ^ (5 + 1) / (((5 : ℕ) : ℝ) + 1) ^ 2 * (1 - 1 / 4)⁻¹ < 1 / 100000 := by
+    norm_num
+  constructor
+  · linarith [hfin.1]
+  · linarith [hfin.2]
 
 /-- 锚点：$\rho=1$ 时 $\lambda=-u$；$\rho=3/4$ 时 $\lambda=-u+\log(4/3)/2\approx-0.050159$。 -/
 theorem highTilt_anchor :
@@ -468,20 +521,93 @@ theorem eRho_interp_le {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx3
 /-- $\operatorname{Li}_2'(x)=-\log(1-x)/x$，$0<x<1$。 -/
 theorem hasDerivAt_dilog {x : ℝ} (h0 : 0 < x) (h1 : x < 1) :
     HasDerivAt dilog (-Real.log (1 - x) / x) x := by
-  sorry
+  set r : ℝ := (1 + x) / 2 with hr
+  have hr0 : 0 < r := by rw [hr]; linarith
+  have hr1 : r < 1 := by rw [hr]; linarith
+  have hxr : x ∈ Set.Ioo (-r) r := ⟨by linarith, by rw [hr]; linarith⟩
+  have hu : Summable (fun n : ℕ => r ^ n) := summable_geometric_of_lt_one hr0.le hr1
+  have hderiv : HasDerivAt (fun z => ∑' n : ℕ, z ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
+      (∑' n : ℕ, x ^ n / ((n : ℝ) + 1)) x := by
+    refine hasDerivAt_tsum_of_isPreconnected (t := Set.Ioo (-r) r)
+      (g := fun (n : ℕ) (z : ℝ) => z ^ (n + 1) / ((n : ℝ) + 1) ^ 2)
+      (g' := fun (n : ℕ) (z : ℝ) => z ^ n / ((n : ℝ) + 1))
+      (u := fun n : ℕ => r ^ n) hu isOpen_Ioo isPreconnected_Ioo
+      (fun n z _ => ?_) (fun n z hz => ?_) (y₀ := 0) ⟨by linarith, hr0⟩ ?_ hxr
+    · have hd := (hasDerivAt_pow (n + 1) z).div_const (((n : ℝ) + 1) ^ 2)
+      convert hd using 1
+      simp only [Nat.add_sub_cancel]
+      push_cast
+      field_simp
+    · have hz' : |z| ≤ r := abs_le.2 ⟨hz.1.le, hz.2.le⟩
+      rw [Real.norm_eq_abs, abs_div, abs_pow, abs_of_nonneg (by positivity : (0 : ℝ) ≤ (n : ℝ) + 1)]
+      have hn1 : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+      have hpow : |z| ^ n ≤ r ^ n := by gcongr
+      exact (div_le_self (pow_nonneg (abs_nonneg z) n) hn1).trans hpow
+    · simp
+  have hval : ∑' n : ℕ, x ^ n / ((n : ℝ) + 1) = -Real.log (1 - x) / x := by
+    have hS := (Real.hasSum_pow_div_log_of_abs_lt_one (x := x)
+      (by rw [abs_of_pos h0]; exact h1)).div_const x
+    rw [← hS.tsum_eq]
+    congr 1
+    funext n
+    have hx0 : x ≠ 0 := h0.ne'
+    field_simp
+    ring
+  rw [← hval]
+  exact hderiv
 
 /-- 第 474 行：$\operatorname{Li}_2$ 在 $[0,3/4]$ 上凸。 -/
 theorem convexOn_dilog : ConvexOn ℝ (Icc 0 (3 / 4)) dilog := by
-  sorry
+  refine ⟨convex_Icc 0 (3 / 4), fun x hx y hy a b ha hb hab => ?_⟩
+  simp only [smul_eq_mul]
+  have hxy : a * x + b * y ∈ Icc (0 : ℝ) (3 / 4) := (convex_Icc 0 (3 / 4)) hx hy ha hb hab
+  unfold dilog
+  have hL := s6b1_dilog_summable hxy.1 (by linarith [hxy.2])
+  have hX := s6b1_dilog_summable hx.1 (by linarith [hx.2])
+  have hY := s6b1_dilog_summable hy.1 (by linarith [hy.2])
+  have hterm : ∀ n : ℕ, (a * x + b * y) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤
+      a * (x ^ (n + 1) / ((n : ℝ) + 1) ^ 2) + b * (y ^ (n + 1) / ((n : ℝ) + 1) ^ 2) := by
+    intro n
+    have hc := (convexOn_pow (n + 1)).2 (Set.mem_Ici.2 hx.1) (Set.mem_Ici.2 hy.1) ha hb hab
+    simp only [smul_eq_mul] at hc
+    have hd : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
+    have e : a * (x ^ (n + 1) / ((n : ℝ) + 1) ^ 2) + b * (y ^ (n + 1) / ((n : ℝ) + 1) ^ 2) =
+        (a * x ^ (n + 1) + b * y ^ (n + 1)) / ((n : ℝ) + 1) ^ 2 := by
+      ring
+    rw [e]
+    exact div_le_div_of_nonneg_right hc hd.le
+  calc ∑' n : ℕ, (a * x + b * y) ^ (n + 1) / ((n : ℝ) + 1) ^ 2
+      ≤ ∑' n : ℕ, (a * (x ^ (n + 1) / ((n : ℝ) + 1) ^ 2) + b * (y ^ (n + 1) / ((n : ℝ) + 1) ^ 2)) :=
+        Summable.tsum_le_tsum hterm hL ((hX.mul_left a).add (hY.mul_left b))
+    _ = a * ∑' n : ℕ, x ^ (n + 1) / ((n : ℝ) + 1) ^ 2 + b * ∑' n : ℕ, y ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+        rw [Summable.tsum_add (hX.mul_left a) (hY.mul_left b), tsum_mul_left, tsum_mul_left]
 
 /-- 第 474 行：$1/2$ 处切线的斜率 $-\log(1/2)/(1/2)=2\log2$。 -/
 theorem dilog_slope_half : -Real.log (1 - 1 / 2) / (1 / 2) = 2 * Real.log 2 := by
-  sorry
+  have h : (1 : ℝ) - 1 / 2 = 2⁻¹ := by norm_num
+  rw [h, Real.log_inv]
+  ring
 
 /-- 第 474 行：$[0,3/4]$ 上 $\operatorname{Li}_2(x)\ge\operatorname{Li}_2(1/2)+2\log2\,(x-1/2)$。 -/
 theorem dilog_tangent_le {x : ℝ} (hx : x ∈ Icc 0 (3 / 4)) :
     dilog (1 / 2) + 2 * Real.log 2 * (x - 1 / 2) ≤ dilog x := by
-  sorry
+  have hd : HasDerivAt dilog (2 * Real.log 2) (1 / 2) := by
+    rw [← dilog_slope_half]
+    exact hasDerivAt_dilog (by norm_num) (by norm_num)
+  have hm : (1 / 2 : ℝ) ∈ Icc (0 : ℝ) (3 / 4) := ⟨by norm_num, by norm_num⟩
+  rcases lt_trichotomy x (1 / 2) with h | h | h
+  · have hs := convexOn_dilog.slope_le_of_hasDerivAt hx hm h hd
+    rw [slope_def_field] at hs
+    have hpos : (0 : ℝ) < 1 / 2 - x := by linarith
+    rw [div_le_iff₀ hpos] at hs
+    nlinarith
+  · rw [h]
+    linarith
+  · have hs := convexOn_dilog.le_slope_of_hasDerivAt hm hx h hd
+    rw [slope_def_field] at hs
+    have hpos : (0 : ℝ) < x - 1 / 2 := by linarith
+    rw [le_div_iff₀ hpos] at hs
+    nlinarith
 
 /-- 第 477 行：右端化为仿射函数后，在 $v\in[0,1]$ 上不超过两个端点值的较大者。 -/
 theorem eRho_low_le_max {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
