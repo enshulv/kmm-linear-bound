@@ -141,7 +141,10 @@ theorem aX_log_three_pi_div_six :
 theorem zero_end_witness :
     AnglesIcc ![π, π, π, 0] ![0, 0, 0, 0] ∧ (![π, π, π, 0] : Fin 4 → ℝ) 3 = 0 ∧
       totalAngle ![π, π, π, 0] ![0, 0, 0, 0] = 3 * π := by
-  sorry
+  refine ⟨⟨fun i => ?_, fun j => ?_⟩, by simp, ?_⟩
+  · fin_cases i <;> simp [Real.pi_pos.le]
+  · fin_cases j <;> simp [Real.pi_pos.le]
+  · norm_num [totalAngle, Fin.sum_univ_four] <;> ring
 
 /-! ### 第 466 行：$\rho=0$
 
@@ -481,7 +484,7 @@ theorem eRho_zero_lt {x y : Fin 4 → ℝ} (hS : totalAngle x y = 3 * π) : eRho
   have hE : eRho 0 x y = -(1 / 2) * ∑ k : Fin 4, ∑ i, lobachevsky (x i + y (i + k)) := by
     rw [eRho_zero_eq, (sum_lob_eq_sum_matchings x y).1]
   have hM2 : 2 * max (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) < 93 / 25 := by
-    have hC := lobachevsky_pi_div_four_lt
+    have hC := lobachevsky_pi_div_four_lt_three_terms
     have hU := lobachevsky_pi_div_six_lt
     rcases le_total (4 * lobachevsky (π / 4)) (3 * lobachevsky (π / 6)) with h | h
     · rw [max_eq_right h]
@@ -500,18 +503,91 @@ theorem eRho_zero_lt {x y : Fin 4 → ℝ} (hS : totalAngle x y = 3 * π) : eRho
 原文：「令 $\rho=3v/4$（$0\le v\le 1$）。对七个自由角的 Fourier 级数逐项减去端点线性插值，因 $v-v^n\ge 0$，以二重对数函数控制得
 $E_{3v/4}\le(1-v)E_0+vE_{3/4}+\frac72[v\operatorname{Li}_2(3/4)-\operatorname{Li}_2(3v/4)]$。」 -/
 
+/-- 本模块内部：$\Lambda_\rho(0)=0$（$\sin0=0$）。 -/
+private theorem s6b1_lobRho_zero_angle (ρ : ℝ) : lobachevskyRho ρ 0 = 0 := by
+  unfold lobachevskyRho
+  simp
+
+/-- 本模块内部：$\Lambda_0(t)=0$（径向级数的每项含 $\rho^{n+1}$）。 -/
+private theorem s6b1_lobRho_zero_rad (t : ℝ) : lobachevskyRho 0 t = 0 := by
+  unfold lobachevskyRho
+  simp
+
+/-- 本模块内部：$|a^{n+1}\sin(\cdot)/(n+1)^2|\le a^{n+1}/(n+1)^2$（$0\le a$）。 -/
+private theorem s6b1_norm_sin_bound {a : ℝ} (ha : 0 ≤ a) (n : ℕ) (θ : ℝ) :
+    ‖a ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2‖ ≤
+      a ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+  have h3 : (0 : ℝ) ≤ a ^ (n + 1) := pow_nonneg ha _
+  have hd : (0 : ℝ) < ((n : ℝ) + 1) ^ 2 := by positivity
+  rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_nonneg h3, abs_of_pos hd]
+  have hs : |Real.sin (2 * ((n : ℝ) + 1) * θ)| ≤ 1 := Real.abs_sin_le_one _
+  have hm : a ^ (n + 1) * |Real.sin (2 * ((n : ℝ) + 1) * θ)| ≤ a ^ (n + 1) := by
+    nlinarith
+  exact div_le_div_of_nonneg_right hm hd.le
+
 /-- 第 468 行：单个角的插值误差。$\Lambda_{3v/4}(\theta)-v\Lambda_{3/4}(\theta)=\frac12\sum_n(3/4)^n(v^n-v)\sin(2n\theta)/n^2$，
 用 $v-v^n\ge0$、$\lvert\sin\rvert\le1$ 控制。 -/
 theorem lobachevskyRho_interp_le {v : ℝ} (hv : v ∈ Icc 0 1) (θ : ℝ) :
     lobachevskyRho (3 * v / 4) θ - v * lobachevskyRho (3 / 4) θ ≤
       1 / 2 * (v * dilog (3 / 4) - dilog (3 * v / 4)) := by
-  sorry
+  obtain ⟨hv0, hv1⟩ := hv
+  have h34 : (0 : ℝ) ≤ 3 * v / 4 := by linarith
+  have h34' : 3 * v / 4 < 1 := by linarith
+  have hK : Summable (fun n : ℕ => (3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) :=
+    s6b1_dilog_summable (by norm_num) (by norm_num)
+  have hH : Summable (fun n : ℕ => (3 * v / 4) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) :=
+    s6b1_dilog_summable h34 h34'
+  have hF : Summable (fun n : ℕ =>
+      (3 * v / 4) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2) :=
+    Summable.of_norm_bounded hH (fun n => s6b1_norm_sin_bound h34 n θ)
+  have hG : Summable (fun n : ℕ =>
+      (3 / 4 : ℝ) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2) :=
+    Summable.of_norm_bounded hK (fun n => s6b1_norm_sin_bound (by norm_num) n θ)
+  have key : ∀ n : ℕ,
+      (3 * v / 4) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2 -
+          v * ((3 / 4 : ℝ) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2) ≤
+        v * ((3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) -
+          (3 * v / 4) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+    intro n
+    have hu : (3 * v / 4) ^ (n + 1) = (3 / 4 : ℝ) ^ (n + 1) * v ^ (n + 1) := by ring
+    have hP : (0 : ℝ) ≤ (3 / 4 : ℝ) ^ (n + 1) := by positivity
+    have hDi : (0 : ℝ) ≤ (((n : ℝ) + 1) ^ 2)⁻¹ := by positivity
+    have hs1 : (0 : ℝ) ≤ Real.sin (2 * ((n : ℝ) + 1) * θ) + 1 := by
+      linarith [Real.neg_one_le_sin (2 * ((n : ℝ) + 1) * θ)]
+    have huv : v ^ (n + 1) ≤ v := pow_le_of_le_one hv0 hv1 (Nat.succ_ne_zero n)
+    have hw : (0 : ℝ) ≤ v - v ^ (n + 1) := by linarith
+    rw [hu]
+    generalize (3 / 4 : ℝ) ^ (n + 1) = P at hP ⊢
+    generalize v ^ (n + 1) = u at hw ⊢
+    generalize Real.sin (2 * ((n : ℝ) + 1) * θ) = s at hs1 ⊢
+    generalize ((n : ℝ) + 1) ^ 2 = D at hDi ⊢
+    simp only [div_eq_mul_inv]
+    nlinarith [mul_nonneg (mul_nonneg hP hDi) (mul_nonneg hw hs1)]
+  have hsum_le := Summable.tsum_le_tsum key (hF.sub (hG.mul_left v)) ((hK.mul_left v).sub hH)
+  have eL : lobachevskyRho (3 * v / 4) θ - v * lobachevskyRho (3 / 4) θ =
+      1 / 2 * ∑' n : ℕ, ((3 * v / 4) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2 -
+          v * ((3 / 4 : ℝ) ^ (n + 1) * Real.sin (2 * ((n : ℝ) + 1) * θ) / ((n : ℝ) + 1) ^ 2)) := by
+    rw [Summable.tsum_sub hF (hG.mul_left v), tsum_mul_left]
+    unfold lobachevskyRho
+    ring
+  have eR : 1 / 2 * (v * dilog (3 / 4) - dilog (3 * v / 4)) =
+      1 / 2 * ∑' n : ℕ, (v * ((3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) -
+        (3 * v / 4) ^ (n + 1) / ((n : ℝ) + 1) ^ 2) := by
+    rw [Summable.tsum_sub (hK.mul_left v) hH, tsum_mul_left]
+    unfold dilog
+    ring
+  rw [eL, eR]
+  exact mul_le_mul_of_nonneg_left hsum_le (by norm_num)
 
 /-- 第 471 行：第四行角为 $0$ 时（$\Lambda_\rho(0)=0$，自由角七个）的插值不等式。 -/
 theorem eRho_interp_le {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
     eRho (3 * v / 4) x y ≤
       (1 - v) * eRho 0 x y + v * eRho (3 / 4) x y + 7 / 2 * (v * dilog (3 / 4) - dilog (3 * v / 4)) := by
-  sorry
+  have hpt := lobachevskyRho_interp_le hv
+  unfold eRho
+  simp only [Fin.sum_univ_four, hx3, s6b1_lobRho_zero_angle, s6b1_lobRho_zero_rad, zero_add,
+    mul_zero, add_zero]
+  linarith [hpt (x 0), hpt (x 1), hpt (x 2), hpt (y 0), hpt (y 1), hpt (y 2), hpt (y 3)]
 
 /-! ### 第 474 至 477 行：切线与仿射端点
 
@@ -614,7 +690,15 @@ theorem eRho_low_le_max {v : ℝ} (hv : v ∈ Icc 0 1) {x y : Fin 4 → ℝ} (hx
     eRho (3 * v / 4) x y ≤
       max (eRho 0 x y + 7 / 2 * (Real.log 2 - dilog (1 / 2)))
         (eRho (3 / 4) x y + 7 / 2 * (dilog (3 / 4) - dilog (1 / 2) - 1 / 2 * Real.log 2)) := by
-  sorry
+  obtain ⟨hv0, hv1⟩ := hv
+  have hI := eRho_interp_le (y := y) ⟨hv0, hv1⟩ hx3
+  have hT : dilog (1 / 2) + 2 * Real.log 2 * (3 * v / 4 - 1 / 2) ≤ dilog (3 * v / 4) :=
+    dilog_tangent_le ⟨by linarith, by linarith⟩
+  have hm0 := le_max_left (eRho 0 x y + 7 / 2 * (Real.log 2 - dilog (1 / 2)))
+    (eRho (3 / 4) x y + 7 / 2 * (dilog (3 / 4) - dilog (1 / 2) - 1 / 2 * Real.log 2))
+  have hm1 := le_max_right (eRho 0 x y + 7 / 2 * (Real.log 2 - dilog (1 / 2)))
+    (eRho (3 / 4) x y + 7 / 2 * (dilog (3 / 4) - dilog (1 / 2) - 1 / 2 * Real.log 2))
+  nlinarith [mul_le_mul_of_nonneg_left hm0 (sub_nonneg.2 hv1), mul_le_mul_of_nonneg_left hm1 hv0]
 
 /-! ### 第 480 行：$E_{3/4}$ 与三个有理界
 
@@ -626,17 +710,27 @@ $413/100<C_*$。」 -/
 /-- 第 480 行「按列展开」：第四行角为 $0$ 时 $E_\rho=\frac1{12}\sum_{i\le3,j\le4}F_\rho(x_i,y_j)$（不用总角）。 -/
 theorem eRho_eq_avg_fRho (ρ : ℝ) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) :
     eRho ρ x y = 1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4, fRho ρ (x i.castSucc) (y j) := by
-  sorry
+  have e0 : Fin.castSucc (0 : Fin 3) = (0 : Fin 4) := rfl
+  have e1 : Fin.castSucc (1 : Fin 3) = (1 : Fin 4) := rfl
+  have e2 : Fin.castSucc (2 : Fin 3) = (2 : Fin 4) := rfl
+  unfold eRho fRho
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four, e0, e1, e2, hx3, s6b1_lobRho_zero_angle, zero_add]
+  ring
 
 /-- 第 480 行：$E_{3/4}<79/20$（由引理 7.1）。 -/
 theorem eRho_three_quarters_lt {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0) :
     eRho (3 / 4) x y < 79 / 20 := by
-  sorry
+  have hb : ∀ i : Fin 3, ∀ j : Fin 4, fRho (3 / 4) (x i.castSucc) (y j) < 79 / 20 := fun i j =>
+    (le_abs_self _).trans_lt (lemma_7_1 (hxy.1 i.castSucc) (hxy.2 j))
+  rw [eRho_eq_avg_fRho (3 / 4) hx3]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four]
+  linarith [hb 0 0, hb 0 1, hb 0 2, hb 0 3, hb 1 0, hb 1 1, hb 1 2, hb 1 3,
+    hb 2 0, hb 2 1, hb 2 2, hb 2 3]
 
 /-- 第 480 行：$\operatorname{Li}_2(1/2)$ 不小于前七项之和（各项为正）。 -/
 theorem dilog_half_ge_partial :
-    ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ dilog (1 / 2) :=
-  Summable.sum_le_tsum _ (fun n _ => div_nonneg (pow_nonneg (by norm_num) _) (by positivity))
+    ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ dilog (1 / 2) := by
+  exact Summable.sum_le_tsum _ (fun n _ => div_nonneg (pow_nonneg (by norm_num) _) (by positivity))
     (s6b1_dilog_summable (by norm_num) (by norm_num))
 
 /-- 第 480 行：$\operatorname{Li}_2(1/2)>582/1000$（前七项之和约 $0.582139$，真值约 $0.582241$）。 -/
@@ -736,7 +830,22 @@ theorem low_endpoint_nums :
 /-- 第 480 行的结论：低径向段 $\rho\in[0,3/4]$ 上 $E_\rho<413/100$。 -/
 theorem eRho_low_lt {ρ : ℝ} (hρ : ρ ∈ Icc 0 (3 / 4)) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0)
     (hS : totalAngle x y = 3 * π) : eRho ρ x y < 413 / 100 := by
-  sorry
+  obtain ⟨hρ0, hρ1⟩ := hρ
+  have hv01 : (4 * ρ / 3) ∈ Icc (0 : ℝ) 1 := ⟨by linarith, by linarith⟩
+  have hmain := eRho_low_le_max (y := y) hv01 hx3
+  have e : 3 * (4 * ρ / 3) / 4 = ρ := by ring
+  rw [e] at hmain
+  have h0 := eRho_zero_lt hS
+  have h34 := eRho_three_quarters_lt hxy hx3
+  have hb := log_two_bounds_series
+  have hL12 := dilog_half_gt
+  have hL34 := dilog_three_quarters_lt
+  have hnum := low_endpoint_nums
+  have hA0 : eRho 0 x y + 7 / 2 * (Real.log 2 - dilog (1 / 2)) < 413 / 100 := by
+    linarith [hb.2, hL12, hnum.1]
+  have hA1 : eRho (3 / 4) x y + 7 / 2 * (dilog (3 / 4) - dilog (1 / 2) - 1 / 2 * Real.log 2) < 413 / 100 := by
+    linarith [hb.1, hL34, hL12, hnum.2, h34]
+  exact lt_of_le_of_lt hmain (max_lt hA0 hA1)
 
 /-! ### 第 482 至 498 行：高径向段的改写
 
