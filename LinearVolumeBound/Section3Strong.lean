@@ -1588,7 +1588,22 @@ theorem pFn_lattice {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : ℕ}
     (hcop : Nat.Coprime a r) (hhε : stepH a r < ε / 8) {c : Fin 6 → ℕ} (hc : Admissible r c)
     {P Q : ℕ} (hrun : IsMaxRun ε (stepH a r) r c P Q) {k : ℕ} (hPk : P ≤ k) (hkQ : k ≤ Q) :
     pFn (stepH a r) c P (stepH a r * k : ℝ) = ((|racahTerm (stepH a r) c k| : ℝ) : ℂ) := by
-  sorry
+  have hh := s3b2_stepH_pos ha hr3
+  unfold pFn
+  rw [hFn_lattice_sum hε hh hhε hrun hPk hkQ, Complex.exp_sum]
+  induction k, hPk using Nat.le_induction with
+  | base => simp
+  | succ k hPk ih =>
+    have htk : racahTerm (stepH a r) c k ≠ 0 :=
+      racahTerm_ne_zero ha hr hr3 hcop hc (hrun.2.1.trans hPk) (by have := hrun.2.2.1; omega)
+    have hlat := fZero_lattice ha hε hr hr3 hcop hhε hc hrun hPk (by omega : k < Q)
+    have hz : (((stepH a r * k : ℝ)) : ℂ) = (stepH a r : ℂ) * k := by push_cast; ring
+    have hratio : 0 < |racahTerm (stepH a r) c (k + 1) / racahTerm (stepH a r) c k| :=
+      abs_pos.mpr (div_ne_zero (racahTerm_ne_zero ha hr hr3 hcop hc (by have := hrun.2.1; omega)
+        (by have := hrun.2.2.1; omega)) htk)
+    rw [Finset.prod_Ico_succ_top hPk, ← mul_assoc, ih (by omega), hz, hlat, ← Complex.ofReal_exp,
+      Real.exp_log hratio, ← Complex.ofReal_mul, abs_div,
+      mul_div_cancel₀ _ (abs_ne_zero.mpr htk)]
 
 /-- 「原连续段之和的模等于 $\left|\sum_{k=P}^Q(-1)^kp(hk)\right|$」。 -/
 theorem run_sum_abs_eq {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : ℕ} (hr : Odd r) (hr3 : 3 ≤ r)
@@ -1596,7 +1611,23 @@ theorem run_sum_abs_eq {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : �
     {P Q : ℕ} (hrun : IsMaxRun ε (stepH a r) r c P Q) :
     |∑ k ∈ Finset.Icc P Q, racahTerm (stepH a r) c k| =
       ‖∑ k ∈ Finset.Icc P Q, (-1 : ℂ) ^ k * pFn (stepH a r) c P (stepH a r * k : ℝ)‖ := by
-  sorry
+  obtain ⟨σ, hσ, hsign⟩ := racahTerm_run_sign ha hε hr hr3 hcop hhε hc hrun
+  have hp : ∑ k ∈ Finset.Icc P Q, (-1 : ℂ) ^ k * pFn (stepH a r) c P (stepH a r * k : ℝ) =
+      ((∑ k ∈ Finset.Icc P Q, (-1 : ℝ) ^ k * |racahTerm (stepH a r) c k| : ℝ) : ℂ) := by
+    rw [Complex.ofReal_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    obtain ⟨hPk, hkQ⟩ := Finset.mem_Icc.mp hk
+    rw [pFn_lattice ha hε hr hr3 hcop hhε hc hrun hPk hkQ]
+    push_cast; rfl
+  have ht : ∑ k ∈ Finset.Icc P Q, racahTerm (stepH a r) c k =
+      σ * ∑ k ∈ Finset.Icc P Q, (-1 : ℝ) ^ k * |racahTerm (stepH a r) c k| := by
+    rw [Finset.mul_sum]
+    refine Finset.sum_congr rfl fun k hk => ?_
+    obtain ⟨hPk, hkQ⟩ := Finset.mem_Icc.mp hk
+    conv_lhs => rw [hsign k hPk hkQ]
+    ring
+  rw [hp, Complex.norm_real, Real.norm_eq_abs, ht, abs_mul]
+  rcases hσ with rfl | rfl <;> simp
 
 /-- 原稿第 225 行末：「$F_0$ 在实轴上有界」。界只依赖 $\varepsilon$：八个对数的自变量都在
 $[\varepsilon/2,\pi-\varepsilon/2]$ 中（`sin_arg_re_mem`），正弦取值在 $[\sin(\varepsilon/2),1]$ 内，实轴上 $F_0$ 取实值（`fZero_im_real`）。 -/
@@ -4187,28 +4218,66 @@ theorem hFn_anchor :
   rw [abs_le] at hTre
   constructor <;> linarith [f373.1, f373.2, f374.1, f374.2, f375.1, f375.2]
 
-/-- $p(376h)=|t_{376}|$：由 `pFn_lattice`，段 $[373,379]$ 与着色取自 `isMaxRun_witness`、`admissible_witness`。 -/
-theorem s3d_norm_pFn_376 :
-    ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ =
-      |racahTerm (stepH 2 401) ![272, 114, 210, 298, 154, 300] 376| := by
-  have hh : stepH 2 401 < 3 / 10 / 8 := by
+/-- 段内格点上 $\|p(hk)\|=|t_P|\exp\bigl(\sum_{j=P}^{k-1}\operatorname{Re}F_0(hj)\bigr)$：
+由 $p$ 的定义与 `hFn_lattice_sum`。 -/
+theorem s3f_norm_pFn_lattice {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
+    {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {k : ℕ} (hPk : P ≤ k) (hkQ : k ≤ Q) :
+    ‖pFn h c P (h * k : ℝ)‖ =
+      |racahTerm h c P| * Real.exp (∑ j ∈ Finset.Ico P k, (fZero h c P (h * j : ℝ)).re) := by
+  unfold pFn
+  rw [hFn_lattice_sum hε hh hhε hrun hPk hkQ, norm_mul, Complex.norm_real, Real.norm_eq_abs,
+    abs_abs, Complex.norm_exp, Complex.re_sum]
+
+/-- 锚点（比值形式）：段 $[373,379]$ 内 $\|p(376h)\|/\|p(373h)\|\in[8.8908397,\,8.8908433]$。
+比值等于 $\exp\bigl(\operatorname{Re}F_0(373h)+\operatorname{Re}F_0(374h)+\operatorname{Re}F_0(375h)\bigr)$，
+即 $|t_{376}/t_{373}|$；mpmath 按 Lean 定义实算 $8.89084101757$。区间由三个 $F_0$ 值的 $10^{-7}$ 级界
+（`s3b2_fZero_re_373` 等）取指数得出。
+这条锚点钉住 $p$ 由 $H$ 取指数的结构与 $H$ 里的 $1/h$ 尺度：任一处换掉，比值的真值都离开区间。
+绝对值 $|t_{376}|$ 不钉：那要同时夹住约 200 个正弦值，工作量不合理。 -/
+theorem pFn_anchor :
+    8.8908397 ≤ ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ /
+        ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+          ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
+      ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ /
+        ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+          ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 8.8908433 := by
+  have hh : 0 < stepH 2 401 := s3b2_stepH_pos (by norm_num) (by norm_num)
+  have hhε : stepH 2 401 < 3 / 10 / 8 := by
     unfold stepH; push_cast
     have := Real.pi_lt_d2
     rw [div_lt_iff₀ (by norm_num)]; linarith
-  rw [pFn_lattice (a := 2) (ε := 3 / 10) (by norm_num) (by norm_num) (by decide) (by norm_num)
-    (by norm_num) hh admissible_witness isMaxRun_witness (by norm_num) (by norm_num),
-    Complex.norm_real, Real.norm_eq_abs, abs_abs]
-
-/-- 锚点：$p(376h)=|t_{376}|$（段内），且 $\in[2.959453\cdot10^{19},\,2.959455\cdot10^{19}]$
-（mpmath 按 Lean 定义实算 $2.95945400753\cdot10^{19}$，与按 Racah 项直接算的值吻合到 12 位）。 -/
-theorem pFn_anchor :
-    2.959453e19 ≤ ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
-      ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 2.959455e19 := by
-  rw [s3d_norm_pFn_376]
-  sorry
+  have ht : racahTerm (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373 ≠ 0 :=
+    racahTerm_ne_zero (by norm_num) (by decide) (by norm_num) (by norm_num) admissible_witness
+      isMaxRun_witness.2.1 (isMaxRun_witness.1.trans isMaxRun_witness.2.2.1)
+  rw [s3f_norm_pFn_lattice (by norm_num) hh hhε isMaxRun_witness (by norm_num) (by norm_num),
+    s3f_norm_pFn_lattice (by norm_num) hh hhε isMaxRun_witness le_rfl (by norm_num),
+    Finset.Ico_self, Finset.sum_empty, Real.exp_zero, mul_one,
+    mul_div_cancel_left₀ _ (abs_ne_zero.mpr ht),
+    show Finset.Ico 373 376 = {373, 374, 375} by decide,
+    Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]
+  have f373 := s3b2_fZero_re_373
+  have f374 := s3b2_fZero_re_374
+  have f375 := s3b2_fZero_re_375
+  have e3 : ∀ x : ℝ, Real.exp (3 * x) = Real.exp x * Real.exp x * Real.exp x := fun x => by
+    rw [← Real.exp_add, ← Real.exp_add]; ring_nf
+  have hL : (2.071639867 : ℝ) ≤ Real.exp 0.7283405 :=
+    le_trans (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (s3b2_exp_ge_poly (by rw [abs_of_pos (by norm_num)]; norm_num))
+  have hU : Real.exp (2.1850219 / 3) ≤ (2.071640145 : ℝ) :=
+    (s3b2_exp_le_poly (by rw [abs_of_pos (by norm_num)]; norm_num)).trans
+      (by norm_num [Finset.sum_range_succ, Nat.factorial])
+  constructor
+  · calc (8.8908397 : ℝ) ≤ 2.071639867 * 2.071639867 * 2.071639867 := by norm_num
+      _ ≤ Real.exp 0.7283405 * Real.exp 0.7283405 * Real.exp 0.7283405 := by gcongr
+      _ = Real.exp (3 * 0.7283405) := (e3 _).symm
+      _ ≤ _ := Real.exp_le_exp.mpr (by linarith [f373.1, f374.1, f375.1])
+  · calc _ ≤ Real.exp (3 * (2.1850219 / 3)) :=
+          Real.exp_le_exp.mpr (by linarith [f373.2, f374.2, f375.2])
+      _ = Real.exp (2.1850219 / 3) * Real.exp (2.1850219 / 3) * Real.exp (2.1850219 / 3) := e3 _
+      _ ≤ 2.071640145 * 2.071640145 * 2.071640145 := by gcongr
+      _ ≤ 8.8908433 := by norm_num
 
 /-- 见证：真实段左端点 $x=h(P-\frac12)$ 处的八个角满足 $h_3$ 的前提：Reduced、$S=3\pi$、`NearEdge (2 * ε)`。 -/
 theorem sixjAbs_premise_realRun_witness :
