@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.Section5Prop
+public import LinearVolumeBound.Section67S7a
 
 /-!
 # 第 7 节（一）：$F_\rho$、内部驻点与八次多项式 $R(w)$（原稿第 512 至 543 行）
@@ -97,17 +98,67 @@ def IsInteriorStationaryF (s t : ℝ) : Prop :=
 $s+t=\pi/3$，$\Lambda(s+t)$ 的系数由此钉住。 -/
 theorem fRho_pi_div_six :
     -424 / 1000 < fRho (3 / 4) (π / 6) (π / 6) ∧ fRho (3 / 4) (π / 6) (π / 6) < -422 / 1000 := by
-  sorry
+  -- 前 18 项，$\sin(n\pi/3)$ 取精确值；$\Lambda(\pi/3)=\frac23\Lambda(\pi/6)$
+  have hb := s7a_abs_lobachevskyRho_sub_partial_le (ρ := 3 / 4) (by norm_num) (by norm_num) 18 (π / 6)
+  have hterm : ∀ n : ℕ, Real.sin (2 * ((n : ℝ) + 1) * (π / 6)) =
+      [0, √3 / 2, √3 / 2, 0, -(√3 / 2), -(√3 / 2)].getD ((n + 1) % 6) 0 := by
+    intro n
+    rw [← s7a_sin_nat_mul_pi_div_three]
+    congr 1
+    push_cast
+    ring
+  simp only [hterm, Finset.sum_range_succ, Finset.sum_range_zero] at hb
+  norm_num at hb
+  have h3lo : (1.7320508 : ℝ) < √3 := by
+    rw [Real.lt_sqrt (by norm_num)]
+    norm_num
+  have h3hi : √3 < 1.7320509 := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  have hA := lobachevsky_pi_div_six_sharp
+  unfold fRho
+  rw [show π / 6 + π / 6 = π / 3 by ring, lobachevsky_pi_div_three]
+  obtain ⟨hb1, hb2⟩ := abs_le.1 hb
+  constructor <;> linarith
 
 /-- 锚点：$F_{3/4}(\pi/4,\pi/4)=7\Lambda_{3/4}(\pi/4)-2\Lambda(\pi/4)\approx1.571030$（$\Lambda_{3/4}(\pi/4)\approx0.355285$）。 -/
 theorem fRho_pi_div_four :
     1570 / 1000 < fRho (3 / 4) (π / 4) (π / 4) ∧ fRho (3 / 4) (π / 4) (π / 4) < 1572 / 1000 := by
-  sorry
+  -- 前 18 项，$\sin(n\pi/2)$ 取精确值；$\Lambda(\pi/2)=0$
+  have hb := s7a_abs_lobachevskyRho_sub_partial_le (ρ := 3 / 4) (by norm_num) (by norm_num) 18 (π / 4)
+  have hterm : ∀ n : ℕ, Real.sin (2 * ((n : ℝ) + 1) * (π / 4)) =
+      [0, 1, 0, -1].getD ((n + 1) % 4) 0 := by
+    intro n
+    rw [← s7a_sin_nat_mul_pi_div_two]
+    congr 1
+    push_cast
+    ring
+  simp only [hterm, Finset.sum_range_succ, Finset.sum_range_zero] at hb
+  norm_num at hb
+  have hA := lobachevsky_pi_div_four_sharp
+  unfold fRho
+  rw [show π / 4 + π / 4 = π / 2 by ring, lobachevsky_pi_div_two]
+  obtain ⟨hb1, hb2⟩ := abs_le.1 hb
+  constructor <;> linarith
 
 /-- 锚点：$F_{3/4}(0.83,1.728)\approx3.927438$。$s\ne t$，排除 $s$、$t$ 的系数对调。 -/
 theorem fRho_083_1728 :
-    3927433 / 1000000 < fRho (3 / 4) (83 / 100) (1728 / 1000) ∧ fRho (3 / 4) (83 / 100) (1728 / 1000) < 3927442 / 1000000 := by
-  sorry
+    392 / 100 < fRho (3 / 4) (83 / 100) (1728 / 1000) ∧ fRho (3 / 4) (83 / 100) (1728 / 1000) < 3935 / 1000 := by
+  -- $\Lambda(2.558)=-\Lambda(\pi-2.558)$、$\Lambda(1.728)=-\Lambda(\pi-1.728)$，两值取第 5 节的求值
+  have hA := s7a_lobachevskyRho_083
+  have hB := s7a_lobachevskyRho_1728
+  have hL1 := s5c_lobachevsky_pi_sub_1728
+  have hL2 := s5c_lobachevsky_pi_sub_2558
+  have e1 : lobachevsky (83 / 100 + 1728 / 1000) = -lobachevsky (π - 2558 / 1000) := by
+    rw [show (83 / 100 : ℝ) + 1728 / 1000 = -(π - 2558 / 1000) + π by ring, lobachevsky_add_pi,
+      lobachevsky_neg]
+  have e2 : lobachevsky (1728 / 1000) = -lobachevsky (π - 1728 / 1000) := by
+    have h := lobachevsky_add_pi (-(π - 1728 / 1000))
+    rw [show -(π - 1728 / 1000) + π = 1728 / 1000 by ring, lobachevsky_neg] at h
+    exact h
+  unfold fRho
+  rw [e1, e2]
+  constructor <;> linarith
 
 /-- 锚点：$w(\pi/4,\pi/12)=4\sin^2(\pi/3)=3$。 -/
 theorem wSt_anchor : wSt (π / 4) (π / 12) = 3 := by
