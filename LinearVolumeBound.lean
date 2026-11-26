@@ -22,6 +22,9 @@ import LinearVolumeBound.Section5Boundary
 import LinearVolumeBound.Section5Strip
 import LinearVolumeBound.Section5Band
 import LinearVolumeBound.PremisesToy
+import LinearVolumeBound.AbelPlana
+import LinearVolumeBound.RectContour
+import LinearVolumeBound.Section3Strong
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary
 import LinearVolumeBound.Alt.PairingElementary
