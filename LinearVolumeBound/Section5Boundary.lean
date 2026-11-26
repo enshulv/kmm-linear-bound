@@ -409,6 +409,37 @@ theorem GFn_second_partials_le {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (8
   exact ⟨abs_le.mpr ⟨by linarith, by linarith⟩, abs_le.mpr ⟨by linarith, by linarith⟩,
     abs_le.mpr ⟨by linarith, by linarith⟩⟩
 
+/-- 线段 $a+l(b-a)$（$l\in[0,1]$）留在开区间内（端点都在开区间内）。 -/
+theorem s5b_mem_Ioo_segment {a b lo hi l : ℝ} (ha : a ∈ Ioo lo hi) (hb : b ∈ Ioo lo hi)
+    (hl : l ∈ Icc (0 : ℝ) 1) : a + l * (b - a) ∈ Ioo lo hi := by
+  have := (convex_Ioo lo hi).add_smul_sub_mem ha hb hl
+  simpa only [smul_eq_mul] using this
+
+
+/-- 二次型的绝对值界：$|Xp^2+2Ypq+Zq^2|\le(18+24+16)\cdot10^{-6}$，前提 $|X|\le18$、$|Y|\le12$、$|Z|\le16$、$|p|,|q|\le10^{-3}$。 -/
+theorem s5b_quad_abs_le {X Y Z p q : ℝ} (hX : |X| ≤ 18) (hY : |Y| ≤ 12) (hZ : |Z| ≤ 16)
+    (hp : |p| ≤ 1 / 1000) (hq : |q| ≤ 1 / 1000) :
+    |X * p ^ 2 + 2 * Y * p * q + Z * q ^ 2| ≤ 58 / 1000000 := by
+  have hpq : 0 ≤ |p| * |q| := mul_nonneg (abs_nonneg p) (abs_nonneg q)
+  have h1 : |X * p ^ 2| ≤ 18 * |p| ^ 2 := by
+    calc |X * p ^ 2| = |X| * |p| ^ 2 := by rw [abs_mul, abs_pow]
+      _ ≤ 18 * |p| ^ 2 := mul_le_mul_of_nonneg_right hX (sq_nonneg _)
+  have h2 : |2 * Y * p * q| ≤ 24 * (|p| * |q|) := by
+    calc |2 * Y * p * q| = 2 * |Y| * (|p| * |q|) := by simp only [abs_mul, abs_two]; ring
+      _ ≤ 2 * 12 * (|p| * |q|) := mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hY zero_le_two) hpq
+      _ = 24 * (|p| * |q|) := by ring
+  have h3 : |Z * q ^ 2| ≤ 16 * |q| ^ 2 := by
+    calc |Z * q ^ 2| = |Z| * |q| ^ 2 := by rw [abs_mul, abs_pow]
+      _ ≤ 16 * |q| ^ 2 := mul_le_mul_of_nonneg_right hZ (sq_nonneg _)
+  have t1 := abs_add_le (X * p ^ 2 + 2 * Y * p * q) (Z * q ^ 2)
+  have t2 := abs_add_le (X * p ^ 2) (2 * Y * p * q)
+  have hPP : |p| * |p| ≤ 1 / 1000 * (1 / 1000) := mul_le_mul hp hp (abs_nonneg p) (by norm_num)
+  have hQQ : |q| * |q| ≤ 1 / 1000 * (1 / 1000) := mul_le_mul hq hq (abs_nonneg q) (by norm_num)
+  have hPQ : |p| * |q| ≤ 1 / 1000 * (1 / 1000) := mul_le_mul hp hq (abs_nonneg q) (by norm_num)
+  have sp : |p| ^ 2 = |p| * |p| := sq _
+  have sq' : |q| ^ 2 = |q| * |q| := sq _
+  linarith
+
 /-- 第 392 行：「从驻点作二阶 Taylor 展开，一阶项为零，二阶余项模长不超过 $(18+24+16)\cdot10^{-6}/2=29\cdot10^{-6}$」。
 驻点 $(s,t)$ 取在表第二行的矩形内；一阶项为零由驻点给出，二阶项由 `GFn_second_partials_le` 的界给出。 -/
 theorem GFn_taylor_row_two {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 / 1000))
@@ -426,50 +457,81 @@ theorem GFn_taylor_row_two {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 /
   have sin_st : ∀ x ∈ Ioo (829 / 1000 : ℝ) (831 / 1000), ∀ y ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000),
       Real.sin (x + y) ≠ 0 := fun x hx y hy =>
     (Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1, hy.1]) (by linarith [hx.2, hy.2])).ne'
-  have memt := fun y (hy : y ∈ uIcc t (1728 / 1000 : ℝ)) => s5n2_mem_Ioo_of_uIcc ht ht₁ hy
-  have mems := fun x (hx : x ∈ uIcc s (830 / 1000 : ℝ)) => s5n2_mem_Ioo_of_uIcc hs hs₁ hx
-  -- 沿 $t$ 方向（$s$ 固定）：一阶项 $G_t(s,t)=0$，二阶项 $\lvert G_{tt}\rvert\le16$
-  have hA := s5n2_taylor_two (f := fun y => GFn s y)
-    (f' := fun y => -2 * Real.log |2 * Real.sin y| + 6 * Real.log |2 * Real.sin (s + y)| + 4 * uConst)
-    (f'' := fun y => -2 * Real.cot y + 6 * Real.cot (s + y)) (x₀ := t) (x₁ := 1728 / 1000) (K := 16)
-    (fun y hy => hasDerivAt_GFn_snd (sin_t y (memt y hy)) (sin_st s hs y (memt y hy)))
-    (fun y hy => hasDerivAt_GFn_tt (sin_t y (memt y hy)) (sin_st s hs y (memt y hy)))
-    (fun y hy => (GFn_second_partials_le hs (memt y hy)).2.1)
-  -- 沿 $s$ 方向（$t$ 取 $1.728$）：二阶项 $\lvert G_{ss}\rvert\le18$
-  have hB := s5n2_taylor_two (f := fun x => GFn x (1728 / 1000))
-    (f' := fun x => -3 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (x + 1728 / 1000)| +
-      3 * uConst)
-    (f'' := fun x => -3 * Real.cot x + 6 * Real.cot (x + 1728 / 1000)) (x₀ := s) (x₁ := 830 / 1000)
-    (K := 18)
-    (fun x hx => hasDerivAt_GFn_fst (sin_s x (mems x hx)) (sin_st x (mems x hx) _ ht₁))
-    (fun x hx => hasDerivAt_GFn_ss (sin_s x (mems x hx)) (sin_st x (mems x hx) _ ht₁))
-    (fun x hx => (GFn_second_partials_le (mems x hx) ht₁).1)
-  -- 交叉项：$G_s(s,1.728)$ 与 $G_s(s,t)=0$ 之差由 $\lvert G_{st}\rvert\le12$ 控制
-  have hC := s5n2_abs_sub_le
-    (g := fun y => -3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + y)| + 3 * uConst)
-    (g' := fun y => 6 * Real.cot (s + y)) (x₀ := t) (x₁ := 1728 / 1000) (K := 12)
-    (fun y hy => hasDerivAt_GFn_st (sin_st s hs y (memt y hy)))
-    (fun y hy => (GFn_second_partials_le hs (memt y hy)).2.2)
-  rw [hGt, zero_mul, sub_zero] at hA
-  rw [hGs, sub_zero] at hC
-  set gs := -3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + 1728 / 1000)| +
-    3 * uConst
-  have hds : |830 / 1000 - s| < 1 / 1000 := by
-    rw [abs_lt]; constructor <;> linarith [hs.1, hs.2]
-  have hdt : |1728 / 1000 - t| < 1 / 1000 := by
-    rw [abs_lt]; constructor <;> linarith [ht.1, ht.2]
-  have hds2 : (830 / 1000 - s) ^ 2 ≤ 1 / 1000000 := by
-    rw [← sq_abs]; nlinarith [abs_nonneg (830 / 1000 - s)]
-  have hdt2 : (1728 / 1000 - t) ^ 2 ≤ 1 / 1000000 := by
-    rw [← sq_abs]; nlinarith [abs_nonneg (1728 / 1000 - t)]
-  have hcross : |gs * (830 / 1000 - s)| ≤ 12 / 1000000 := by
-    rw [abs_mul]
-    have h1 : |gs| ≤ 12 / 1000 := by linarith
-    calc |gs| * |830 / 1000 - s| ≤ 12 / 1000 * (1 / 1000) :=
-          mul_le_mul h1 hds.le (abs_nonneg _) (by norm_num)
-      _ = 12 / 1000000 := by norm_num
-  rw [abs_le] at hA hB hcross ⊢
-  constructor <;> nlinarith [hA.1, hA.2, hB.1, hB.2, hcross.1, hcross.2]
+  -- 驻点到 $(0.830,1.728)$ 的线段：$l\mapsto(s+l\,ds,\;t+l\,dt)$，$l\in[0,1]$
+  obtain ⟨ds, hds⟩ : ∃ d : ℝ, d = 830 / 1000 - s := ⟨_, rfl⟩
+  obtain ⟨dt, hdt⟩ : ∃ d : ℝ, d = 1728 / 1000 - t := ⟨_, rfl⟩
+  have hds1 : |ds| ≤ 1 / 1000 := by rw [hds, abs_le]; constructor <;> linarith [hs.1, hs.2]
+  have hdt1 : |dt| ≤ 1 / 1000 := by rw [hdt, abs_le]; constructor <;> linarith [ht.1, ht.2]
+  have hσ : ∀ l ∈ Icc (0 : ℝ) 1, s + l * ds ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) := fun l hl => by
+    rw [hds]; exact s5b_mem_Ioo_segment hs hs₁ hl
+  have hθ : ∀ l ∈ Icc (0 : ℝ) 1, t + l * dt ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := fun l hl => by
+    rw [hdt]; exact s5b_mem_Ioo_segment ht ht₁ hl
+  have hlin : ∀ (a d l : ℝ), HasDerivAt (fun l : ℝ => a + l * d) d l := fun a d l =>
+    (((hasDerivAt_id l).mul_const d).const_add a).congr_deriv (by simp)
+  have hlin2 : ∀ l : ℝ, HasDerivAt (fun l : ℝ => s + l * ds + (t + l * dt)) (ds + dt) l :=
+    fun l => (hlin s ds l).add (hlin t dt l)
+  -- $\psi(l)=G(s+l\,ds,\,t+l\,dt)$ 的一阶导数（沿线段，由 $\Lambda$ 的导数逐项求得）
+  have hψ1 : ∀ l ∈ Icc (0 : ℝ) 1, HasDerivAt (fun l : ℝ => GFn (s + l * ds) (t + l * dt))
+      ((-3 * Real.log |2 * Real.sin (s + l * ds)| + 6 * Real.log |2 * Real.sin (s + l * ds + (t + l * dt))|
+          + 3 * uConst) * ds +
+        (-2 * Real.log |2 * Real.sin (t + l * dt)| + 6 * Real.log |2 * Real.sin (s + l * ds + (t + l * dt))|
+          + 4 * uConst) * dt) l := by
+    intro l hl
+    have h1 := HasDerivAt.comp (h₂ := lobachevsky) (h := fun l : ℝ => s + l * ds) l
+      (hasDerivAt_lobachevsky (sin_s _ (hσ l hl))) (hlin s ds l)
+    have h2 := HasDerivAt.comp (h₂ := lobachevsky) (h := fun l : ℝ => t + l * dt) l
+      (hasDerivAt_lobachevsky (sin_t _ (hθ l hl))) (hlin t dt l)
+    have h3 := HasDerivAt.comp (h₂ := lobachevsky) (h := fun l : ℝ => s + l * ds + (t + l * dt)) l
+      (hasDerivAt_lobachevsky (sin_st _ (hσ l hl) _ (hθ l hl))) (hlin2 l)
+    have hlinear := ((((hlin s ds l).const_mul 3).add ((hlin t dt l).const_mul 4)).sub_const
+      (3 * π)).const_mul uConst
+    have h := ((((h1.const_mul 3).add (h2.const_mul 2)).sub (h3.const_mul 6)).add hlinear)
+    exact h.congr_deriv (by ring)
+  -- 一阶导数在 $l=0$ 处为零（驻点条件）
+  have hψ1_zero : (-3 * Real.log |2 * Real.sin (s + 0 * ds)| + 6 * Real.log |2 * Real.sin (s + 0 * ds + (t + 0 * dt))|
+          + 3 * uConst) * ds +
+        (-2 * Real.log |2 * Real.sin (t + 0 * dt)| + 6 * Real.log |2 * Real.sin (s + 0 * ds + (t + 0 * dt))|
+          + 4 * uConst) * dt = 0 := by
+    simp only [zero_mul, add_zero]
+    linear_combination ds * hGs + dt * hGt
+  -- 二阶导数：$\psi''=G_{ss}\Delta s^2+2G_{st}\Delta s\Delta t+G_{tt}\Delta t^2$，各偏导在 $a,b,a+b$ 处取值
+  have hψ2 : ∀ l ∈ Icc (0 : ℝ) 1, HasDerivAt (fun l : ℝ =>
+      (-3 * Real.log |2 * Real.sin (s + l * ds)| + 6 * Real.log |2 * Real.sin (s + l * ds + (t + l * dt))|
+          + 3 * uConst) * ds +
+        (-2 * Real.log |2 * Real.sin (t + l * dt)| + 6 * Real.log |2 * Real.sin (s + l * ds + (t + l * dt))|
+          + 4 * uConst) * dt)
+      ((-3 * Real.cot (s + l * ds) + 6 * Real.cot (s + l * ds + (t + l * dt))) * ds ^ 2
+        + 2 * (6 * Real.cot (s + l * ds + (t + l * dt))) * ds * dt
+        + (-2 * Real.cot (t + l * dt) + 6 * Real.cot (s + l * ds + (t + l * dt))) * dt ^ 2) l := by
+    intro l hl
+    have k1 := HasDerivAt.comp (h₂ := fun y => Real.log |2 * Real.sin y|)
+      (h := fun l : ℝ => s + l * ds) l (s5b_hasDerivAt_log_abs_two_sin (sin_s _ (hσ l hl))) (hlin s ds l)
+    have k2 := HasDerivAt.comp (h₂ := fun y => Real.log |2 * Real.sin y|)
+      (h := fun l : ℝ => t + l * dt) l (s5b_hasDerivAt_log_abs_two_sin (sin_t _ (hθ l hl))) (hlin t dt l)
+    have k3 := HasDerivAt.comp (h₂ := fun y => Real.log |2 * Real.sin y|)
+      (h := fun l : ℝ => s + l * ds + (t + l * dt)) l
+      (s5b_hasDerivAt_log_abs_two_sin (sin_st _ (hσ l hl) _ (hθ l hl))) (hlin2 l)
+    have h := ((((k1.const_mul (-3)).add (k3.const_mul 6)).add_const (3 * uConst)).mul_const ds).add
+      ((((k2.const_mul (-2)).add (k3.const_mul 6)).add_const (4 * uConst)).mul_const dt)
+    exact h.congr_deriv (by ring)
+  -- 二阶导数的界：由 `GFn_second_partials_le` 的三条界与 $|\Delta s|,|\Delta t|\le10^{-3}$
+  have hK : ∀ l ∈ Icc (0 : ℝ) 1,
+      |(-3 * Real.cot (s + l * ds) + 6 * Real.cot (s + l * ds + (t + l * dt))) * ds ^ 2
+        + 2 * (6 * Real.cot (s + l * ds + (t + l * dt))) * ds * dt
+        + (-2 * Real.cot (t + l * dt) + 6 * Real.cot (s + l * ds + (t + l * dt))) * dt ^ 2|
+        ≤ 58 / 1000000 := by
+    intro l hl
+    obtain ⟨c1, c2, c3⟩ := GFn_second_partials_le (hσ l hl) (hθ l hl)
+    exact s5b_quad_abs_le c1 c3 c2 hds1 hdt1
+  -- 沿线段的一元 Taylor 余项；$\psi'(0)=0$ 由驻点条件给出
+  have hT := s5n2_taylor_unit (ψ := fun l : ℝ => GFn (s + l * ds) (t + l * dt))
+    (fun l hl => hψ1 l hl) (fun l hl => hψ2 l hl) hK
+  have e1 : s + 1 * ds = 830 / 1000 := by rw [hds]; ring
+  have e2 : t + 1 * dt = 1728 / 1000 := by rw [hdt]; ring
+  simp only [e1, e2, zero_mul, add_zero] at hT
+  simp only [zero_mul, add_zero] at hψ1_zero
+  rw [hψ1_zero, sub_zero] at hT
+  exact hT.trans (by norm_num)
 
 /-- 第 392 行：「从而 $G(s_0,t_0)<4.130629<g_*$，其补角值亦低于 $g_*$」。陈述对表第二行矩形内的内部驻点 $(s,t)$ 给出；
 用于 $(s_0(Z),t_0(Z))$ 时，驻点性由 `root_isInteriorStationaryG` 给出。 -/

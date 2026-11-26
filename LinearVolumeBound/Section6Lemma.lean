@@ -288,34 +288,56 @@ private theorem s6b2_two_mul_lobRhoRadial {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 
     ring
   rw [e, hs.tsum_eq, s6b2_radial_arctan_eq hw0 hw1 hθ, aX, s6b2_tanh_half_neg_log hw0]
 
-/-- 本模块内部：$0<\rho\le1$、$0<\theta<\pi$ 时 $\Lambda_\rho(\theta)-\Lambda(\theta)=-\frac12\int_0^{-\log\rho}(\pi/2-\theta-A_x(\theta))\,dx$：对 $x\mapsto\Lambda_{e^{-x}}(\theta)$ 用微积分基本定理（换元 $x=-\log w$），$x=0$ 端由径向连续性接上 $\Lambda_1=\Lambda$。 -/
+/-- 本模块内部：$0<\rho\le1$、$0<\theta<\pi$ 时 $\Lambda_\rho(\theta)-\Lambda(\theta)=-\frac12\int_0^{-\log\rho}(\pi/2-\theta-A_x(\theta))\,dx$：
+在 $w\in[\rho,1]$ 上对径向导数恒等式用微积分基本定理，再换元 $x=-\log w$；$w=1$ 端由 $\Lambda_1=\Lambda$ 接上。 -/
 private theorem s6b2_lobRho_sub_lob {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hθ : θ ∈ Ioo 0 π) :
     lobachevskyRho ρ θ - lobachevsky θ =
       -(1 / 2) * ∫ x in (0 : ℝ)..(-Real.log ρ), (π / 2 - θ - aX x θ) := by
-  have hD : 0 ≤ -Real.log ρ := by linarith [Real.log_nonpos hρ0.le hρ1]
-  have hcont : ContinuousOn (fun x => lobachevskyRho (Real.exp (-x)) θ) (Icc 0 (-Real.log ρ)) := by
-    refine (continuousOn_lobachevskyRho_radial θ).comp (by fun_prop) ?_
-    intro x hx
-    exact ⟨(Real.exp_pos _).le, Real.exp_le_one_iff.2 (by linarith [hx.1])⟩
-  have hderiv : ∀ x ∈ Ioo 0 (-Real.log ρ), HasDerivAt (fun x => lobachevskyRho (Real.exp (-x)) θ)
-      (-(1 / 2) * (π / 2 - θ - aX x θ)) x := by
-    intro x hx
-    have hw0 : 0 < Real.exp (-x) := Real.exp_pos _
-    have hw1 : Real.exp (-x) < 1 := Real.exp_lt_one_iff.2 (by linarith [hx.1])
-    have h := (hasDerivAt_lobachevskyRho_radial (t := θ) hw0 hw1).comp x
-      ((Real.hasDerivAt_exp (-x)).comp x (hasDerivAt_neg x))
-    refine h.congr_deriv ?_
-    have hr := s6b2_two_mul_lobRhoRadial hw0 hw1 hθ
-    rw [Real.log_exp, neg_neg] at hr
+  -- 第一步：$\Lambda_1(\theta)-\Lambda_\rho(\theta)=\int_\rho^1\partial_w\Lambda_w(\theta)\,dw$
+  have hwcont : ContinuousOn (fun w => lobachevskyRho w θ) (Icc ρ 1) :=
+    (continuousOn_lobachevskyRho_radial θ).mono fun w hw => ⟨by linarith [hw.1], hw.2⟩
+  have hwderiv : ∀ w ∈ Ioo ρ 1, HasDerivAt (fun w => lobachevskyRho w θ)
+      ((π / 2 - θ - aX (-Real.log w) θ) / (2 * w)) w := by
+    intro w hw
+    have hw0 : 0 < w := by linarith [hw.1]
+    have hwne : w ≠ 0 := hw0.ne'
+    refine (hasDerivAt_lobachevskyRho_radial (t := θ) hw0 hw.2).congr_deriv ?_
+    have hr := s6b2_two_mul_lobRhoRadial hw0 hw.2 hθ
     rw [← hr]
+    field_simp
+  have hcontF : ContinuousOn (fun w : ℝ => (π / 2 - θ - aX (-Real.log w) θ) / (2 * w)) (Icc ρ 1) := by
+    have hlog : ContinuousOn (fun w : ℝ => -Real.log w) (Icc ρ 1) :=
+      (Real.continuousOn_log.mono fun w (hw : w ∈ Icc ρ 1) => (lt_of_lt_of_le hρ0 hw.1).ne').neg
+    have haX : ContinuousOn (fun w : ℝ => aX (-Real.log w) θ) (Icc ρ 1) :=
+      (s6b2_continuous_aX_fst θ).comp_continuousOn hlog
+    exact (continuousOn_const.sub haX).div (continuousOn_const.mul continuousOn_id)
+      fun w hw => (mul_pos two_pos (lt_of_lt_of_le hρ0 hw.1)).ne'
+  have hint : IntervalIntegrable (fun w : ℝ => (π / 2 - θ - aX (-Real.log w) θ) / (2 * w))
+      MeasureTheory.volume ρ 1 := by
+    apply ContinuousOn.intervalIntegrable
+    rw [Set.uIcc_of_le hρ1]
+    exact hcontF
+  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hρ1 hwcont hwderiv hint
+  rw [lobachevskyRho_one] at hftc
+  -- 第二步：$w\mapsto-\log w$ 换元，$dw/w=-dx$；$w=\rho$ 对应 $x=-\log\rho$，$w=1$ 对应 $x=0$
+  have hsub : ∫ w in ρ..1, (π / 2 - θ - aX (-Real.log w) θ) / (2 * w) =
+      ∫ x in (-Real.log ρ)..(-Real.log 1), -(1 / 2) * (π / 2 - θ - aX x θ) := by
+    have hC := intervalIntegral.integral_comp_mul_deriv (a := ρ) (b := 1)
+      (f := fun w => -Real.log w) (f' := fun w => -(w⁻¹))
+      (g := fun x => -(1 / 2) * (π / 2 - θ - aX x θ))
+      (fun w (hw : w ∈ Set.uIcc ρ 1) => by
+        rw [Set.uIcc_of_le hρ1] at hw
+        exact (Real.hasDerivAt_log (lt_of_lt_of_le hρ0 hw.1).ne').neg)
+      (by
+        rw [Set.uIcc_of_le hρ1]
+        exact (continuousOn_id.inv₀ fun w (hw : w ∈ Icc ρ 1) => (lt_of_lt_of_le hρ0 hw.1).ne').neg)
+      (continuous_const.mul (continuous_const.sub (s6b2_continuous_aX_fst θ)))
+    refine (intervalIntegral.integral_congr (fun w hw => ?_)).trans hC
+    simp only [Function.comp]
     ring
-  have hint : IntervalIntegrable (fun x => -(1 / 2) * (π / 2 - θ - aX x θ)) MeasureTheory.volume 0
-      (-Real.log ρ) :=
-    (continuous_const.mul (continuous_const.sub (s6b2_continuous_aX_fst θ))).intervalIntegrable _ _
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hD hcont hderiv hint
-  rw [intervalIntegral.integral_const_mul] at hftc
-  rw [hftc]
-  simp only [neg_neg, Real.exp_log hρ0, neg_zero, Real.exp_zero, lobachevskyRho_one]
+  rw [Real.log_one, neg_zero, intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_symm 0 (-Real.log ρ)] at hsub
+  linarith
 
 /-- 本模块内部：$x\mapsto A_x(\theta)$ 在任意区间上可积。 -/
 private theorem s6b2_intervalIntegrable_aX (θ a b : ℝ) :
@@ -922,9 +944,40 @@ theorem neg_sum_lob_le_of_sum_mem {w : Fin 4 → ℝ} (hsum : ∃ n : ℤ, ∑ i
   rw [e] at h
   exact h
 
-/-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$。由第 278 行的交错级数截断 $C<23/50$（`lobachevsky_pi_div_four_lt`）推出；原稿第 466 行只写了这个界，Mathlib 的交错级数界只给非严格号，严格号要多取几项。 -/
+/-- 本模块内部：$t\mapsto1/(2t+1)^2$ 在 $\mathbb N$ 上不增（交错级数界要求递减）。 -/
+private theorem s6b8_antitone_inv_odd_sq :
+    Antitone (fun i : ℕ => 1 / (2 * (i : ℝ) + 1) ^ 2) := by
+  intro m n hmn
+  have hm : (m : ℝ) ≤ n := by exact_mod_cast hmn
+  have hm0 : (0 : ℝ) ≤ m := Nat.cast_nonneg m
+  show 1 / (2 * (n : ℝ) + 1) ^ 2 ≤ 1 / (2 * (m : ℝ) + 1) ^ 2
+  apply one_div_le_one_div_of_le (by positivity)
+  nlinarith
+
+/-- 本模块内部：$2\Lambda(\pi/4)$ 是交错级数 $\sum_k(-1)^k/(2k+1)^2$ 的和。 -/
+private theorem s6b8_hasSum_alt_odd_sq :
+    HasSum (fun k : ℕ => (-1 : ℝ) ^ k * (1 / (2 * (k : ℝ) + 1) ^ 2))
+      (2 * lobachevsky (π / 4)) := by
+  have h := hasSum_lobachevsky_pi_div_four.mul_left 2
+  convert h using 1
+  funext k
+  field_simp
+
+/-- 本模块内部：交错级数截在正项 $1/9^2$（前 5 项）的上界。 -/
+private theorem s6b8_two_mul_le_nine :
+    2 * lobachevsky (π / 4) ≤ 1 - 1 / 3 ^ 2 + 1 / 5 ^ 2 - 1 / 7 ^ 2 + 1 / 9 ^ 2 := by
+  have h := Antitone.tendsto_le_alternating_series s6b8_hasSum_alt_odd_sq.tendsto_sum_nat
+    s6b8_antitone_inv_odd_sq 2
+  norm_num [Finset.sum_range_succ] at h ⊢
+  linarith
+
+/-- 第 466 行：$\Lambda(\pi/4)<(1-1/9+1/25)/2$。同一交错级数截在 $1/9^2$ 得
+$2\Lambda(\pi/4)\le1-1/9+1/25-1/49+1/81$，由 $-1/49+1/81<0$ 得严格号。
+原稿只写了这个界；Mathlib 的交错级数界只给非严格号，严格号多取一对（同第 346 行的先例）。 -/
 theorem lobachevsky_pi_div_four_lt_three_terms : lobachevsky (π / 4) < (1 - 1 / 9 + 1 / 25) / 2 := by
-  exact lt_of_lt_of_le lobachevsky_pi_div_four_lt (by norm_num)
+  have h := s6b8_two_mul_le_nine
+  norm_num at h ⊢
+  linarith
 
 /-- 第 466 行：总角为 $3\pi$ 时 $E_0<93/25$（$\max\{8C,6U\}\approx3.6639$）。 -/
 theorem eRho_zero_lt {x y : Fin 4 → ℝ} (hS : totalAngle x y = 3 * π) : eRho 0 x y < 93 / 25 := by
@@ -1702,10 +1755,52 @@ theorem lob_sub_lob_add_le (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
   rw [intervalIntegral.integral_const, smul_eq_mul, show s + t - s = t by ring] at hm
   linarith
 
+/-- 第 504 行「由 $\Lambda'\ge-\ell_2$」的中值不等式版：$s\in[\pi/4,\pi]$、$t\in[0,\pi/12]$ 时 $\Lambda(s)-\Lambda(s+t)\le\ell_2t$。
+区间跨过 $\pi$ 时在 $\pi$ 处拆成两段：$\Lambda$ 在 $\pi$ 处连续、不可导。 -/
+theorem lob_sub_lob_add_le_mvt {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
+    lobachevsky s - lobachevsky (s + t) ≤ Real.log 2 * t := by
+  -- 内部不含 $k\pi$ 的区间上，中值不等式给出 $\Lambda(a)-\Lambda(b)\le\ell_2(b-a)$
+  have seg : ∀ a b : ℝ, a ≤ b → (∀ x ∈ Ioo a b, Real.sin x ≠ 0) →
+      lobachevsky a - lobachevsky b ≤ Real.log 2 * (b - a) := by
+    intro a b hab hsin
+    have hdiff : DifferentiableOn ℝ lobachevsky (interior (Icc a b)) := by
+      intro x hx
+      rw [interior_Icc] at hx
+      exact (hasDerivAt_lobachevsky (hsin x hx)).differentiableAt.differentiableWithinAt
+    have hbound : ∀ x ∈ interior (Icc a b), -Real.log 2 ≤ deriv lobachevsky x := by
+      intro x hx
+      rw [interior_Icc] at hx
+      rw [(hasDerivAt_lobachevsky (hsin x hx)).deriv]
+      have hpos : 0 < |2 * Real.sin x| := abs_pos.2 (mul_ne_zero two_ne_zero (hsin x hx))
+      have hle : |2 * Real.sin x| ≤ 2 := by
+        rw [abs_mul, abs_two]
+        nlinarith [Real.abs_sin_le_one x]
+      linarith [Real.log_le_log hpos hle]
+    have h := (convex_Icc a b).mul_sub_le_image_sub_of_le_deriv continuous_lobachevsky.continuousOn
+      hdiff hbound a (left_mem_Icc.2 hab) b (right_mem_Icc.2 hab) hab
+    linarith
+  obtain ⟨hs1, hs2⟩ := hs
+  obtain ⟨ht1, ht2⟩ := ht
+  have hpi := Real.pi_pos
+  -- 不含 $\pi$ 的区间：$\sin$ 在 $(0,\pi)$ 内为正
+  have sin_ne_of_pos : ∀ x : ℝ, 0 < x → x < π → Real.sin x ≠ 0 := fun x h0 h1 =>
+    (Real.sin_pos_of_pos_of_lt_pi h0 h1).ne'
+  rcases le_total (s + t) π with h | h
+  · have := seg s (s + t) (by linarith)
+      (fun x hx => sin_ne_of_pos x (by linarith [hx.1]) (by linarith [hx.2]))
+    linarith
+  · -- 跨过 $\pi$：$[s,\pi]$ 与 $[\pi,s+t]$ 两段；后一段 $\sin x=-\sin(x-\pi)$，$x-\pi\in(0,\pi/12)$
+    have h1 := seg s π hs2 (fun x hx => sin_ne_of_pos x (by linarith [hx.1]) (by linarith [hx.2]))
+    have h2 := seg π (s + t) h (fun x hx => by
+      have e : Real.sin x = -Real.sin (x - π) := by rw [Real.sin_sub_pi, neg_neg]
+      rw [e, neg_ne_zero]
+      exact sin_ne_of_pos (x - π) (by linarith [hx.1]) (by linarith [hx.2]))
+    linarith
+
 /-- 第 504 行：$t\le\pi/12$、$s\ge\pi/4$ 时 $G\le5U+(3\ell_2+4u)t$。 -/
 theorem GFn_le_case_t_small {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
     GFn s t ≤ 5 * lobachevsky (π / 6) + (3 * Real.log 2 + 4 * uConst) * t := by
-  have hl := lob_sub_lob_add_le s ht.1
+  have hl := lob_sub_lob_add_le_mvt hs ht
   have hU1 := abs_le.1 (abs_lobachevsky_le (s + t))
   have hU2 := abs_le.1 (abs_lobachevsky_le t)
   have hu : (0 : ℝ) < uConst := by unfold uConst; norm_num
