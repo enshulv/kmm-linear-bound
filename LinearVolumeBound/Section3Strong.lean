@@ -1282,28 +1282,673 @@ theorem segI_anchor :
       stepH 2 401 * ((380 : ℕ) : ℝ) ∉ segI (stepH 2 401) 373 379 := by
   sorry
 
-/-- 锚点：$F_0(373h)$ 为实数，且 $\in[0.907563,\,0.907565]$（即 $\log|t_{374}/t_{373}|$，见 `fZero_lattice`）。 -/
-theorem fZero_anchor :
-    0.907563 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+/-- 正弦的 17 次 Taylor 多项式。 -/
+noncomputable def s3b2_sinPoly (x : ℝ) : ℝ :=
+  x - x ^ 3 / 6 + x ^ 5 / 120 - x ^ 7 / 5040 + x ^ 9 / 362880 - x ^ 11 / 39916800 +
+    x ^ 13 / 6227020800 - x ^ 15 / 1307674368000 + x ^ 17 / 355687428096000
+
+theorem s3b2_im_taylor (x : ℝ) :
+    (∑ m ∈ range 18, ((x : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).im = s3b2_sinPoly x := by
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, mul_pow]
+  have h2 : Complex.I ^ 2 = -1 := Complex.I_sq
+  have h4 : Complex.I ^ 4 = 1 := Complex.I_pow_four
+  have e : ∀ k : ℕ, Complex.I ^ (4 * k) = 1 := fun k => by rw [pow_mul, h4, one_pow]
+  have i3 : Complex.I ^ 3 = -Complex.I := by rw [pow_succ, h2]; ring
+  simp only [show Complex.I ^ 5 = Complex.I by rw [show 5 = 4 + 1 from rfl, pow_add, h4]; ring,
+    show Complex.I ^ 6 = -1 by rw [show 6 = 4 + 2 from rfl, pow_add, h4, h2]; ring,
+    show Complex.I ^ 7 = -Complex.I by rw [show 7 = 4 + 3 from rfl, pow_add, h4, i3]; ring,
+    show Complex.I ^ 8 = 1 by rw [show 8 = 4 * 2 from rfl, e],
+    show Complex.I ^ 9 = Complex.I by rw [show 9 = 4 * 2 + 1 from rfl, pow_add, e]; ring,
+    show Complex.I ^ 10 = -1 by rw [show 10 = 4 * 2 + 2 from rfl, pow_add, e, h2]; ring,
+    show Complex.I ^ 11 = -Complex.I by rw [show 11 = 4 * 2 + 3 from rfl, pow_add, e, i3]; ring,
+    show Complex.I ^ 12 = 1 by rw [show 12 = 4 * 3 from rfl, e],
+    show Complex.I ^ 13 = Complex.I by rw [show 13 = 4 * 3 + 1 from rfl, pow_add, e]; ring,
+    show Complex.I ^ 14 = -1 by rw [show 14 = 4 * 3 + 2 from rfl, pow_add, e, h2]; ring,
+    show Complex.I ^ 15 = -Complex.I by rw [show 15 = 4 * 3 + 3 from rfl, pow_add, e, i3]; ring,
+    show Complex.I ^ 16 = 1 by rw [show 16 = 4 * 4 from rfl, e],
+    show Complex.I ^ 17 = Complex.I by rw [show 17 = 4 * 4 + 1 from rfl, pow_add, e]; ring,
+    h4, i3, h2, pow_one, pow_zero]
+  simp [Complex.add_im, Nat.factorial, s3b2_sinPoly, ← Complex.ofReal_pow]
+  ring
+
+/-- 正弦的 Taylor 余项：$|\sin x-\text{(17 次多项式)}|\le2|x|^{18}/18!$（由 `Complex.exp_bound'`）。 -/
+theorem s3b2_sin_taylor {x : ℝ} (hx : |x| ≤ 9) :
+    |Real.sin x - s3b2_sinPoly x| ≤ |x| ^ 18 / (Nat.factorial 18) * 2 := by
+  have hb := Complex.exp_bound' (x := (x : ℂ) * Complex.I) (n := 18) (by
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+    push_cast; linarith)
+  rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs] at hb
+  refine le_trans ?_ hb
+  rw [← Complex.exp_ofReal_mul_I_im, ← s3b2_im_taylor, ← Complex.sub_im]
+  exact Complex.abs_im_le_norm _
+
+
+/-- 有理区间夹住 $\sin(k\pi/401)$（$k\le200$，自变量不超过 $\pi/2$）：用 $\pi$ 的 20 位上下界与正弦在
+$[0,\pi/2]$ 上的单调性，再用 17 次 Taylor 多项式，误差不超过 $10^{-10}$。 -/
+theorem s3b2_sin_npi_bounds (k : ℕ) (hk : k ≤ 200) :
+    s3b2_sinPoly (k * 3.14159265358979323846 / 401) - 1 / 10 ^ 10 ≤ Real.sin (k * π / 401) ∧
+      Real.sin (k * π / 401) ≤ s3b2_sinPoly (k * 3.14159265358979323847 / 401) + 1 / 10 ^ 10 := by
+  have hk' : (k : ℝ) ≤ 200 := by exact_mod_cast hk
+  have hk0 : (0 : ℝ) ≤ k := Nat.cast_nonneg k
+  have hpl := Real.pi_gt_d20
+  have hpu := Real.pi_lt_d20
+  have err : ∀ x : ℝ, 0 ≤ x → x ≤ 2 → |x| ^ 18 / (Nat.factorial 18 : ℝ) * 2 ≤ 1 / 10 ^ 10 := by
+    intro x h0 h2
+    rw [abs_of_nonneg h0]
+    have : x ^ 18 ≤ 2 ^ 18 := pow_le_pow_left₀ h0 h2 18
+    have hf : (Nat.factorial 18 : ℝ) = 6402373705728000 := by norm_num [Nat.factorial]
+    rw [hf]
+    nlinarith
+  have hxL0 : 0 ≤ (k : ℝ) * 3.14159265358979323846 / 401 := by positivity
+  have hxL2 : (k : ℝ) * 3.14159265358979323846 / 401 ≤ 2 := by nlinarith
+  have hxU0 : 0 ≤ (k : ℝ) * 3.14159265358979323847 / 401 := by positivity
+  have hxU2 : (k : ℝ) * 3.14159265358979323847 / 401 ≤ 2 := by nlinarith
+  have hxL : (k : ℝ) * 3.14159265358979323846 / 401 ≤ k * π / 401 := by
+    apply div_le_div_of_nonneg_right _ (by norm_num); nlinarith
+  have hxU : (k : ℝ) * π / 401 ≤ k * 3.14159265358979323847 / 401 := by
+    apply div_le_div_of_nonneg_right _ (by norm_num); nlinarith
+  have hxUπ : (k : ℝ) * 3.14159265358979323847 / 401 ≤ π / 2 := by nlinarith
+  have sL := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) hxL
+  have sU := Real.sin_le_sin_of_le_of_le_pi_div_two (by nlinarith) hxUπ hxU
+  have tL := s3b2_sin_taylor (x := (k : ℝ) * 3.14159265358979323846 / 401)
+    (by rw [abs_of_nonneg hxL0]; linarith)
+  have tU := s3b2_sin_taylor (x := (k : ℝ) * 3.14159265358979323847 / 401)
+    (by rw [abs_of_nonneg hxU0]; linarith)
+  rw [abs_le] at tL tU
+  have eL := err _ hxL0 hxL2
+  have eU := err _ hxU0 hxU2
+  constructor <;> linarith [tL.1, tU.2]
+
+/-- $\exp x$ 的 14 项 Taylor 上界（$|x|\le1$，由 Real.exp_bound）。 -/
+theorem s3b2_exp_le_poly {x : ℝ} (hx : |x| ≤ 1) :
+    Real.exp x ≤ ∑ m ∈ range 14, x ^ m / (m.factorial : ℝ) +
+      |x| ^ 14 * ((Nat.succ 14 : ℕ) / ((Nat.factorial 14 : ℕ) * (14 : ℕ)) : ℝ) := by
+  have := Real.exp_bound hx (n := 14) (by norm_num)
+  rw [abs_le] at this
+  linarith [this.2]
+
+/-- $\exp x$ 的 14 项 Taylor 下界（$|x|\le1$）。 -/
+theorem s3b2_exp_ge_poly {x : ℝ} (hx : |x| ≤ 1) :
+    ∑ m ∈ range 14, x ^ m / (m.factorial : ℝ) -
+      |x| ^ 14 * ((Nat.succ 14 : ℕ) / ((Nat.factorial 14 : ℕ) * (14 : ℕ)) : ℝ) ≤ Real.exp x := by
+  have := Real.exp_bound hx (n := 14) (by norm_num)
+  rw [abs_le] at this
+  linarith [this.1]
+
+theorem s3b2_prod4_le {a b c d La Lb Lc Ld : ℝ} (h0 : 0 ≤ La) (h1 : 0 ≤ Lb) (h2 : 0 ≤ Lc)
+    (h3 : 0 ≤ Ld) (ha : La ≤ a) (hb : Lb ≤ b) (hc : Lc ≤ c) (hd : Ld ≤ d) :
+    La * Lb * Lc * Ld ≤ a * b * c * d := by
+  have hab := mul_le_mul ha hb h1 (h0.trans ha)
+  have habc := mul_le_mul hab hc h2 (mul_nonneg (h0.trans ha) (h1.trans hb))
+  exact mul_le_mul habc hd h3 (mul_nonneg (mul_nonneg (h0.trans ha) (h1.trans hb)) (h2.trans hc))
+
+/-- 八个正弦值各有正的上下界时，对数组合 $\log a+\sum\log b-\sum\log e$ 的上下界化成 $\exp$ 与区间端点乘积的比较。 -/
+theorem s3b2_log8_bounds {a b c d e f g i La Lb Lc Ld Le Lf Lg Li Ua Ub Uc Ud Ue Uf Ug Ui lo hi : ℝ}
+    (ha : La ≤ a ∧ a ≤ Ua) (hb : Lb ≤ b ∧ b ≤ Ub) (hc : Lc ≤ c ∧ c ≤ Uc) (hd : Ld ≤ d ∧ d ≤ Ud)
+    (he : Le ≤ e ∧ e ≤ Ue) (hf : Lf ≤ f ∧ f ≤ Uf) (hg : Lg ≤ g ∧ g ≤ Ug) (hi' : Li ≤ i ∧ i ≤ Ui)
+    (pa : 0 < La) (pb : 0 < Lb) (pc : 0 < Lc) (pd : 0 < Ld) (pe : 0 < Le) (pf : 0 < Lf)
+    (pg : 0 < Lg) (pi' : 0 < Li)
+    (hlo : Real.exp lo ≤ La * Lb * Lc * Ld / (Ue * Uf * Ug * Ui))
+    (hhi : Ua * Ub * Uc * Ud / (Le * Lf * Lg * Li) ≤ Real.exp hi) :
+    lo ≤ Real.log a + (Real.log b + Real.log c + Real.log d) -
+        (Real.log e + Real.log f + Real.log g + Real.log i) ∧
+      Real.log a + (Real.log b + Real.log c + Real.log d) -
+        (Real.log e + Real.log f + Real.log g + Real.log i) ≤ hi := by
+  have a0 : 0 < a := pa.trans_le ha.1
+  have b0 : 0 < b := pb.trans_le hb.1
+  have c0 : 0 < c := pc.trans_le hc.1
+  have d0 : 0 < d := pd.trans_le hd.1
+  have e0 : 0 < e := pe.trans_le he.1
+  have f0 : 0 < f := pf.trans_le hf.1
+  have g0 : 0 < g := pg.trans_le hg.1
+  have i0 : 0 < i := pi'.trans_le hi'.1
+  have hR : Real.log a + (Real.log b + Real.log c + Real.log d) -
+      (Real.log e + Real.log f + Real.log g + Real.log i) =
+      Real.log (a * b * c * d / (e * f * g * i)) := by
+    rw [Real.log_div (by positivity) (by positivity), Real.log_mul (by positivity) d0.ne',
+      Real.log_mul (by positivity) c0.ne', Real.log_mul a0.ne' b0.ne',
+      Real.log_mul (by positivity) i0.ne', Real.log_mul (by positivity) g0.ne',
+      Real.log_mul e0.ne' f0.ne']
+    ring
+  have hRpos : 0 < a * b * c * d / (e * f * g * i) := by positivity
+  have hlow : La * Lb * Lc * Ld / (Ue * Uf * Ug * Ui) ≤ a * b * c * d / (e * f * g * i) :=
+    div_le_div₀ (by positivity) (s3b2_prod4_le pa.le pb.le pc.le pd.le ha.1 hb.1 hc.1 hd.1)
+      (by positivity) (s3b2_prod4_le e0.le f0.le g0.le i0.le he.2 hf.2 hg.2 hi'.2)
+  have hup : a * b * c * d / (e * f * g * i) ≤ Ua * Ub * Uc * Ud / (Le * Lf * Lg * Li) :=
+    div_le_div₀ (by linarith [mul_pos (mul_pos (mul_pos pa pb) pc) pd,
+        s3b2_prod4_le pa.le pb.le pc.le pd.le ha.1 hb.1 hc.1 hd.1,
+        s3b2_prod4_le a0.le b0.le c0.le d0.le ha.2 hb.2 hc.2 hd.2])
+      (s3b2_prod4_le a0.le b0.le c0.le d0.le ha.2 hb.2 hc.2 hd.2)
+      (by positivity) (s3b2_prod4_le pe.le pf.le pg.le pi'.le he.1 hf.1 hg.1 hi'.1)
+  rw [hR]
+  exact ⟨(Real.le_log_iff_exp_le hRpos).mpr (hlo.trans hlow),
+    (Real.log_le_iff_le_exp hRpos).mpr (hup.trans hhi)⟩
+
+/-- 实轴上八个正弦取正值时，$F_0$ 的实部是八个实对数的组合。 -/
+theorem s3b2_fZero_re_real (h : ℝ) (c : Fin 6 → ℕ) (P : ℕ) (x : ℝ)
+    (h3 : 0 < Real.sin (foldY h c P 3 - 2 * h - (x - h * P)))
+    (h0 : 0 < Real.sin (foldY h c P 0 - (x - h * P)))
+    (h1 : 0 < Real.sin (foldY h c P 1 - (x - h * P)))
+    (h2 : 0 < Real.sin (foldY h c P 2 - (x - h * P)))
+    (g0 : 0 < Real.sin (foldX h c P 0 + h + (x - h * P)))
+    (g1 : 0 < Real.sin (foldX h c P 1 + h + (x - h * P)))
+    (g2 : 0 < Real.sin (foldX h c P 2 + h + (x - h * P)))
+    (g3 : 0 < Real.sin (foldX h c P 3 + h + (x - h * P))) :
+    (fZero h c P x).re = Real.log (Real.sin (foldY h c P 3 - 2 * h - (x - h * P))) +
+      (Real.log (Real.sin (foldY h c P 0 - (x - h * P))) +
+        Real.log (Real.sin (foldY h c P 1 - (x - h * P))) +
+        Real.log (Real.sin (foldY h c P 2 - (x - h * P)))) -
+      (Real.log (Real.sin (foldX h c P 0 + h + (x - h * P))) +
+        Real.log (Real.sin (foldX h c P 1 + h + (x - h * P))) +
+        Real.log (Real.sin (foldX h c P 2 + h + (x - h * P))) +
+        Real.log (Real.sin (foldX h c P 3 + h + (x - h * P)))) := by
+  have eY : ∀ a : ℝ, ((a : ℝ) : ℂ) - ((x : ℂ) - h * P) = ((a - (x - h * P) : ℝ) : ℂ) := fun a => by
+    push_cast; ring
+  have eX : ∀ a : ℝ, ((a : ℝ) : ℂ) + ((x : ℂ) - h * P) = ((a + (x - h * P) : ℝ) : ℂ) := fun a => by
+    push_cast; ring
+  have c0 : (Fin.castSucc (0 : Fin 3) : Fin 4) = 0 := rfl
+  have c1 : (Fin.castSucc (1 : Fin 3) : Fin 4) = 1 := rfl
+  have c2 : (Fin.castSucc (2 : Fin 3) : Fin 4) = 2 := rfl
+  rw [s3b2_fZero_eq_args]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four, c0, c1, c2, eY, eX]
+  rw [s3b2_clog_sin_ofReal h3, s3b2_clog_sin_ofReal h0, s3b2_clog_sin_ofReal h1,
+    s3b2_clog_sin_ofReal h2, s3b2_clog_sin_ofReal g0, s3b2_clog_sin_ofReal g1, s3b2_clog_sin_ofReal g2,
+    s3b2_clog_sin_ofReal g3]
+  simp only [Complex.add_re, Complex.sub_re, Complex.ofReal_re]
+
+theorem s3b2_stepH_2_401 : stepH 2 401 = 4 * π / 401 := by
+  unfold stepH; push_cast; ring
+
+/-- 真实段 $[373,379]$ 上格点 $hk$（$373\le k\le376$）处 $F_0$ 的实部：八个 $\log\sin(n\pi/401)$ 的组合。 -/
+theorem s3b2_anchor_re (k : ℕ) (hk0 : 373 ≤ k) (hk1 : k ≤ 376) :
+    (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373 ((stepH 2 401 * (k : ℝ) : ℝ) : ℂ)).re =
+      Real.log (Real.sin ((104 - 4 * ((k : ℝ) - 373)) * π / 401)) +
+      (Real.log (Real.sin ((64 - 4 * ((k : ℝ) - 373)) * π / 401)) +
+        Real.log (Real.sin ((267 - 4 * ((k : ℝ) - 373)) * π / 401)) +
+        Real.log (Real.sin ((184 - 4 * ((k : ℝ) - 373)) * π / 401))) -
+      (Real.log (Real.sin ((304 + 4 * ((k : ℝ) - 373)) * π / 401)) +
+        Real.log (Real.sin ((44 + 4 * ((k : ℝ) - 373)) * π / 401)) +
+        Real.log (Real.sin ((72 + 4 * ((k : ℝ) - 373)) * π / 401)) +
+        Real.log (Real.sin ((172 + 4 * ((k : ℝ) - 373)) * π / 401))) := by
+  obtain ⟨x0, x1, x2, x3⟩ := foldX_anchor
+  obtain ⟨y0, y1, y2, y3⟩ := foldY_anchor
+  have hk0' : (373 : ℝ) ≤ k := by exact_mod_cast hk0
+  have hk1' : (k : ℝ) ≤ 376 := by exact_mod_cast hk1
+  have hs := s3b2_stepH_2_401
+  have pos : ∀ a : ℝ, 0 < a → a < 401 → 0 < Real.sin (a * π / 401) := fun a h0 h1 =>
+    Real.sin_pos_of_pos_of_lt_pi (by positivity) (by nlinarith [Real.pi_pos])
+  set c : Fin 6 → ℕ := ![272, 114, 210, 298, 154, 300]
+  have e3 : foldY (stepH 2 401) c 373 3 - 2 * stepH 2 401 -
+      (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) = (104 - 4 * ((k : ℝ) - 373)) * π / 401 := by
+    rw [y3, hs]; push_cast; ring
+  have e0 : foldY (stepH 2 401) c 373 0 - (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) =
+      (64 - 4 * ((k : ℝ) - 373)) * π / 401 := by rw [y0, hs]; push_cast; ring
+  have e1 : foldY (stepH 2 401) c 373 1 - (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) =
+      (267 - 4 * ((k : ℝ) - 373)) * π / 401 := by rw [y1, hs]; push_cast; ring
+  have e2 : foldY (stepH 2 401) c 373 2 - (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) =
+      (184 - 4 * ((k : ℝ) - 373)) * π / 401 := by rw [y2, hs]; push_cast; ring
+  have f0 : foldX (stepH 2 401) c 373 0 + stepH 2 401 +
+      (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) = (304 + 4 * ((k : ℝ) - 373)) * π / 401 := by
+    rw [x0, hs]; push_cast; ring
+  have f1 : foldX (stepH 2 401) c 373 1 + stepH 2 401 +
+      (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) = (44 + 4 * ((k : ℝ) - 373)) * π / 401 := by
+    rw [x1, hs]; push_cast; ring
+  have f2 : foldX (stepH 2 401) c 373 2 + stepH 2 401 +
+      (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) = (72 + 4 * ((k : ℝ) - 373)) * π / 401 := by
+    rw [x2, hs]; push_cast; ring
+  have f3 : foldX (stepH 2 401) c 373 3 + stepH 2 401 +
+      (stepH 2 401 * k - stepH 2 401 * ((373 : ℕ) : ℝ)) = (172 + 4 * ((k : ℝ) - 373)) * π / 401 := by
+    rw [x3, hs]; push_cast; ring
+  rw [s3b2_fZero_re_real _ _ _ _
+    (by rw [e3]; exact pos _ (by linarith) (by linarith))
+    (by rw [e0]; exact pos _ (by linarith) (by linarith))
+    (by rw [e1]; exact pos _ (by linarith) (by linarith))
+    (by rw [e2]; exact pos _ (by linarith) (by linarith))
+    (by rw [f0]; exact pos _ (by linarith) (by linarith))
+    (by rw [f1]; exact pos _ (by linarith) (by linarith))
+    (by rw [f2]; exact pos _ (by linarith) (by linarith))
+    (by rw [f3]; exact pos _ (by linarith) (by linarith)),
+    e3, e0, e1, e2, f0, f1, f2, f3]
+theorem s3b2_sin_44 : (0.337926958918 : ℝ) ≤ Real.sin (44 * π / 401) ∧
+    Real.sin (44 * π / 401) ≤ 0.337926959119 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 44 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_48 : (0.367250281609 : ℝ) ≤ Real.sin (48 * π / 401) ∧
+    Real.sin (48 * π / 401) ≤ 0.367250281810 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 48 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_52 : (0.396212977849 : ℝ) ≤ Real.sin (52 * π / 401) ∧
+    Real.sin (52 * π / 401) ≤ 0.396212978050 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 52 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_56 : (0.424786607320 : ℝ) ≤ Real.sin (56 * π / 401) ∧
+    Real.sin (56 * π / 401) ≤ 0.424786607521 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 56 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_60 : (0.452943111755 : ℝ) ≤ Real.sin (60 * π / 401) ∧
+    Real.sin (60 * π / 401) ≤ 0.452943111956 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 60 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_64 : (0.480654842488 : ℝ) ≤ Real.sin (64 * π / 401) ∧
+    Real.sin (64 * π / 401) ≤ 0.480654842689 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 64 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_72 : (0.534635598666 : ℝ) ≤ Real.sin (72 * π / 401) ∧
+    Real.sin (72 * π / 401) ≤ 0.534635598867 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 72 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_76 : (0.560851616967 : ℝ) ≤ Real.sin (76 * π / 401) ∧
+    Real.sin (76 * π / 401) ≤ 0.560851617168 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 76 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_80 : (0.586516899329 : ℝ) ≤ Real.sin (80 * π / 401) ∧
+    Real.sin (80 * π / 401) ≤ 0.586516899530 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 80 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_84 : (0.611606243376 : ℝ) ≤ Real.sin (84 * π / 401) ∧
+    Real.sin (84 * π / 401) ≤ 0.611606243577 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 84 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_85 : (0.617785689123 : ℝ) ≤ Real.sin (85 * π / 401) ∧
+    Real.sin (85 * π / 401) ≤ 0.617785689324 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 85 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_89 : (0.642120533329 : ℝ) ≤ Real.sin (89 * π / 401) ∧
+    Real.sin (89 * π / 401) ≤ 0.642120533530 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 89 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_92 : (0.659959158967 : ℝ) ≤ Real.sin (92 * π / 401) ∧
+    Real.sin (92 * π / 401) ≤ 0.659959159168 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 92 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_93 : (0.665824838468 : ℝ) ≤ Real.sin (93 * π / 401) ∧
+    Real.sin (93 * π / 401) ≤ 0.665824838669 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 93 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_96 : (0.683175249703 : ℝ) ≤ Real.sin (96 * π / 401) ∧
+    Real.sin (96 * π / 401) ≤ 0.683175249904 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 96 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_97 : (0.688875327774 : ℝ) ≤ Real.sin (97 * π / 401) ∧
+    Real.sin (97 * π / 401) ≤ 0.688875327975 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 97 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_100 : (0.705720487131 : ℝ) ≤ Real.sin (100 * π / 401) ∧
+    Real.sin (100 * π / 401) ≤ 0.705720487332 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 100 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_104 : (0.727572732646 : ℝ) ≤ Real.sin (104 * π / 401) ∧
+    Real.sin (104 * π / 401) ≤ 0.727572732847 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 104 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_134 : (0.867328181770 : ℝ) ≤ Real.sin (134 * π / 401) ∧
+    Real.sin (134 * π / 401) ≤ 0.867328181971 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 134 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_138 : (0.882497651543 : ℝ) ≤ Real.sin (138 * π / 401) ∧
+    Real.sin (138 * π / 401) ≤ 0.882497651744 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 138 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_142 : (0.896800540641 : ℝ) ≤ Real.sin (142 * π / 401) ∧
+    Real.sin (142 * π / 401) ≤ 0.896800540842 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 142 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_146 : (0.910222804146 : ℝ) ≤ Real.sin (146 * π / 401) ∧
+    Real.sin (146 * π / 401) ≤ 0.910222804347 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 146 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_172 : (0.975176346719 : ℝ) ≤ Real.sin (172 * π / 401) ∧
+    Real.sin (172 * π / 401) ≤ 0.975176346920 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 172 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_176 : (0.981635487268 : ℝ) ≤ Real.sin (176 * π / 401) ∧
+    Real.sin (176 * π / 401) ≤ 0.981635487469 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 176 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_180 : (0.987130697385 : ℝ) ≤ Real.sin (180 * π / 401) ∧
+    Real.sin (180 * π / 401) ≤ 0.987130697586 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 180 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+theorem s3b2_sin_184 : (0.991656580973 : ℝ) ≤ Real.sin (184 * π / 401) ∧
+    Real.sin (184 * π / 401) ≤ 0.991656581174 := by
+  obtain ⟨h1, h2⟩ := s3b2_sin_npi_bounds 184 (by norm_num)
+  push_cast at h1 h2
+  exact ⟨le_trans (by norm_num [s3b2_sinPoly]) h1, h2.trans (by norm_num [s3b2_sinPoly])⟩
+
+/-- 格点 $373h$ 处 $F_0$ 的实部在 $[0.9075638,0.9075640]$ 内。 -/
+theorem s3b2_fZero_re_373 :
+    0.9075638 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
         ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
       (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.907565 := by
-  sorry
+        ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.9075640 := by
+  rw [s3b2_anchor_re 373 (by norm_num) (by norm_num),
+    show Real.sin ((104 - 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (104 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((64 - 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (64 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((267 - 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (134 * π / 401) by
+      rw [show ((267 - 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 134 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((184 - 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (184 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((304 + 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (97 * π / 401) by
+      rw [show ((304 + 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 97 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((44 + 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (44 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((72 + 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (72 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((172 + 4 * (((373 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (172 * π / 401) by congr 1; push_cast; ring]
+  exact s3b2_log8_bounds s3b2_sin_104 s3b2_sin_64 s3b2_sin_134 s3b2_sin_184 s3b2_sin_97 s3b2_sin_44 s3b2_sin_72 s3b2_sin_172
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    ((s3b2_exp_le_poly (by rw [abs_of_pos (by norm_num)]; norm_num)).trans
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]))
+    (le_trans (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (s3b2_exp_ge_poly (by rw [abs_of_pos (by norm_num)]; norm_num)))
 
-/-- 锚点：$H(373h)$ 的实部在 $[-0.469093,\,-0.469092]$ 内。 -/
+/-- 格点 $374h$ 处 $F_0$ 的实部在 $[0.7267977,0.7267978]$ 内。 -/
+theorem s3b2_fZero_re_374 :
+    0.7267977 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((374 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
+      (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((374 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.7267978 := by
+  rw [s3b2_anchor_re 374 (by norm_num) (by norm_num),
+    show Real.sin ((104 - 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (100 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((64 - 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (60 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((267 - 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (138 * π / 401) by
+      rw [show ((267 - 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 138 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((184 - 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (180 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((304 + 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (93 * π / 401) by
+      rw [show ((304 + 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 93 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((44 + 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (48 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((72 + 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (76 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((172 + 4 * (((374 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (176 * π / 401) by congr 1; push_cast; ring]
+  exact s3b2_log8_bounds s3b2_sin_100 s3b2_sin_60 s3b2_sin_138 s3b2_sin_180 s3b2_sin_93 s3b2_sin_48 s3b2_sin_76 s3b2_sin_176
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    ((s3b2_exp_le_poly (by rw [abs_of_pos (by norm_num)]; norm_num)).trans
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]))
+    (le_trans (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (s3b2_exp_ge_poly (by rw [abs_of_pos (by norm_num)]; norm_num)))
+
+/-- 格点 $375h$ 处 $F_0$ 的实部在 $[0.5506600,0.5506601]$ 内。 -/
+theorem s3b2_fZero_re_375 :
+    0.5506600 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((375 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
+      (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((375 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.5506601 := by
+  rw [s3b2_anchor_re 375 (by norm_num) (by norm_num),
+    show Real.sin ((104 - 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (96 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((64 - 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (56 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((267 - 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (142 * π / 401) by
+      rw [show ((267 - 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 142 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((184 - 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (176 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((304 + 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (89 * π / 401) by
+      rw [show ((304 + 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 89 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((44 + 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (52 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((72 + 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (80 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((172 + 4 * (((375 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (180 * π / 401) by congr 1; push_cast; ring]
+  exact s3b2_log8_bounds s3b2_sin_96 s3b2_sin_56 s3b2_sin_142 s3b2_sin_176 s3b2_sin_89 s3b2_sin_52 s3b2_sin_80 s3b2_sin_180
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    ((s3b2_exp_le_poly (by rw [abs_of_pos (by norm_num)]; norm_num)).trans
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]))
+    (le_trans (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (s3b2_exp_ge_poly (by rw [abs_of_pos (by norm_num)]; norm_num)))
+
+/-- 格点 $376h$ 处 $F_0$ 的实部在 $[0.377243,0.377244]$ 内。 -/
+theorem s3b2_fZero_re_376 :
+    0.377243 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
+      (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.377244 := by
+  rw [s3b2_anchor_re 376 (by norm_num) (by norm_num),
+    show Real.sin ((104 - 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (92 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((64 - 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (52 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((267 - 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (146 * π / 401) by
+      rw [show ((267 - 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 146 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((184 - 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (172 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((304 + 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (85 * π / 401) by
+      rw [show ((304 + 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401 : ℝ) = π - 85 * π / 401 by push_cast; ring, Real.sin_pi_sub],
+    show Real.sin ((44 + 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (56 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((72 + 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (84 * π / 401) by congr 1; push_cast; ring,
+    show Real.sin ((172 + 4 * (((376 : ℕ) : ℝ) - 373)) * π / 401) = Real.sin (184 * π / 401) by congr 1; push_cast; ring]
+  exact s3b2_log8_bounds s3b2_sin_92 s3b2_sin_52 s3b2_sin_146 s3b2_sin_172 s3b2_sin_85 s3b2_sin_56 s3b2_sin_84 s3b2_sin_184
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
+    ((s3b2_exp_le_poly (by rw [abs_of_pos (by norm_num)]; norm_num)).trans
+      (by norm_num [Finset.sum_range_succ, Nat.factorial]))
+    (le_trans (by norm_num [Finset.sum_range_succ, Nat.factorial])
+      (s3b2_exp_ge_poly (by rw [abs_of_pos (by norm_num)]; norm_num)))
+
+
+
+/-- 锚点：$F_0(376h)$（段内，$z-hP=3h$）的实部在 $[0.377243,\,0.377244]$ 内（mpmath 按定义实算
+$0.3772434751$；即 $\log|t_{377}/t_{376}|$，见 `fZero_lattice`；实轴上 $F_0$ 取实值，见 `fZero_im_real`）。 -/
+theorem fZero_anchor :
+    0.377243 ≤ (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
+      (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 0.377244 :=
+  s3b2_fZero_re_376
+
+/-- 八个自变量的实部各在自己的 $[m,\pi-m]$ 中时，$\|F_0'\|$ 不超过八个 $1/\sin m$ 之和。 -/
+theorem s3b2_norm_dZero_le_terms {h : ℝ} {c : Fin 6 → ℕ} {P : ℕ} {z : ℂ}
+    {m3 m0 m1 m2 n0 n1 n2 n3 : ℝ} (p3 : 0 < m3) (p0 : 0 < m0) (p1 : 0 < m1) (p2 : 0 < m2)
+    (q0 : 0 < n0) (q1 : 0 < n1) (q2 : 0 < n2) (q3 : 0 < n3)
+    (h3 : segY h c P z.re 3 - 2 * h ∈ Icc m3 (π - m3))
+    (h0 : segY h c P z.re 0 ∈ Icc m0 (π - m0)) (h1 : segY h c P z.re 1 ∈ Icc m1 (π - m1))
+    (h2 : segY h c P z.re 2 ∈ Icc m2 (π - m2))
+    (g0 : segX h c P z.re 0 + h ∈ Icc n0 (π - n0)) (g1 : segX h c P z.re 1 + h ∈ Icc n1 (π - n1))
+    (g2 : segX h c P z.re 2 + h ∈ Icc n2 (π - n2)) (g3 : segX h c P z.re 3 + h ∈ Icc n3 (π - n3)) :
+    ‖s3b2_dZero h c P z‖ ≤ 1 / Real.sin m3 + (1 / Real.sin m0 + 1 / Real.sin m1 + 1 / Real.sin m2) +
+      (1 / Real.sin n0 + 1 / Real.sin n1 + 1 / Real.sin n2 + 1 / Real.sin n3) := by
+  have c0 : (Fin.castSucc (0 : Fin 3) : Fin 4) = 0 := rfl
+  have c1 : (Fin.castSucc (1 : Fin 3) : Fin 4) = 1 := rfl
+  have c2 : (Fin.castSucc (2 : Fin 3) : Fin 4) = 2 := rfl
+  have rY : ∀ (a : ℝ) (j : Fin 4), a = foldY h c P j →
+      (((a : ℝ) : ℂ) - (z - h * P)).re = segY h c P z.re j := by
+    intro a j ha; rw [s3b2_argY_re, ha]; unfold segY; ring
+  have rX : ∀ i : Fin 4, (((foldX h c P i + h : ℝ) : ℂ) + (z - h * P)).re = segX h c P z.re i + h := by
+    intro i; rw [s3b2_argX_re]; unfold segX; ring
+  have r3 : (((foldY h c P 3 - 2 * h : ℝ) : ℂ) - (z - h * P)).re = segY h c P z.re 3 - 2 * h := by
+    rw [s3b2_argY_re]; unfold segY; ring
+  rw [s3b2_dZero_eq_args]
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four, c0, c1, c2]
+  have b3 := s3b2_norm_cot_le p3 (r3 ▸ h3)
+  have b0 := s3b2_norm_cot_le p0 ((rY _ 0 rfl) ▸ h0)
+  have b1 := s3b2_norm_cot_le p1 ((rY _ 1 rfl) ▸ h1)
+  have b2 := s3b2_norm_cot_le p2 ((rY _ 2 rfl) ▸ h2)
+  have d0 := s3b2_norm_cot_le q0 ((rX 0) ▸ g0)
+  have d1 := s3b2_norm_cot_le q1 ((rX 1) ▸ g1)
+  have d2 := s3b2_norm_cot_le q2 ((rX 2) ▸ g2)
+  have d3 := s3b2_norm_cot_le q3 ((rX 3) ▸ g3)
+  refine (s3b2_norm8_le _ _ _ _ _ _ _ _).trans ?_
+  simp only [norm_neg]
+  linarith
+
+/-- 锚点：$H(376h)$ 的实部在 $[1.69,\,1.78]$ 内（mpmath 按定义实算 $1.7159291338$）。
+由 `hFn_lattice_sum`，$H(376h)=F_0(373h)/2+F_0(374h)+F_0(375h)$ 减去 $373h$ 处的末项；末项只用
+`hFn_tail_le` 的 $Mh/\pi^2$ 夹住（$M$ 取 $373h$ 竖直线上八个 $1/\sin$ 之和，界约 $0.041$，真实值约 $0.0153$），
+区间宽度由它决定。这条锚点拦得住首项 $1/h$ 一类尺度写错；末项的符号与形式由 `hFn_eq_apPrim`
+（与 Abel–Plana 的对应）钉住，不靠这条锚点。 -/
 theorem hFn_anchor :
-    -0.469093 ≤ (hFn (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373) (stepH 2 401)
-        (stepH 2 401 * ((373 : ℕ) : ℝ)) ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
+    1.69 ≤ (hFn (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373) (stepH 2 401)
+        (stepH 2 401 * ((373 : ℕ) : ℝ)) ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
       (hFn (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373) (stepH 2 401)
-        (stepH 2 401 * ((373 : ℕ) : ℝ)) ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ -0.469092 := by
-  sorry
+        (stepH 2 401 * ((373 : ℕ) : ℝ)) ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ≤ 1.78 := by
+  set c : Fin 6 → ℕ := ![272, 114, 210, 298, 154, 300] with hc
+  have hh := s3b2_stepH_pos (a := 2) (r := 401) (by norm_num) (by norm_num)
+  have hs := s3b2_stepH_2_401
+  have hpl := Real.pi_gt_d6
+  have hpu := Real.pi_lt_d6
+  have hhε : stepH 2 401 < 3 / 10 / 8 := by rw [hs]; linarith
+  -- 由 Abel–Plana：H(376h) − H(373h) = F₀(373h) + F₀(374h) + F₀(375h)
+  have hlat := hFn_lattice_sum (by norm_num : (0 : ℝ) < 3 / 10) hh hhε isMaxRun_witness
+    (k := 376) (by norm_num) (by norm_num)
+  rw [show Finset.Ico 373 376 = {373, 374, 375} by decide, Finset.sum_insert (by decide),
+    Finset.sum_insert (by decide), Finset.sum_singleton] at hlat
+  -- H(373h) 的首项为零，只剩 −F₀/2 与末项
+  set T := Complex.I / (stepH 2 401 : ℂ) * ∫ v in Ioi (0 : ℝ),
+    (fZero (stepH 2 401) c 373 (((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ) + v * Complex.I) -
+      fZero (stepH 2 401) c 373 (((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ) - v * Complex.I)) /
+        (Real.exp (2 * π * v / stepH 2 401) - 1) with hT
+  have h373 : hFn (fZero (stepH 2 401) c 373) (stepH 2 401) (stepH 2 401 * ((373 : ℕ) : ℝ))
+      ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ) =
+      -fZero (stepH 2 401) c 373 ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ) / 2 - T := by
+    unfold hFn
+    simp only [Complex.ofReal_re, Complex.ofReal_im, intervalIntegral.integral_same, mul_zero,
+      add_zero]
+    ring
+  -- 末项：373h 处竖直线上 F₀′ 的模不超过 M（八个 1/sin 之和）
+  obtain ⟨x0, x1, x2, x3⟩ := foldX_anchor
+  obtain ⟨y0, y1, y2, y3⟩ := foldY_anchor
+  set u := π / 401 with hu
+  have hY : ∀ j, segY (stepH 2 401) c 373 (stepH 2 401 * ((373 : ℕ) : ℝ)) j =
+      foldY (stepH 2 401) c 373 j := fun j => by unfold segY; ring
+  have hX : ∀ i, segX (stepH 2 401) c 373 (stepH 2 401 * ((373 : ℕ) : ℝ)) i =
+      foldX (stepH 2 401) c 373 i := fun i => by unfold segX; ring
+  have hre : ∀ s : ℝ, (((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ) + s * Complex.I).re =
+      stepH 2 401 * ((373 : ℕ) : ℝ) := fun s => by simp
+  have hpi : 0 < π := Real.pi_pos
+  have mem : ∀ a m : ℝ, 0 < m → m ≤ a → a ≤ 401 - m → a * π / 401 ∈ Icc (m * π / 401) (π - m * π / 401) :=
+    fun a m _ h1 h2 => ⟨by gcongr, by rw [show π - m * π / 401 = (401 - m) * π / 401 by ring]; gcongr⟩
+  set M := 1 / Real.sin (104 * π / 401) +
+    (1 / Real.sin (64 * π / 401) + 1 / Real.sin (134 * π / 401) + 1 / Real.sin (184 * π / 401)) +
+    (1 / Real.sin (97 * π / 401) + 1 / Real.sin (44 * π / 401) + 1 / Real.sin (72 * π / 401) +
+      1 / Real.sin (172 * π / 401)) with hM
+  have e3 : foldY (stepH 2 401) c 373 3 - 2 * stepH 2 401 = 104 * π / 401 := by rw [y3, hs]; ring
+  have eX0 : foldX (stepH 2 401) c 373 0 + stepH 2 401 = 304 * π / 401 := by rw [x0, hs]; ring
+  have eX1 : foldX (stepH 2 401) c 373 1 + stepH 2 401 = 44 * π / 401 := by rw [x1, hs]; ring
+  have eX2 : foldX (stepH 2 401) c 373 2 + stepH 2 401 = 72 * π / 401 := by rw [x2, hs]; ring
+  have eX3 : foldX (stepH 2 401) c 373 3 + stepH 2 401 = 172 * π / 401 := by rw [x3, hs]; ring
+  set x373 := stepH 2 401 * ((373 : ℕ) : ℝ) with hx373
+  have mY3 : segY (stepH 2 401) c 373 x373 3 - 2 * stepH 2 401 ∈
+      Icc (104 * π / 401) (π - 104 * π / 401) := by
+    rw [hY, e3]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mY0 : segY (stepH 2 401) c 373 x373 0 ∈ Icc (64 * π / 401) (π - 64 * π / 401) := by
+    rw [hY, y0]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mY1 : segY (stepH 2 401) c 373 x373 1 ∈ Icc (134 * π / 401) (π - 134 * π / 401) := by
+    rw [hY, y1]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mY2 : segY (stepH 2 401) c 373 x373 2 ∈ Icc (184 * π / 401) (π - 184 * π / 401) := by
+    rw [hY, y2]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mX0 : segX (stepH 2 401) c 373 x373 0 + stepH 2 401 ∈ Icc (97 * π / 401) (π - 97 * π / 401) := by
+    rw [hX, eX0]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mX1 : segX (stepH 2 401) c 373 x373 1 + stepH 2 401 ∈ Icc (44 * π / 401) (π - 44 * π / 401) := by
+    rw [hX, eX1]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mX2 : segX (stepH 2 401) c 373 x373 2 + stepH 2 401 ∈ Icc (72 * π / 401) (π - 72 * π / 401) := by
+    rw [hX, eX2]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have mX3 : segX (stepH 2 401) c 373 x373 3 + stepH 2 401 ∈
+      Icc (172 * π / 401) (π - 172 * π / 401) := by
+    rw [hX, eX3]; exact mem _ _ (by norm_num) (by norm_num) (by norm_num)
+  have widen : ∀ {a : ℝ} (m : ℝ), 44 ≤ m → a ∈ Icc (m * π / 401) (π - m * π / 401) →
+      a ∈ Icc (44 * π / 401) (π - 44 * π / 401) := fun m hm ha =>
+    Set.Icc_subset_Icc (by gcongr) (by gcongr) ha
+  have hA0 : s3b2_ArgsIn (44 * π / 401) (stepH 2 401) c 373 x373 := by
+    refine ⟨widen _ (by norm_num) mY3, fun j => ?_, fun i => ?_⟩
+    · match j with
+      | 0 => exact widen _ (by norm_num) mY0
+      | 1 => exact widen _ (by norm_num) mY1
+      | 2 => exact widen _ (by norm_num) mY2
+    · match i with
+      | 0 => exact widen _ (by norm_num) mX0
+      | 1 => exact widen _ (by norm_num) mX1
+      | 2 => exact widen _ (by norm_num) mX2
+      | 3 => exact widen _ (by norm_num) mX3
+  have hF : ∀ s : ℝ, ∃ d, HasDerivAt (fZero (stepH 2 401) c 373) d
+      ((x373 : ℂ) + s * Complex.I) ∧ ‖d‖ ≤ M := by
+    intro s
+    have hre' : ((x373 : ℂ) + s * Complex.I).re = x373 := by simp
+    refine ⟨_, s3b2_hasDerivAt_fZero (m := 44 * π / 401) (by positivity) (by rw [hre']; exact hA0), ?_⟩
+    exact s3b2_norm_dZero_le_terms (by positivity) (by positivity) (by positivity) (by positivity)
+      (by positivity) (by positivity) (by positivity) (by positivity)
+      (by rw [hre']; exact mY3) (by rw [hre']; exact mY0) (by rw [hre']; exact mY1)
+      (by rw [hre']; exact mY2) (by rw [hre']; exact mX0) (by rw [hre']; exact mX1)
+      (by rw [hre']; exact mX2) (by rw [hre']; exact mX3)
+  have htail := hFn_tail_le hh hF
+  have hMU : M ≤ 1 / 0.727572732646 + (1 / 0.480654842488 + 1 / 0.867328181770 + 1 / 0.991656580973) +
+      (1 / 0.688875327774 + 1 / 0.337926958918 + 1 / 0.534635598666 + 1 / 0.975176346719) := by
+    have k1 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_104.1
+    have k2 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_64.1
+    have k3 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_134.1
+    have k4 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_184.1
+    have k5 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_97.1
+    have k6 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_44.1
+    have k7 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_72.1
+    have k8 := one_div_le_one_div_of_le (by norm_num) s3b2_sin_172.1
+    linarith
+  have hTb : ‖T‖ ≤ 0.0411 := by
+    refine htail.trans ?_
+    rw [hs, show M * (4 * π / 401) / π ^ 2 = 4 * M / (401 * π) by field_simp,
+      div_le_iff₀ (by positivity)]
+    have : 4 * M ≤ 51.7 := by linarith [hMU, show (1 / 0.727572732646 + (1 / 0.480654842488 +
+      1 / 0.867328181770 + 1 / 0.991656580973) + (1 / 0.688875327774 + 1 / 0.337926958918 +
+      1 / 0.534635598666 + 1 / 0.975176346719) : ℝ) ≤ 12.925 by norm_num]
+    nlinarith
+  have hTre : |T.re| ≤ 0.0411 := (Complex.abs_re_le_norm T).trans hTb
+  have f373 := s3b2_fZero_re_373
+  have f374 := s3b2_fZero_re_374
+  have f375 := s3b2_fZero_re_375
+  rw [← hc, ← hx373] at f373
+  rw [← hc] at f374 f375 hlat
+  have hlre := congrArg Complex.re hlat
+  rw [h373] at hlre
+  simp only [Complex.sub_re, Complex.add_re, Complex.neg_re, Complex.div_ofNat_re] at hlre
+  rw [abs_le] at hTre
+  constructor <;> linarith [f373.1, f373.2, f374.1, f374.2, f375.1, f375.2]
 
-/-- 锚点：$p(373h)=|t_{373}|$，且 $\in[3.328654\cdot10^{18},\,3.328655\cdot10^{18}]$。 -/
+
+/-- 锚点：$p(376h)=|t_{376}|$（段内），且 $\in[2.959453\cdot10^{19},\,2.959455\cdot10^{19}]$
+（mpmath 按 Lean 定义实算 $2.95945400753\cdot10^{19}$，与按 Racah 项直接算的值吻合到 12 位）。 -/
 theorem pFn_anchor :
-    3.328654e18 ≤ ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
+    2.959453e19 ≤ ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
       ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-        ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 3.328655e18 := by
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 2.959455e19 := by
   sorry
 
 /-- 见证：真实段左端点 $x=h(P-\frac12)$ 处的八个角满足 $h_3$ 的前提：Reduced、$S=3\pi$、`NearEdge (2 * ε)`。 -/
