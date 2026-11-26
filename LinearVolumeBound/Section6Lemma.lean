@@ -635,44 +635,103 @@ theorem eRho_three_quarters_lt {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 
 
 /-- 第 480 行：$\operatorname{Li}_2(1/2)$ 不小于前七项之和（各项为正）。 -/
 theorem dilog_half_ge_partial :
-    ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ dilog (1 / 2) := by
-  sorry
+    ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 ≤ dilog (1 / 2) :=
+  Summable.sum_le_tsum _ (fun n _ => div_nonneg (pow_nonneg (by norm_num) _) (by positivity))
+    (s6b1_dilog_summable (by norm_num) (by norm_num))
 
 /-- 第 480 行：$\operatorname{Li}_2(1/2)>582/1000$（前七项之和约 $0.582139$，真值约 $0.582241$）。 -/
 theorem dilog_half_gt : 582 / 1000 < dilog (1 / 2) := by
-  sorry
+  have h := dilog_half_ge_partial
+  have hfin : (582 / 1000 : ℝ) < ∑ n ∈ Finset.range 7, (1 / 2 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 := by
+    norm_num [Finset.sum_range_succ]
+  linarith
 
 /-- 第 480 行：$\operatorname{Li}_2(3/4)$ 不超过前十项加尾项界 $(3/4)^{11}/[11^2(1-3/4)]$。 -/
 theorem dilog_three_quarters_le_partial :
     dilog (3 / 4) ≤ ∑ n ∈ Finset.range 10, (3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 +
       (3 / 4 : ℝ) ^ 11 / (11 ^ 2 * (1 - 3 / 4)) := by
-  sorry
+  have hs := s6b1_dilog_summable (x := (3 / 4 : ℝ)) (by norm_num) (by norm_num)
+  have hsplit : ∑ n ∈ Finset.range 10, (3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 +
+      ∑' i : ℕ, (3 / 4 : ℝ) ^ (i + 10 + 1) / (((i + 10 : ℕ) : ℝ) + 1) ^ 2 = dilog (3 / 4) :=
+    hs.sum_add_tsum_nat_add 10
+  have htail := s6b1_dilog_tail (x := (3 / 4 : ℝ)) (by norm_num) (by norm_num) 10
+  have htb : (3 / 4 : ℝ) ^ (10 + 1) / (((10 : ℕ) : ℝ) + 1) ^ 2 * (1 - 3 / 4)⁻¹ =
+      (3 / 4 : ℝ) ^ 11 / (11 ^ 2 * (1 - 3 / 4)) := by
+    norm_num
+  linarith
 
 /-- 第 480 行：$\operatorname{Li}_2(3/4)<979/1000$（前十项加尾项约 $0.978886$，真值约 $0.978469$）。 -/
 theorem dilog_three_quarters_lt : dilog (3 / 4) < 979 / 1000 := by
-  sorry
+  have h := dilog_three_quarters_le_partial
+  have hfin : ∑ n ∈ Finset.range 10, (3 / 4 : ℝ) ^ (n + 1) / ((n : ℝ) + 1) ^ 2 +
+      (3 / 4 : ℝ) ^ 11 / (11 ^ 2 * (1 - 3 / 4)) < 979 / 1000 := by
+    norm_num [Finset.sum_range_succ]
+  linarith
 
 /-- 第 480 行：$\log2=2\sum_{j\ge0}3^{-2j-1}/(2j+1)$。 -/
 theorem hasSum_log_two :
     HasSum (fun j : ℕ => 2 * ((1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1))) (Real.log 2) := by
-  sorry
+  have h := Real.hasSum_log_one_add_inv (a := (1 : ℝ)) one_pos
+  have e1 : (1 : ℝ) + (1 : ℝ)⁻¹ = 2 := by norm_num
+  rw [e1] at h
+  convert h using 1
+  funext j
+  ring
 
 /-- 第 480 行：取前四项加几何余项。余项 $2\sum_{j\ge4}3^{-2j-1}/(2j+1)\le2\cdot\frac{3^{-9}}{9}\cdot\frac{1}{1-1/9}$。 -/
 theorem log_two_partial_bounds :
     2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) ≤ Real.log 2 ∧
       Real.log 2 ≤ 2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) +
         2 * ((1 / 3 : ℝ) ^ 9 / 9 / (1 - 1 / 9)) := by
-  sorry
+  have hfac : 2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) =
+      ∑ j ∈ Finset.range 4, 2 * ((1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1)) := by
+    rw [Finset.mul_sum]
+  have hnn : ∀ j : ℕ, 0 ≤ 2 * ((1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1)) :=
+    fun j => by positivity
+  have hL := sum_le_hasSum (Finset.range 4) (fun j _ => hnn j) hasSum_log_two
+  have ht := (hasSum_nat_add_iff' 4).mpr hasSum_log_two
+  have hgeo := (hasSum_geometric_of_lt_one (r := (1 / 9 : ℝ)) (by norm_num) (by norm_num)).mul_left
+    (2 * ((1 / 3 : ℝ) ^ 9 / 9))
+  have hle : ∀ n : ℕ, 2 * ((1 / 3 : ℝ) ^ (2 * (n + 4) + 1) / (2 * ((n + 4 : ℕ) : ℝ) + 1)) ≤
+      2 * ((1 / 3 : ℝ) ^ 9 / 9) * (1 / 9 : ℝ) ^ n := by
+    intro n
+    have hp : (1 / 3 : ℝ) ^ (2 * (n + 4) + 1) = (1 / 3 : ℝ) ^ 9 * (1 / 9 : ℝ) ^ n := by
+      rw [show (1 / 9 : ℝ) = (1 / 3) ^ 2 by norm_num, ← pow_mul, ← pow_add]
+      congr 1
+      ring
+    have hden : (9 : ℝ) ≤ 2 * ((n + 4 : ℕ) : ℝ) + 1 := by
+      push_cast
+      nlinarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+    have hpos : (0 : ℝ) ≤ (1 / 3 : ℝ) ^ 9 * (1 / 9 : ℝ) ^ n := by positivity
+    have key : (1 / 3 : ℝ) ^ 9 * (1 / 9 : ℝ) ^ n / (2 * ((n + 4 : ℕ) : ℝ) + 1) ≤
+        (1 / 3 : ℝ) ^ 9 * (1 / 9 : ℝ) ^ n / 9 :=
+      div_le_div_of_nonneg_left hpos (by norm_num) hden
+    rw [hp]
+    linarith [key]
+  have hT := hasSum_le hle ht hgeo
+  have hval : 2 * ((1 / 3 : ℝ) ^ 9 / 9) * (1 - 1 / 9)⁻¹ = 2 * ((1 / 3 : ℝ) ^ 9 / 9 / (1 - 1 / 9)) := by
+    ring
+  rw [hfac]
+  constructor
+  · linarith [hL]
+  · linarith [hT, hval]
 
 /-- 第 480 行：$693/1000<\log2<694/1000$。 -/
 theorem log_two_bounds_series : 693 / 1000 < Real.log 2 ∧ Real.log 2 < 694 / 1000 := by
-  sorry
+  obtain ⟨hl, hu⟩ := log_two_partial_bounds
+  have hfin : (693 / 1000 : ℝ) < 2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) ∧
+      2 * ∑ j ∈ Finset.range 4, (1 / 3 : ℝ) ^ (2 * j + 1) / (2 * (j : ℝ) + 1) +
+        2 * ((1 / 3 : ℝ) ^ 9 / 9 / (1 - 1 / 9)) < 694 / 1000 := by
+    norm_num [Finset.sum_range_succ]
+  constructor
+  · linarith [hfin.1]
+  · linarith [hfin.2]
 
 /-- 第 480 行：两个仿射端点的数值上界 $4.112$ 与 $4.12675$ 都小于 $413/100$。 -/
 theorem low_endpoint_nums :
     (93 / 25 : ℝ) + 7 * (694 - 582) / 2000 < 413 / 100 ∧
       (79 / 20 : ℝ) + 7 * (2 * 979 - 2 * 582 - 693) / 4000 < 413 / 100 := by
-  sorry
+  constructor <;> norm_num
 
 /-- 第 480 行的结论：低径向段 $\rho\in[0,3/4]$ 上 $E_\rho<413/100$。 -/
 theorem eRho_low_lt {ρ : ℝ} (hρ : ρ ∈ Icc 0 (3 / 4)) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0)
