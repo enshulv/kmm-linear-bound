@@ -16,9 +16,10 @@ public import Mathlib.Data.Fintype.Pi
 
 - 文献定理：原稿引用的文献里的定理，每个字段对应一个具体定理，注释写出处与原稿行号。放在 `Sec2Literature`、
   `Sec3Literature`、`GeomLiterature`，打包为 `LiteraturePremises`。
-- 标准事实：教科书里的一般结果（Gauss–Bonnet 公式、球冠面积、Euler 公式的推论、晶格覆盖半径与外接圆半径、
-  Poincaré 距离公式等），按一般形式陈述，注释写「标准事实」与一个出处。第 8、9 节的标准事实是结构 `GeomStandard`，
-  作为字段 `std` 放在 `GeomLiterature` 里。原稿套用它们算出的具体式子不是前提，写成定理照原稿的步骤推出。
+- 标准事实：教科书里的一般结果（Gauss–Bonnet 公式、直角球面三角形的边角关系、小圆的弧长与测地曲率、球冠面积、
+  Euler 公式的推论、晶格覆盖半径与外接圆半径、Poincaré 距离公式等），按一般形式陈述，注释写「标准事实」与一个出处。
+  第 8、9 节的标准事实是结构 `GeomStandard`，作为字段 `std` 放在 `GeomLiterature` 里。原稿套用它们算出的具体式子
+  （例如透镜面积 $O$）不是前提，写成定理照原稿的步骤推出。
 - 作者未形式化的论证：作者自己的几何、拓扑、组合论证，以及作者对钻孔过程、网、剖分的构造本身，本形式化未机器验证。
   放在 `Sec2Author`、`GeomAuthor`，打包为 `AuthorArgumentsUnverified`；每个字段的注释写原稿行号与原文。
 
@@ -253,6 +254,10 @@ structure KnotData where
   linkVerts : NetPt → ℕ
   /-- 尖点的链环（理想顶点周围的环面三角剖分）的顶点数。 -/
   cuspLinkVerts : Cusp → ℕ
+  /-- 「存在 $p$ 个顶点、$f$ 个三角形的二维球面三角剖分」（不透明谓词）。 -/
+  IsSphereTriangulation : ℕ → ℕ → Prop
+  /-- 「存在 $p$ 个顶点、$f$ 个三角形的环面三角剖分」（不透明谓词）。 -/
+  IsTorusTriangulation : ℕ → ℕ → Prop
   /-- 骨架坍缩后几乎单骨架的真顶点数。 -/
   trueVerts : ℕ
   /-- $P$（的紧核）的复杂度 $c(P)$：单 spine 的最少真顶点数（Martelli 的记号）。 -/
@@ -522,8 +527,10 @@ def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : 
 
 教科书里的一般结果，按一般形式陈述；每个字段的注释写「标准事实」与一个出处。原稿套用这些结果算出的具体式子
 （覆盖半径公式代入参数、透镜面积、球冠并的面积估计、四面体角的双计数）不在这里，写成 `Proposition91.lean` 里的定理，
-从这些字段照原稿的步骤推出。平面晶格与单位球面的具体对象见 `GeomStandardDefs.lean`；球面透镜与链环三角剖分
-没有在 Lean 里构造，以 `KnotData` 的数据（`lensExt`、`linkVerts` 等）代表，字段断言标准结果对这些数据成立。 -/
+从这些字段照原稿的步骤推出。平面晶格与单位球面的具体对象见 `GeomStandardDefs.lean`。球面透镜没有在 Lean 里构造，
+以 `KnotData` 的数据（`lensExt`、`lensArc` 等）代表，字段断言 Gauss–Bonnet 公式、边角关系、小圆的弧长与测地曲率对这些
+数据成立；透镜面积 $O$ 不在任何字段里，由 `lens_overlap` 推出。三角剖分以不透明谓词 `IsSphereTriangulation`、
+`IsTorusTriangulation` 代表，这里只写面数公式的一般形式，「链环是这样的三角剖分」是作者字段。 -/
 
 /-- 第 8、9 节用到的标准事实。 -/
 structure GeomStandard (D : KnotData) : Prop where
@@ -536,9 +543,8 @@ structure GeomStandard (D : KnotData) : Prop where
     CoversWithin (latticeOf b₁ b₂) (triCircumRadSq b₁ b₂)
   /-- 标准事实：单位球面的面积为 $4\pi$（`sphereArea_univ` 已证）。 -/
   sphere_area : sphereArea Set.univ = ENNReal.ofReal (4 * π)
-  /-- 关于单位球面面积测度的标准事实（球冠面积、透镜面积、透镜面积的单调性），与纽结数据无关，见 `SphereFacts`。
-  命题 9.1 的推导只用其中的球冠面积。 -/
-  sphere : SphereFacts
+  /-- 标准事实：单位球面上的球冠面积公式，与纽结数据无关，见 `SphereCapArea`。 -/
+  sphere_cap : SphereCapArea
   /-- 标准事实：冠心角距不小于 $2\alpha$ 的两个角半径 $\alpha$ 的球冠内部不交，交集面积为 $0$（球面距离的三角不等式；
   `sphCap_inter_eq_empty` 已证）。 -/
   cap_inter_null : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 ≤ α →
@@ -575,12 +581,11 @@ structure GeomStandard (D : KnotData) : Prop where
   right_triangle_cos : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
     0 ≤ D.lensHalfCenter ϑ ∧ D.lensHalfCenter ϑ ≤ π / 2 ∧
       Real.cos (D.lensHalfCenter ϑ) = Real.tan (ϑ / 2) / Real.tan (Real.arcsin capU)
-  /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的球面三角剖分有 $2p-4$ 个三角形。用于有限网点 $v$ 的链环，
-  它的三角形就是落在 $v$ 的四面体角。出处：M. A. Armstrong, *Basic Topology*，第 7 章（节号待查）。 -/
-  sphere_link : ∀ v : D.NetPt, D.linkTris v + 4 = 2 * D.linkVerts v
-  /-- 标准事实（Euler 公式的推论）：环面三角剖分的三角形数是顶点数的两倍。用于尖点的链环，它的三角形就是落在该理想顶点的
-  四面体角。出处同上。 -/
-  torus_link : ∀ c : D.Cusp, D.cuspLinkTris c = 2 * D.cuspLinkVerts c
+  /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的二维球面三角剖分有 $2p-4$ 个三角形。出处：M. A. Armstrong,
+  *Basic Topology*，第 7 章（节号待查）。 -/
+  sphere_triangulation_faces : ∀ p f : ℕ, D.IsSphereTriangulation p f → f + 4 = 2 * p
+  /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的环面三角剖分有 $2p$ 个三角形。出处同上。 -/
+  torus_triangulation_faces : ∀ p f : ℕ, D.IsTorusTriangulation p f → f = 2 * p
   /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：
   $\sinh(d/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，
   第 4.5 节（节号待查）。 -/
@@ -807,6 +812,11 @@ structure GeomAuthor (D : KnotData) : Prop where
   每段弧的张角是冠心处那个角的两倍；切线垂直于半径，角点处的外转角等于两条半径的夹角，是角点处那个角的两倍。 -/
   lens_isosceles : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
     D.lensExt ϑ = 2 * D.lensHalfCorner ϑ ∧ D.lensArc ϑ = 2 * D.lensHalfCenter ϑ
+  /-- 原稿第 760 行「非顶层点 $v$ 的球面链环」：有限网点 $v$ 的链环是二维球面的三角剖分，三角形就是落在 $v$ 的四面体角。 -/
+  link_is_sphere : ∀ v : D.NetPt, D.IsSphereTriangulation (D.linkVerts v) (D.linkTris v)
+  /-- 原稿第 760 行「每个含理想顶点的四面体底面为顶层环面三角形」：尖点的链环是环面的三角剖分，三角形就是落在该理想顶点的
+  四面体角。 -/
+  cusp_link_is_torus : ∀ c : D.Cusp, D.IsTorusTriangulation (D.cuspLinkVerts c) (D.cuspLinkTris c)
   /-- 原稿第 760 行：「非顶层点 $v$ 的球面链环有 $k_v$ 个顶点，顶层点另多一个理想点方向」。 -/
   link_vertices : ∀ v : D.NetPt, D.linkVerts v = D.kv v + if (D.topCusp v).isSome then 1 else 0
   /-- 原稿第 760 行：「每个含理想顶点的四面体底面为顶层环面三角形」：尖点链环的顶点是该尖点的顶层网点。 -/

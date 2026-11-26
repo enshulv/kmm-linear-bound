@@ -652,7 +652,7 @@ theorem cap_union : ∀ v : D.NetPt,
     intro h
     have hc : 0 ≤ 2 * π * (1 - Real.cos (Real.arcsin capU)) :=
       mul_nonneg (by positivity) (by linarith [Real.cos_le_one (Real.arcsin capU)])
-    rw [MeasureTheory.measureReal_def, std.sphere.cap_area _ (hne h) _ hα0 hαπ, ENNReal.toReal_ofReal hc]
+    rw [MeasureTheory.measureReal_def, std.sphere_cap.cap_area _ (hne h) _ hα0 hαπ, ENNReal.toReal_ofReal hc]
     rfl
   have hlens0 : 0 ≤ lensArea := by
     have := (capArea_lensArea_bounds).2.2.1
@@ -780,18 +780,18 @@ private theorem n3g_idealCorners_sum : ∑ t, D.idealCorners t = D.idealTetCount
 
 /-- 原稿第 760 行：「每个含理想顶点的四面体底面为顶层环面三角形，环面三角剖分的三角形数恰为顶点数两倍，
 故含理想顶点的四面体共 $2b$ 个」。含理想顶点的四面体数等于理想角数（`n3g_idealCorners_sum`），理想角数是各尖点链环
-（环面）的三角形数之和（标准事实 `torus_link`），链环的顶点是该尖点的顶层网点。 -/
+（环面）的三角形数之和（作者字段 `cusp_link_is_torus` 与标准事实 `torus_triangulation_faces`），链环的顶点是该尖点的顶层网点。 -/
 theorem ideal_tetra_count : D.idealTetCount = 2 * D.topNum := by
   classical
   rw [← n3g_idealCorners_sum D au, ← n3g_ideal_corners_eq D, n3g_topNum_eq D, Finset.mul_sum]
   apply Finset.sum_congr rfl
   intro c _
-  rw [lit.std.torus_link c, au.cusp_link_vertices c]
+  rw [lit.std.torus_triangulation_faces _ _ (au.cusp_link_is_torus c), au.cusp_link_vertices c]
 
 /-- 原稿第 760 行：「按入射重数逐有限顶点计数四面体角（允许同一四面体的多个角投影至同一商顶点），
 得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$」。按四面体数：$4M$ 个角减去 $2b$ 个理想角（`ideal_tetra_count`，每个含理想顶点的
 四面体恰有一个理想角）；按有限顶点数：非顶层点贡献 $2k_v-4$、顶层点 $2(k_v+1)-4$（球面三角剖分的三角形数，
-标准事实 `sphere_link`）。 -/
+作者字段 `link_is_sphere` 与标准事实 `sphere_triangulation_faces`）。 -/
 theorem corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.topNum : ℝ)) =
     2 * ∑ v, (D.kv v : ℝ) - 4 * (Fintype.card D.NetPt : ℝ) + 2 * D.topNum := by
   classical
@@ -805,7 +805,7 @@ theorem corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.t
   -- 按有限顶点数：落在有限网点的角数 = $\sum_v(2k_v-4)+2b$
   have hlink : ∀ v, (D.linkTris v : ℝ) = 2 * D.kv v + 2 * (if (D.topCusp v).isSome then (1 : ℝ) else 0) - 4 := by
     intro v
-    have h1 := lit.std.sphere_link v
+    have h1 := lit.std.sphere_triangulation_faces _ _ (au.link_is_sphere v)
     rw [au.link_vertices v] at h1
     have h2 : ((D.linkTris v + 4 : ℕ) : ℝ) = ((2 * (D.kv v + if (D.topCusp v).isSome then 1 else 0) : ℕ) : ℝ) := by
       rw [h1]

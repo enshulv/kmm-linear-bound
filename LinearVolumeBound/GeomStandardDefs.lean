@@ -12,8 +12,8 @@ public import Mathlib.Geometry.Euclidean.Angle.Unoriented.TriangleInequality
 `GeomStandard`（`KnotPremises.lean`）的字段是教科书事实的一般形式。本文件给出这些字段提到的具体对象：
 
 - 平面晶格 `latticeOf`、覆盖关系 `CoversWithin`、覆盖半径平方 `covRadSq`、三角形外接圆半径平方 `triCircumRadSq`；
-- 单位球面上的开球冠 `sphCap` 与球面面积测度 `sphereArea`，球面透镜面积公式 `lensFormula`；
-- `SphereFacts`：关于 `sphereArea` 的三条标准事实（球冠面积、透镜面积、透镜面积随冠心角距单调），与纽结数据无关；
+- 单位球面上的开球冠 `sphCap` 与球面面积测度 `sphereArea`；
+- `SphereCapArea`：关于 `sphereArea` 的球冠面积公式，与纽结数据无关；
 - 两条与纽结无关的计数引理：有限测度下的容斥下界 `bonferroni_two`，对称关系的有序对计数为偶数 `even_card_offDiag_symm`。
 
 另外证了平面晶格那条标准事实本身（`lattice_covers_circumradius`），只供玩具模型满足 `GeomStandard` 用；主链照验证者的裁定
@@ -283,44 +283,13 @@ theorem sphCap_anchor :
     rw [InnerProductGeometry.angle_neg_left, InnerProductGeometry.angle_self hne] at h
     linarith [Real.pi_pos]
 
-/-- 两个角半径 $\alpha\in(0,\pi/2)$ 的球冠在冠心角距 $\vartheta$ 时的交集面积公式：$\vartheta<2\alpha$ 时为
-$2\pi-4\cos\alpha\arccos\frac{\tan(\vartheta/2)}{\tan\alpha}-4\arcsin\frac{\sin(\vartheta/2)}{\sin\alpha}$（Gauss–Bonnet 公式），
-否则为 $0$。 -/
-noncomputable def lensFormula (α ϑ : ℝ) : ℝ :=
-  if ϑ < 2 * α then
-    2 * π - 4 * Real.cos α * Real.arccos (Real.tan (ϑ / 2) / Real.tan α) -
-      4 * Real.arcsin (Real.sin (ϑ / 2) / Real.sin α)
-  else 0
-
-/-- 锚点：$\alpha=\pi/4$ 时，冠心角距 $0$ 的值是整个球冠面积 $2\pi(1-\cos\alpha)$，冠心角距 $\pi/2$ 的值为 $0$。 -/
-theorem lensFormula_anchor :
-    lensFormula (π / 4) 0 = 2 * π * (1 - Real.cos (π / 4)) ∧ lensFormula (π / 4) (π / 2) = 0 := by
-  constructor
-  · have hc : (0 : ℝ) < 2 * (π / 4) := by linarith [Real.pi_pos]
-    unfold lensFormula
-    simp only [hc, ↓reduceIte, zero_div, Real.tan_zero, Real.sin_zero, Real.arccos_zero, Real.arcsin_zero]
-    ring
-  · have hc : ¬ π / 2 < 2 * (π / 4) := by linarith
-    unfold lensFormula
-    simp only [hc, ↓reduceIte]
-
-/-- 关于单位球面面积测度 `sphereArea` 的标准事实，与纽结数据无关。`GeomStandard` 以字段 `sphere` 包含它；
-玩具模型的见证以它为前提，它写对与否靠对照教科书，不靠玩具模型。 -/
-structure SphereFacts : Prop where
+/-- 关于单位球面面积测度 `sphereArea` 的标准事实：球冠面积公式，与纽结数据无关。`GeomStandard` 以字段 `sphere_cap`
+包含它；玩具模型的见证以它为前提。 -/
+structure SphereCapArea : Prop where
   /-- 标准事实（Archimedes）：角半径 $\alpha\in[0,\pi]$ 的球冠面积为 $2\pi(1-\cos\alpha)$。出处：Archimedes《论球与圆柱》
   第 I 卷命题 42、43（编号依版本，待查）。 -/
   cap_area : ∀ e : EuclideanSpace ℝ (Fin 3), e ≠ 0 → ∀ α : ℝ, 0 ≤ α → α ≤ π →
     sphereArea (sphCap e α) = ENNReal.ofReal (2 * π * (1 - Real.cos α))
-  /-- 标准事实：两个角半径 $\alpha\in(0,\pi/2)$ 的球冠的交集面积等于 `lensFormula`（冠心角距小于 $2\alpha$ 时由
-  Gauss–Bonnet 公式、小圆的测地曲率与直角球面三角形的边角关系算出，否则两球冠不交）。出处：M. P. do Carmo,
-  *Differential Geometry of Curves and Surfaces*，第 4-5 节（Gauss–Bonnet 定理），节号待查。 -/
-  lens_area : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 < α → α < π / 2 →
-    sphereArea (sphCap e α ∩ sphCap f α) = ENNReal.ofReal (lensFormula α (InnerProductGeometry.angle e f))
-  /-- 标准事实：两个全等球冠的交集面积随冠心角距单调不增，即 `lensFormula α` 在 $[0,\pi]$ 上单调不增
-  （对公式求导可验证，导数为 $2(\cos^2\alpha-\cos^2(\vartheta/2))/(\cos(\vartheta/2)\sqrt{\sin^2\alpha-\sin^2(\vartheta/2)})$）。
-  出处待查。 -/
-  lens_antitone : ∀ α : ℝ, 0 < α → α < π / 2 → ∀ ϑ₁ ϑ₂ : ℝ, 0 ≤ ϑ₁ → ϑ₁ ≤ ϑ₂ → ϑ₂ ≤ π →
-    lensFormula α ϑ₂ ≤ lensFormula α ϑ₁
 
 /-! ### 计数引理 -/
 
