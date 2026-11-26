@@ -371,4 +371,33 @@ theorem sixjAbs_le_cStar (a : ℕ) (ha : 1 ≤ a) :
   obtain ⟨ε, hε, hb⟩ := threeRealBounds_cStar
   exact sixjAbs_le_of_three_bounds a ha hε cStar_nonneg hb
 
+/-- 原稿第 157 至 161 行的命题 3.1 原式：存在仅依赖于 $a$ 的常数 $C_a,b_a$，使得每个可容许着色的对称量子 $6j$-符号均满足
+$|\{6j\}_q|\le C_a r^{b_a}\exp(4.130682/h)$，$h=2\pi a/r$。
+
+原文：「存在仅依赖于 $a$ 的常数 $C_a,b_a$，使得每个可容许着色的对称量子 $6j$-符号均满足
+$|\{6j\}_q|\le C_a r^{b_a}\exp(4.130682/h)$。」
+
+本陈述的对象是式 (3.1) 的 $\lvert\sum_k t_k\rvert$，即 `sixjAbs`（`RacahSum.lean`）。$\lvert\{6j\}_q\rvert$ 与它的联系是原稿第 169 行的 Racah 公式：
+文献 [5] 第 3.1 节对 $a=1$ 的陈述是 `Sec3Literature.racah`，原稿第 169 行对 $a=2^k$ 用到的那一步是作者字段 `Sec2Author.racah_pow_two`，两者都是前提字段，不在本陈述之内。
+$r$ 为奇数、$r\ge3$、与 $a$ 互素，以及 $a\ge1$ 的量词与 `sixjAbs_le_cStar` 相同，来自第 3 节的设定，原稿第 157 行那句本身没有写出。
+
+证明：`sixjAbs_le_cStar` 只给出常数 $C_a$ 的存在，其符号未定，故取 $\max(C_a,0)$，使 $\exp$ 的指数换算不改变不等号方向。
+照原稿第 259 行的归结与第 577 行的汇总，第 3 节的三类实函数上界都以 $C_*$ 为界（`threeRealBounds_cStar`），而 $C_*<4.130682$（`cStar_lt`），
+$\exp$ 单调且 $h>0$（`s3a_stepH_pos`），由此得到右端的 $4.130682/h$。 -/
+theorem proposition_3_1 (a : ℕ) (ha : 1 ≤ a) :
+    ∃ Ca ba : ℝ, ∀ r : ℕ, Odd r → 3 ≤ r → Nat.Coprime a r → ∀ c : Fin 6 → ℕ, Admissible r c →
+      sixjAbs a r c ≤ Ca * (r : ℝ) ^ ba * Real.exp ((4130682 / 1000000) / stepH a r) := by
+  obtain ⟨Ca, ba, hC⟩ := sixjAbs_le_cStar a ha
+  refine ⟨max Ca 0, ba, fun r hodd h3 hcop c hadm => ?_⟩
+  have hrnn : (0 : ℝ) ≤ (r : ℝ) ^ ba := Real.rpow_nonneg (Nat.cast_nonneg r) ba
+  have hh : 0 < stepH a r := s3a_stepH_pos ha h3
+  have hexp : Real.exp (cStar / stepH a r) ≤ Real.exp ((4130682 / 1000000) / stepH a r) :=
+    Real.exp_le_exp.2 (div_le_div_of_nonneg_right cStar_lt.le hh.le)
+  calc sixjAbs a r c ≤ Ca * (r : ℝ) ^ ba * Real.exp (cStar / stepH a r) := hC r hodd h3 hcop c hadm
+    _ ≤ max Ca 0 * (r : ℝ) ^ ba * Real.exp (cStar / stepH a r) :=
+        mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_max_left Ca 0) hrnn)
+          (Real.exp_nonneg _)
+    _ ≤ max Ca 0 * (r : ℝ) ^ ba * Real.exp ((4130682 / 1000000) / stepH a r) :=
+        mul_le_mul_of_nonneg_left hexp (mul_nonneg (le_max_right Ca 0) hrnn)
+
 end LinearVolumeBound

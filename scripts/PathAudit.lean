@@ -266,6 +266,9 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.spatial_dist_sq_eq, "原稿第 607 行式 (8.1)：空间坐标差的范数"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.gauss_bonnet_lens, "原稿第 744 行：透镜面积由 Gauss–Bonnet 推出，不是前提"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomAuthor.lens_isosceles, "原稿第 744 行：由球面等腰三角形"⟩,
+  -- 命题 3.1 原式（原稿第 157 至 161 行）不在主链上，白名单见 `offMainChainRoots`
+  ⟨`LinearVolumeBound.proposition_3_1, `LinearVolumeBound.sixjAbs_le_cStar, "原稿第 259、577 行：原式由加强版命题 3.1 推出"⟩,
+  ⟨`LinearVolumeBound.proposition_3_1, `LinearVolumeBound.cStar_lt, "原稿第 577 行：$C_*<4.130682$"⟩,
   -- 主链连接：`main_theorem` 直接钉住下列步骤，原稿位置取自同名根的既有行或其证明体
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.pFn_lattice, "原稿第 225 行：$p(hk)=|t_k|$ 经 $H$ 的格点和"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.hFn_lattice_sum, "原稿第 225 行：由有限区间 Abel–Plana 公式"⟩,
@@ -372,6 +375,7 @@ def mainRoot : Name := `LinearVolumeBound.main_theorem
 /-- 不在主定理链上的根，各附一句理由。结构自检对这些根免检（见 `#path_audit`）。 -/
 def offMainChainRoots : List (Name × String) := [
   (`LinearVolumeBound.prop51_one, "命题 5.1(1) 的原样陈述（$G<g_*$）。主链上的对应物是 `cStar_eq`、`cStar_lt`，不经它"),
+  (`LinearVolumeBound.proposition_3_1, "命题 3.1 原式（原稿第 157 至 161 行，常数 $4.130682$）。主链用的是加强版 `sixjAbs_le_cStar`（常数 $C_*$），定理 1.2 不经它"),
   (`LinearVolumeBound.prop51_three, "命题 5.1(3) 的原样陈述（$3b+b-4\\pi u<g_*$）。定理 1.2 的汇总用的是 $\\le C_*$ 的加强版（`prop51_three_le_cStar`），不经它"),
   (`LinearVolumeBound.main_short, "短版主定理（原稿第 75、805 行，$L(K)<34800\\,V_K$）。定理 1.2 写成与它同形，但证明不经过它"),
   (`LinearVolumeBound.not_isLocalMin_fRho, "极小点版本，由奇对称性从 `not_isLocalMax_fRho` 推出。定理 1.2 只用极大点版本，本身没有引用处")
