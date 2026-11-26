@@ -2,6 +2,7 @@ module
 
 public import LinearVolumeBound.Section5Interior
 public import LinearVolumeBound.Section5Numeric
+public import LinearVolumeBound.Section5NumericN2
 
 /-!
 # 第 5 节：命题 5.1(1) 的边界、根的表、Taylor 余项与 $C_*$（原稿第 48、362、385 至 392、577 行：最大值骨架、四条边界、根的表与 Taylor 余项、$C_*$ 与 $Z_*$）
@@ -57,11 +58,22 @@ noncomputable def MConst : ℝ :=
 
 /-- 锚点：$J(\pi/2)=\pi u/2\approx0.304734$。 -/
 theorem JFn_pi_div_two : 3047 / 10000 < JFn (π / 2) ∧ JFn (π / 2) < 3048 / 10000 := by
-  sorry
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have hu : uConst = 97 / 500 := rfl
+  unfold JFn
+  rw [lobachevsky_pi_div_two, hu]
+  constructor <;> linarith
 
 /-- 锚点：$J(\pi/6)=-\Lambda(\pi/6)+\pi u/6\approx-0.405893$。$\Lambda(t)$ 的系数由此钉住（理由同 `GFn_pi_div_six`）。 -/
 theorem JFn_pi_div_six : -4059 / 10000 < JFn (π / 6) ∧ JFn (π / 6) < -4058 / 10000 := by
-  sorry
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have hL := lobachevsky_pi_div_six_sharp
+  have hu : uConst = 97 / 500 := rfl
+  unfold JFn
+  rw [hu]
+  constructor <;> linarith [hL.1, hL.2]
 
 /-- 第 385 行：「$J'(t)=\log(2\sin t)+u$」，$0<t<\pi$。 -/
 theorem hasDerivAt_JFn {t : ℝ} (h0 : 0 < t) (h1 : t < π) :
@@ -213,12 +225,13 @@ $-2.8<G(s_0,t_0)<-2.6$。 -/
 theorem quartic_table_row_one {Z : ℝ} (hZ : Z ∈ Ioo (38637 / 100000 : ℝ) (38639 / 100000)) :
     s0Of Z ∈ Ioo (159 / 1000 : ℝ) (161 / 1000) ∧ t0Of Z ∈ Ioo (98 / 1000 : ℝ) (100 / 1000) ∧
       (quarticZ Z = 0 → -28 / 10 < GFn (s0Of Z) (t0Of Z) ∧ GFn (s0Of Z) (t0Of Z) < -26 / 10) := by
-  sorry
+  obtain ⟨hs, ht⟩ := s5n2_s0_t0_row_one hZ
+  exact ⟨hs, ht, fun _ => s5n2_GFn_row_one_bounds hs ht⟩
 
 /-- 表第二行的区间：$Z\in(1.79172,1.79174)$ 时 $s_0\in(0.829,0.831)$、$t_0\in(1.727,1.729)$。 -/
 theorem quartic_table_row_two {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000)) :
     s0Of Z ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) ∧ t0Of Z ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by
-  sorry
+  exact s5n2_s0_t0_row_two hZ
 
 /-- 辅助：四次方程的任一正根 $Z$ 给出的 $(s_0(Z),t_0(Z))$ 是 $G$ 的内部驻点。
 记 $B=\sqrt Z$、$\kappa=B/(2a)$：四次方程给出 $1-\cos^2s_0=(Z/(2a))^2$、$1-\cos^2t_0=(B^3/(2a))^2$，
@@ -346,7 +359,13 @@ theorem cStar_gt_of_GFn_rational_point
 theorem abs_cot_lt_two_of_mem {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 / 1000))
     (ht : t ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000)) :
     |Real.cot s| < 2 ∧ |Real.cot t| < 2 ∧ |Real.cot (s + t)| < 2 := by
-  sorry
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  obtain ⟨hs1, hs2⟩ := hs
+  obtain ⟨ht1, ht2⟩ := ht
+  exact ⟨s5n2_abs_cot_lt_two (by linarith) (by linarith),
+    s5n2_abs_cot_lt_two (by linarith) (by linarith),
+    s5n2_abs_cot_lt_two (by linarith) (by linarith)⟩
 
 /-- $G_{ss}=-3\cot s+6\cot(s+t)$：`hasDerivAt_GFn_fst` 的导数式再对 $s$ 求导。 -/
 theorem hasDerivAt_GFn_ss {s t : ℝ} (hs : Real.sin s ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
@@ -392,7 +411,62 @@ theorem GFn_second_partials_le {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (8
 theorem GFn_taylor_row_two {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (831 / 1000))
     (ht : t ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000)) (hst : IsInteriorStationaryG s t) :
     |GFn (830 / 1000) (1728 / 1000) - GFn s t| ≤ 29 / 1000000 := by
-  sorry
+  obtain ⟨-, -, -, hGs, hGt⟩ := hst
+  have ha := s5a_pi_gt
+  have hs₁ : (830 / 1000 : ℝ) ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) := by norm_num
+  have ht₁ : (1728 / 1000 : ℝ) ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by norm_num
+  -- 矩形内 $\sin s,\sin t,\sin(s+t)$ 都不为零
+  have sin_s : ∀ x ∈ Ioo (829 / 1000 : ℝ) (831 / 1000), Real.sin x ≠ 0 := fun x hx =>
+    (Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2])).ne'
+  have sin_t : ∀ y ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000), Real.sin y ≠ 0 := fun y hy =>
+    (Real.sin_pos_of_pos_of_lt_pi (by linarith [hy.1]) (by linarith [hy.2])).ne'
+  have sin_st : ∀ x ∈ Ioo (829 / 1000 : ℝ) (831 / 1000), ∀ y ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000),
+      Real.sin (x + y) ≠ 0 := fun x hx y hy =>
+    (Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1, hy.1]) (by linarith [hx.2, hy.2])).ne'
+  have memt := fun y (hy : y ∈ uIcc t (1728 / 1000 : ℝ)) => s5n2_mem_Ioo_of_uIcc ht ht₁ hy
+  have mems := fun x (hx : x ∈ uIcc s (830 / 1000 : ℝ)) => s5n2_mem_Ioo_of_uIcc hs hs₁ hx
+  -- 沿 $t$ 方向（$s$ 固定）：一阶项 $G_t(s,t)=0$，二阶项 $\lvert G_{tt}\rvert\le16$
+  have hA := s5n2_taylor_two (f := fun y => GFn s y)
+    (f' := fun y => -2 * Real.log |2 * Real.sin y| + 6 * Real.log |2 * Real.sin (s + y)| + 4 * uConst)
+    (f'' := fun y => -2 * Real.cot y + 6 * Real.cot (s + y)) (x₀ := t) (x₁ := 1728 / 1000) (K := 16)
+    (fun y hy => hasDerivAt_GFn_snd (sin_t y (memt y hy)) (sin_st s hs y (memt y hy)))
+    (fun y hy => hasDerivAt_GFn_tt (sin_t y (memt y hy)) (sin_st s hs y (memt y hy)))
+    (fun y hy => (GFn_second_partials_le hs (memt y hy)).2.1)
+  -- 沿 $s$ 方向（$t$ 取 $1.728$）：二阶项 $\lvert G_{ss}\rvert\le18$
+  have hB := s5n2_taylor_two (f := fun x => GFn x (1728 / 1000))
+    (f' := fun x => -3 * Real.log |2 * Real.sin x| + 6 * Real.log |2 * Real.sin (x + 1728 / 1000)| +
+      3 * uConst)
+    (f'' := fun x => -3 * Real.cot x + 6 * Real.cot (x + 1728 / 1000)) (x₀ := s) (x₁ := 830 / 1000)
+    (K := 18)
+    (fun x hx => hasDerivAt_GFn_fst (sin_s x (mems x hx)) (sin_st x (mems x hx) _ ht₁))
+    (fun x hx => hasDerivAt_GFn_ss (sin_s x (mems x hx)) (sin_st x (mems x hx) _ ht₁))
+    (fun x hx => (GFn_second_partials_le (mems x hx) ht₁).1)
+  -- 交叉项：$G_s(s,1.728)$ 与 $G_s(s,t)=0$ 之差由 $\lvert G_{st}\rvert\le12$ 控制
+  have hC := s5n2_abs_sub_le
+    (g := fun y => -3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + y)| + 3 * uConst)
+    (g' := fun y => 6 * Real.cot (s + y)) (x₀ := t) (x₁ := 1728 / 1000) (K := 12)
+    (fun y hy => hasDerivAt_GFn_st (sin_st s hs y (memt y hy)))
+    (fun y hy => (GFn_second_partials_le hs (memt y hy)).2.2)
+  rw [hGt, zero_mul, sub_zero] at hA
+  rw [hGs, sub_zero] at hC
+  set gs := -3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + 1728 / 1000)| +
+    3 * uConst
+  have hds : |830 / 1000 - s| < 1 / 1000 := by
+    rw [abs_lt]; constructor <;> linarith [hs.1, hs.2]
+  have hdt : |1728 / 1000 - t| < 1 / 1000 := by
+    rw [abs_lt]; constructor <;> linarith [ht.1, ht.2]
+  have hds2 : (830 / 1000 - s) ^ 2 ≤ 1 / 1000000 := by
+    rw [← sq_abs]; nlinarith [abs_nonneg (830 / 1000 - s)]
+  have hdt2 : (1728 / 1000 - t) ^ 2 ≤ 1 / 1000000 := by
+    rw [← sq_abs]; nlinarith [abs_nonneg (1728 / 1000 - t)]
+  have hcross : |gs * (830 / 1000 - s)| ≤ 12 / 1000000 := by
+    rw [abs_mul]
+    have h1 : |gs| ≤ 12 / 1000 := by linarith
+    calc |gs| * |830 / 1000 - s| ≤ 12 / 1000 * (1 / 1000) :=
+          mul_le_mul h1 hds.le (abs_nonneg _) (by norm_num)
+      _ = 12 / 1000000 := by norm_num
+  rw [abs_le] at hA hB hcross ⊢
+  constructor <;> nlinarith [hA.1, hA.2, hB.1, hB.2, hcross.1, hcross.2]
 
 /-- 第 392 行：「从而 $G(s_0,t_0)<4.130629<g_*$，其补角值亦低于 $g_*$」。陈述对表第二行矩形内的内部驻点 $(s,t)$ 给出；
 用于 $(s_0(Z),t_0(Z))$ 时，驻点性由 `root_isInteriorStationaryG` 给出。 -/
@@ -419,7 +493,22 @@ theorem row_one_and_edges_lt {Z : ℝ} (hZ : Z ∈ Ioo (38637 / 100000 : ℝ) (3
     (hq : quarticZ Z = 0) :
     GFn (s0Of Z) (t0Of Z) < gStar ∧ π * uConst - GFn (s0Of Z) (t0Of Z) < gStar ∧
       MConst < 1027 / 1000 ∧ 4 * MConst < gStar := by
-  sorry
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have hu : uConst = 97 / 500 := rfl
+  have hg : gStar = 413064 / 100000 := rfl
+  obtain ⟨-, -, hrow⟩ := quartic_table_row_one hZ
+  obtain ⟨hG1, hG2⟩ := hrow hq
+  -- $M=\Lambda(\beta)+u(\pi-\beta)$，$\beta\in(0.424,0.425)\subset[0,\pi/6]$，$\Lambda$ 在那里递增
+  obtain ⟨-, hMeq, -⟩ := JFn_le_MConst
+  have hβ : betaConst ∈ Ioo (424 / 1000 : ℝ) (425 / 1000) := s5n2_arcsin_mem
+  have hmono := lobachevsky_monotoneOn (a := betaConst) (b := 425 / 1000)
+    ⟨by linarith [hβ.1], by linarith [hβ.2]⟩ ⟨by norm_num, by linarith⟩ hβ.2.le
+  have hL := s5n2_lobachevsky_0425_lt
+  have hM : MConst < 1027 / 1000 := by
+    rw [hMeq, hu]
+    nlinarith [hβ.1]
+  refine ⟨by rw [hg]; linarith, by rw [hg, hu]; linarith, hM, by rw [hg]; linarith⟩
 
 /-- 常规补全：$G$ 在紧集 $[0,\pi]^2$ 上取到最大值（第 48 行的「max」）。 -/
 theorem exists_isMaxOn_GFn :
