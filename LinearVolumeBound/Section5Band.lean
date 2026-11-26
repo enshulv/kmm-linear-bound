@@ -320,22 +320,6 @@ theorem band_stationary_mem_four {t : ℝ} (ht : t ∈ Icc (5 * π / 6) π)
   rw [Real.sin_pi_sub]
   exact heq
 
-/-- 第 424 至 429 行表第一行：$t\in[0,\pi/8]$ 时 $b(s,t)\le1.64$。 -/
-theorem b_band_one {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 (π / 8)) : bFn s t ≤ 164 / 100 := by
-  sorry
-
-/-- 表第二行：$t\in[\pi/8,\pi/6]$ 时 $b(s,t)\le1.72$。 -/
-theorem b_band_two {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 8) (π / 6)) : bFn s t ≤ 172 / 100 := by
-  sorry
-
-/-- 表第三行：$t\in[\pi/6,\pi/3]$ 时 $b(s,t)\le1.91$。 -/
-theorem b_band_three {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 6) (π / 3)) : bFn s t ≤ 191 / 100 := by
-  sorry
-
-/-- 表第四行：$t\in[5\pi/6,\pi]$ 时 $b(s,t)\le1.64$。 -/
-theorem b_band_four {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (5 * π / 6) π) : bFn s t ≤ 164 / 100 := by
-  sorry
-
 /-- 带 $[0,\pi]\times[a,b]$ 上 $b$ 的最大值存在（紧集上的连续函数，常规补全，与 `exists_isMaxOn_GFn` 同理）。 -/
 theorem exists_isMaxOn_bFn_band {a b : ℝ} (hab : a ≤ b) :
     ∃ s ∈ Icc 0 π, ∃ t ∈ Icc a b, ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc a b, bFn s' t' ≤ bFn s t := by
@@ -403,6 +387,22 @@ theorem isMaxOn_bFn_band_cases {a b s t : ℝ} (ha : 0 ≤ a) (hb : b ≤ π) (h
     exact h
   have E2 := hloc_t.hasDerivAt_eq_zero hB
   exact ⟨⟨hs', hsπ'⟩, ⟨ht0', htπ'⟩, hst, E1, E2⟩
+
+/-- 第 424 至 429 行表第一行：$t\in[0,\pi/8]$ 时 $b(s,t)\le1.64$。 -/
+theorem b_band_one {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 (π / 8)) : bFn s t ≤ 164 / 100 := by
+  sorry
+
+/-- 表第二行：$t\in[\pi/8,\pi/6]$ 时 $b(s,t)\le1.72$。 -/
+theorem b_band_two {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 8) (π / 6)) : bFn s t ≤ 172 / 100 := by
+  sorry
+
+/-- 表第三行：$t\in[\pi/6,\pi/3]$ 时 $b(s,t)\le1.91$。 -/
+theorem b_band_three {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (π / 6) (π / 3)) : bFn s t ≤ 191 / 100 := by
+  sorry
+
+/-- 表第四行：$t\in[5\pi/6,\pi]$ 时 $b(s,t)\le1.64$。 -/
+theorem b_band_four {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc (5 * π / 6) π) : bFn s t ≤ 164 / 100 := by
+  sorry
 
 /-! ### 命题 5.1(3) 的证明：三种情形（第 431 至 437 行） -/
 
@@ -717,45 +717,6 @@ theorem octaPhi_eq_sum_bFn {x y : Fin 4 → ℝ} (hS : totalAngle x y = 4 * π) 
   simp only [Fin.sum_univ_four] at hS ⊢
   linear_combination (-uConst) * hS
 
-/-- 辅助：命题 5.1(3) 的证明（第 431 至 437 行，三种情形）。`prop51_three` 与第 439 行的
-`octaPhi_lt_gStar_of_large` 都引用它。 -/
-theorem s5b_prop51_three {s t z : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) (hz : z ∈ Icc zConst π) :
-    3 * bFn s t + bFn z t - 4 * π * uConst < gStar := by
-  have hπ := Real.pi_pos
-  have hz0 : zConst = 5 * π / 6 := rfl
-  have hzI : z ∈ Icc 0 π := ⟨by rw [hz0] at hz; linarith [hz.1], hz.2⟩
-  -- 第 435 行：$3b(s,t)+b(\pi,t)-4\pi u=G(s,t)\le C_*<g_*$
-  have hG : 3 * bFn s t + bFn π t - 4 * π * uConst < gStar := by
-    rw [three_bFn_add_bFn_pi]
-    exact lt_of_le_of_lt (s5b_GFn_le_cStar s hs t ht) cStar_lt_gStar
-  rcases le_total t (π / 8) with h1 | h1
-  · have := b_band_one hs ⟨ht.1, h1⟩
-    have := b_band_one hzI ⟨ht.1, h1⟩
-    linarith [case_outer_bound]
-  rcases le_total t (π / 3) with h2 | h2
-  · have hmax := case_low_le_max ⟨h1, h2⟩ hz
-    rcases le_total (bFn π t) (bFn zConst t) with hm | hm
-    · rw [max_eq_right hm] at hmax
-      rcases le_total t (π / 6) with h3 | h3
-      · have hb := b_band_two hs ⟨h1, h3⟩
-        have hz8 := bFn_z0_antitoneOn ⟨le_rfl, by linarith⟩ ⟨h1, h2⟩ h1
-        have := bFn_z0_values.1
-        simp only at hz8
-        linarith [case_low_bounds.1]
-      · have hb := b_band_three hs ⟨h3, h2⟩
-        have hz6 := bFn_z0_antitoneOn ⟨by linarith, by linarith⟩ ⟨h1, h2⟩ h3
-        have := bFn_z0_values.2
-        simp only at hz6
-        linarith [case_low_bounds.2]
-    · rw [max_eq_left hm] at hmax
-      linarith
-  rcases le_total t (5 * π / 6) with h4 | h4
-  · have := case_middle_le ⟨h2, h4⟩ hz
-    linarith
-  · have := b_band_four hs ⟨h4, ht.2⟩
-    have := b_band_four hzI ⟨h4, ht.2⟩
-    linarith [case_outer_bound]
-
 /-- 辅助（第 439 行「逐列应用命题 5.1(3)」的列内平均）：$3f_i+f_k<c$ 对每个 $i$ 成立，则 $\sum_if_i<c$
 （对 $i\ne k$ 的三式求和）。 -/
 theorem s5b_sum_lt_of_three {f : Fin 4 → ℝ} {k : Fin 4} {c : ℝ} (h : ∀ i, 3 * f i + f k < c) :
@@ -769,54 +730,5 @@ theorem s5b_sum_lt_of_three {f : Fin 4 → ℝ} {k : Fin 4} {c : ℝ} (h : ∀ i
   simp only [nsmul_eq_mul] at hsum
   norm_num at hsum
   linarith
-
-/-- 第 439 行的结论：归约后的八角配置（第 191 行）总角为 $4\pi$、有一角不小于 $z_0$ 时 $\Phi<g_*$。 -/
-theorem octaPhi_lt_gStar_of_large {x y : Fin 4 → ℝ} (hxy : Reduced x y) (hS : totalAngle x y = 4 * π)
-    (hlarge : (∃ i, zConst ≤ x i) ∨ (∃ j, zConst ≤ y j)) :
-    octaPhi x y < gStar := by
-  have hxI : ∀ i, x i ∈ Icc 0 π := fun i => ⟨(hxy.1 i).1, (hxy.1 i).2.le⟩
-  have hyI : ∀ j, y j ∈ Icc 0 π := fun j => ⟨(hxy.2 j).1, (hxy.2 j).2.le⟩
-  rw [octaPhi_eq_sum_bFn hS]
-  -- 每一列（或行）的和小于 $g_*+4\pi u$，再对四列取平均
-  have hfin : ∀ F : Fin 4 → Fin 4 → ℝ, (∀ i, ∑ j, F i j < gStar + 4 * π * uConst) →
-      1 / 4 * ∑ i, ∑ j, F i j - 4 * π * uConst < gStar := by
-    intro F hF
-    have := Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty (fun i _ => hF i)
-    rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at this
-    norm_num at this
-    linarith
-  rcases hlarge with ⟨k, hk⟩ | ⟨k, hk⟩
-  · -- 大角在第 $k$ 行：逐列应用命题 5.1(3)，$z=x_k$
-    have hkI : x k ∈ Icc zConst π := ⟨hk, (hxI k).2⟩
-    have col : ∀ j, ∑ i, bFn (x i) (y j) < gStar + 4 * π * uConst := fun j =>
-      s5b_sum_lt_of_three (f := fun i => bFn (x i) (y j)) (k := k) fun i => by
-        have := s5b_prop51_three (hxI i) (hyI j) hkI
-        linarith
-    rw [Finset.sum_comm]
-    exact hfin (fun j i => bFn (x i) (y j)) col
-  · -- 大角在第 $k$ 列：$b$ 对称，逐行应用命题 5.1(3)，$z=y_k$
-    have hkI : y k ∈ Icc zConst π := ⟨hk, (hyI k).2⟩
-    have row : ∀ i, ∑ j, bFn (x i) (y j) < gStar + 4 * π * uConst := fun i =>
-      s5b_sum_lt_of_three (f := fun j => bFn (x i) (y j)) (k := k) fun j => by
-        have := s5b_prop51_three (hyI j) (hxI i) hkI
-        rw [s5b_bFn_comm (y j) (x i), s5b_bFn_comm (y k) (x i)] at this
-        linarith
-    exact hfin (fun i j => bFn (x i) (y j)) row
-
-/-- 见证：$S=4\pi$、含一角不小于 $z_0$ 的归约配置存在（$x=(11\pi/12,\pi/12,\pi/2,\pi/2)$、$y\equiv\pi/2$），
-`octaPhi_lt_gStar_of_large` 的前提可满足。 -/
-theorem octaPhi_lt_gStar_of_large_witness :
-    Reduced ![11 * π / 12, π / 12, π / 2, π / 2] (fun _ => π / 2) ∧
-      totalAngle ![11 * π / 12, π / 12, π / 2, π / 2] (fun _ => π / 2) = 4 * π ∧
-      zConst ≤ (![11 * π / 12, π / 12, π / 2, π / 2] : Fin 4 → ℝ) 0 := by
-  have hπ := Real.pi_pos
-  refine ⟨⟨fun i => ?_, fun j => ⟨by positivity, by linarith⟩⟩, ?_, ?_⟩
-  · fin_cases i <;> simp <;> constructor <;> linarith
-  · unfold totalAngle
-    simp [Fin.sum_univ_four]
-    ring
-  · unfold zConst
-    simp
-    linarith
 
 end LinearVolumeBound

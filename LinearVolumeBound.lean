@@ -22,6 +22,8 @@ import LinearVolumeBound.Section5Boundary
 import LinearVolumeBound.Section5Strip
 import LinearVolumeBound.Section5Band
 import LinearVolumeBound.Section5Prop
+import LinearVolumeBound.Section5NumericCore
+import LinearVolumeBound.Section5Numeric
 import LinearVolumeBound.PremisesToy
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary

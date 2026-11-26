@@ -2,6 +2,7 @@ module
 
 public import LinearVolumeBound.LobachevskyEval
 public import LinearVolumeBound.Proposition41
+public import LinearVolumeBound.Section5NumericCore
 
 /-!
 # 第 5 节：$G(s,t)$、$C_*$ 与命题 5.1（原稿第 39 至 48、350 至 439 行）
@@ -10,7 +11,7 @@ public import LinearVolumeBound.Proposition41
 $$G(s,t)=3\Lambda(s)+2\Lambda(t)-6\Lambda(s+t)+u(3s+4t-3\pi),\qquad u=\frac{97}{500},\qquad
 C_*=\max_{0\le s,t\le\pi}G(s,t);$$
 第 5 节另记 $a=e^u$ 与 $b(s,t)=\Lambda(s)+\Lambda(t)-2\Lambda(s+t)+u(s+t)$，证命题 5.1 的三条，再在第 439 行
-完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节只写陈述，证明全留 `sorry`，次序照原稿推导。本节拆成六个文件，导入关系为：`Section5Interior` 导入本文件（`Section5Defs`，定义与锚点）；`Section5Boundary` 与 `Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`；`Section5Prop`（命题 5.1 的三条结论）导入 `Section5Band` 与 `Section5Strip`：
+完成命题 4.1 留下的 $S=4\pi$ 含大角分支。解析部分的证明已完成，数值部分（表中各行的有理区间求值）仍留 `sorry`，次序照原稿推导。本节拆成八个文件，导入关系为：`Section5Defs` 导入 `Section5NumericCore`（求值引理）；`Section5Interior` 导入本文件（`Section5Defs`，定义与锚点）；`Section5Numeric`（表第二行的两条陈述）导入 `Section5Interior`；`Section5Boundary` 导入 `Section5Numeric`，`Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`；`Section5Prop`（命题 5.1 的三条结论与第 439 行）导入 `Section5Band` 与 `Section5Strip`：
 
 1. 第 362 行：直线 $s+t=\pi$ 内部不是极大点。
 2. 第 364 至 392 行：命题 5.1(1)，内部驻点化成四次方程、两个正根的区间、四条边界、二阶 Taylor 余项，
@@ -75,7 +76,9 @@ noncomputable def zConst : ℝ := 5 * π / 6
 
 /-- 锚点：$1.214<a<1.215$（$e^{0.194}\approx1.214096$）。 -/
 theorem aConst_bounds : 1214 / 1000 < aConst ∧ aConst < 1215 / 1000 := by
-  sorry
+  have h := s5c_exp_u_bounds
+  unfold aConst uConst
+  constructor <;> linarith [h.1, h.2]
 
 /-- 锚点：$b(\pi/4,\pi/4)=2C+\pi u/2\approx1.2207$，由第 275、346 行 $4/9<C<23/50$ 可得 $1.19<b<1.23$。 -/
 theorem bFn_pi_div_four : 119 / 100 < bFn (π / 4) (π / 4) ∧ bFn (π / 4) (π / 4) < 123 / 100 := by

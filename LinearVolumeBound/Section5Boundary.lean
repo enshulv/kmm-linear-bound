@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.Section5Interior
+public import LinearVolumeBound.Section5Numeric
 
 /-!
 # 第 5 节：命题 5.1(1) 的边界、根的表、Taylor 余项与 $C_*$（原稿第 48、362、385 至 392、577 行：最大值骨架、四条边界、根的表与 Taylor 余项、$C_*$ 与 $Z_*$）
@@ -315,12 +316,12 @@ theorem root_isInteriorStationaryG {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : 
 /-- 表第二行的函数值：$4<G(0.830,1.728)<4.13060$（真值约 $4.1305707$）。 -/
 theorem GFn_rational_point_bounds :
     4 < GFn (830 / 1000) (1728 / 1000) ∧ GFn (830 / 1000) (1728 / 1000) < 413060 / 100000 := by
-  sorry
+  exact s5c_GFn_rational_point_bounds
 
 /-- 原稿第 390 行表中为 $4<G$；此处在同一点补更精确的下界，原稿第 392、577 行的 $C_*>4.13$ 由它推出。
 真值约 $4.1305707$，余量约 $5.7\times10^{-4}$。 -/
 theorem GFn_rational_point_gt_413 : 413 / 100 < GFn (830 / 1000) (1728 / 1000) := by
-  sorry
+  exact s5c_GFn_rational_point_gt_413
 
 /-- 辅助：$C_*$ 不小于 $G$ 在 $[0,\pi]^2$ 内任一点的值（像集有界，取上确界）。 -/
 theorem s5b_GFn_le_cStar : ∀ s ∈ Icc 0 π, ∀ t ∈ Icc 0 π, GFn s t ≤ cStar := by

@@ -266,7 +266,9 @@ $-4.0\times10^{-5}$、$-1.4\times10^{-4}$、$1.4\times10^{-4}$）。 -/
 theorem quarticZ_endpoint_signs :
     0 < quarticZ (38637 / 100000) ∧ quarticZ (38639 / 100000) < 0 ∧
       quarticZ (179172 / 100000) < 0 ∧ 0 < quarticZ (179174 / 100000) := by
-  sorry
+  have h := s5c_exp_u_bounds
+  unfold quarticZ
+  exact s5c_quartic_signs_of_bounds (a := aConst) h.1 h.2
 
 /-- 辅助：端点异号的连续函数在开区间内有零点（介值定理）。 -/
 theorem s5b_quarticZ_root_of_sign_change {a b : ℝ} (hab : a ≤ b)
