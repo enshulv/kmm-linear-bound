@@ -1368,7 +1368,8 @@ theorem gRho_sub_GFn {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s �
 原文：「利用 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+ x/2)$ 分区域估计（端点由连续性覆盖）」。四个区域覆盖 $[0,\pi]^2$：
 $s,t\le\pi/4$；$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$；$s\le\pi/12$ 且 $t\ge\pi/4$；$t\le\pi/12$ 且 $s\ge\pi/4$。 -/
 
-/-- 第 500 行：$x\ge0$、$0<\theta<\pi$ 时 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+x/2)$。 -/
+/-- 第 500 行：$x\ge0$、$0<\theta<\pi$ 时 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+x/2)$。
+前提 $0<\theta<\pi$ 照原稿 $A_x$ 的定义域写；证明用不到它（Lean 的 `Real.cot` 对任意 $\theta$ 有定义，两个界都照样成立）。 -/
 theorem aX_le {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Ioo 0 π) :
     aX x θ ≤ min (π / 2) (max (Real.cot θ) 0 * x / 2) := by
   have _ := hθ
@@ -1524,7 +1525,8 @@ private theorem s6b2_integral_three_four (D s t : ℝ) :
     ((s6b2_intervalIntegrable_aX t _ _).const_mul 4), intervalIntegral.integral_const_mul,
     intervalIntegral.integral_const_mul]
 
-/-- 第 502 行：$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$ 时，积分项除以 $D$ 至多 $[4(2+\sqrt3)+3]D/4$（$D>0$）。 -/
+/-- 第 502 行：$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$ 时，积分项除以 $D$ 至多 $[4(2+\sqrt3)+3]D/4$（$D>0$）。
+约定值：前提允许 $s=\pi$ 或 $t=\pi$，那里 Lean 的 $\cot\pi=0$，`aX x π` 取 $0$（数学上的极限是 $-\pi/2$），不等式照样成立；主链只在 $s,t<\pi$ 处调用本陈述，端点由连续性覆盖（第 500 行）。 -/
 theorem integral_aX_div_le {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
     (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) :
     (∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t)) / -Real.log ρ ≤
