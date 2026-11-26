@@ -10,8 +10,9 @@ $\frac12\sum_{n\ge1}\rho^n\sin(2nx)/n^2$（`lobachevskyRho`），这里取前 $N
 
 1. `s7a_abs_lobachevskyRho_sub_partial_le`：余项界 $\rho^{N+1}/(2(N+1)^2(1-\rho))$。
 2. $x=\pi/6$、$\pi/4$ 时每项的 $\sin$ 是精确值（`s7a_sin_nat_mul_pi_div_three`、`s7a_sin_nat_mul_pi_div_two`）。
-3. $x$ 为有理数时，$\sin(2nx)$ 先减去 $\pi/2$ 的整数倍，再用九次 Taylor 多项式求值（`s7a_sin_approx`），
-   $\pi$ 用 `s5a_pi_gt`、`s5a_pi_lt` 的八位小数夹住。
+3. $x$ 为有理数时，$\sin(2nx)$ 先减去 $\pi$ 的整数倍 $m\pi$ 归约到 $[-\pi/2,\pi/2]$，再乘 $(-1)^m$ 并用十五次正弦
+   Taylor 多项式求值（`s7a_sin_reduce_taylor15`，照原稿第 561 行），$\pi$ 用 `s5a_pi_gt`、`s5a_pi_lt` 的八位小数夹住。
+4. `s7a_sin_approx` 用 $\pi/2$ 的整数倍归约，再按余数取九次正弦或八次余弦的 Taylor 多项式；第 7 节定位驻角的余弦求值用它。
 
 这些引理只涉及 `lobachevskyRho`、`Real.sin`、`Real.cos` 与有理数，不依赖第 7 节的定义。
 -/
@@ -177,7 +178,9 @@ theorem s7a_cos_nat_mul_pi_div_two (k : ℕ) :
     simp
 
 /-- 有理点上的 $\sin$ 求值：$a=u+J\pi/2$，$u$ 离有理数 $u_0$ 不超过 $d$、$\lvert u_0\rvert\le1$ 时，$\sin a$ 与
-$\pm\sin u_0$ 或 $\pm\cos u_0$ 的 Taylor 多项式之差不超过 $d$ 加 Taylor 余项（$\sin$、$\cos$ 都是 $1$-Lipschitz）。 -/
+$\pm\sin u_0$ 或 $\pm\cos u_0$ 的 Taylor 多项式之差不超过 $d$ 加 Taylor 余项（$\sin$、$\cos$ 都是 $1$-Lipschitz）。
+第 545 行用余弦定理定位驻角时的余弦求值（`s7b_cos_row_one`、`s7b_cos_row_two`）用它；原稿没有指定那里的求值方法。
+$S_8$ 的正弦求值用 `s7a_sin_reduce_taylor15`。 -/
 theorem s7a_sin_approx {a u0 d : ℝ} (J : ℕ) (hu0 : |u0| ≤ 1) (hd : |a - J * (π / 2) - u0| ≤ d) :
     |Real.sin a - ([1, 0, -1, 0].getD (J % 4) 0 *
         (u0 - u0 ^ 3 / 6 + u0 ^ 5 / 120 - u0 ^ 7 / 5040 + u0 ^ 9 / 362880) +
@@ -197,6 +200,59 @@ theorem s7a_sin_approx {a u0 d : ℝ} (J : ℕ) (hu0 : |u0| ≤ 1) (hd : |a - J 
   interval_cases r <;> simp only [List.getD_cons_zero, List.getD_cons_succ] <;> constructor <;>
     linarith [hs.1, hs.2, hc.1, hc.2, hsl.1, hsl.2, hcl.1, hcl.2]
 
+/-- $\lvert q\rvert\le9$ 时 $\sin q$ 与十五次 Taylor 多项式 $q-q^3/3!+\cdots-q^{15}/15!$ 之差不超过
+$2\lvert q\rvert^{17}/17!$（Mathlib `Complex.exp_bound'` 取 $x=qi$、截到 $x^{16}$ 后取虚部）。 -/
+theorem s7a_sin_taylor15 {q : ℝ} (hq : |q| ≤ 9) :
+    |Real.sin q - (q - q ^ 3 / 6 + q ^ 5 / 120 - q ^ 7 / 5040 + q ^ 9 / 362880 - q ^ 11 / 39916800 +
+        q ^ 13 / 6227020800 - q ^ 15 / 1307674368000)| ≤ |q| ^ 17 / 177843714048000 := by
+  have hn : ‖(q : ℂ) * Complex.I‖ = |q| := by
+    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs]
+  have h := Complex.exp_bound' (x := (q : ℂ) * Complex.I) (n := 17) (by
+    rw [hn, div_le_iff₀ (by positivity)]
+    push_cast
+    linarith)
+  have hI : ∀ k : ℕ, Complex.I ^ k = Complex.I ^ (k % 4) := by
+    intro k
+    conv_lhs => rw [← Nat.div_add_mod k 4, pow_add, pow_mul, Complex.I_pow_four, one_pow, one_mul]
+  have him : (∑ m ∈ Finset.range 17, ((q : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).im =
+      q - q ^ 3 / 6 + q ^ 5 / 120 - q ^ 7 / 5040 + q ^ 9 / 362880 - q ^ 11 / 39916800 +
+        q ^ 13 / 6227020800 - q ^ 15 / 1307674368000 := by
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, mul_pow]
+    rw [hI 2, hI 3, hI 4, hI 5, hI 6, hI 7, hI 8, hI 9, hI 10, hI 11, hI 12, hI 13, hI 14, hI 15, hI 16]
+    norm_num [Nat.factorial, Complex.div_im, ← Complex.ofReal_pow]
+    ring
+  calc _ = |(Complex.exp ((q : ℂ) * Complex.I) -
+        ∑ m ∈ Finset.range 17, ((q : ℂ) * Complex.I) ^ m / (m.factorial : ℂ)).im| := by
+        rw [Complex.sub_im, Complex.exp_ofReal_mul_I_im, him]
+    _ ≤ _ := Complex.abs_im_le_norm _
+    _ ≤ _ := h
+    _ = _ := by
+      rw [hn]
+      norm_num [Nat.factorial]
+      ring
+
+/-- 原稿第 561 行：「$S_8$ 中的正弦归约至 $[-\pi/2,\pi/2]$ 后用十五次 Taylor 多项式计算」。
+$a=u+m\pi$，$u$ 离有理数 $u_0\in[-\pi/2,\pi/2]$ 不超过 $d$ 时，$\sin a=(-1)^m\sin u$ 与
+$(-1)^m$ 乘 $u_0$ 处的十五次正弦 Taylor 多项式之差不超过 $d+10^{-10}$
+（$\sin$ 是 $1$-Lipschitz；余项 $2(\pi/2)^{17}/17!<10^{-10}$）。 -/
+theorem s7a_sin_reduce_taylor15 {a u0 d : ℝ} (m : ℕ) (hu0 : |u0| ≤ π / 2) (hd : |a - m * π - u0| ≤ d) :
+    |Real.sin a - (-1) ^ m * (u0 - u0 ^ 3 / 6 + u0 ^ 5 / 120 - u0 ^ 7 / 5040 + u0 ^ 9 / 362880 -
+        u0 ^ 11 / 39916800 + u0 ^ 13 / 6227020800 - u0 ^ 15 / 1307674368000)| ≤ d + 1 / 10 ^ 10 := by
+  have hpi := Real.pi_lt_d2
+  have hu0' : |u0| ≤ 8 / 5 := by linarith
+  have ht := s7a_sin_taylor15 (q := u0) (by linarith)
+  have hrem : |u0| ^ 17 / 177843714048000 ≤ 1 / 10 ^ 10 :=
+    calc |u0| ^ 17 / 177843714048000 ≤ (8 / 5) ^ 17 / 177843714048000 := by gcongr
+      _ ≤ 1 / 10 ^ 10 := by norm_num
+  have hl := Real.abs_sin_sub_sin_le (a - m * π) u0
+  have hsa : Real.sin a = (-1) ^ m * Real.sin (a - m * π) := by
+    rw [← Real.sin_add_nat_mul_pi, sub_add_cancel]
+  rw [hsa, ← mul_sub, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
+  calc _ ≤ |Real.sin (a - m * π) - Real.sin u0| + |Real.sin u0 - (u0 - u0 ^ 3 / 6 + u0 ^ 5 / 120 -
+        u0 ^ 7 / 5040 + u0 ^ 9 / 362880 - u0 ^ 11 / 39916800 + u0 ^ 13 / 6227020800 -
+        u0 ^ 15 / 1307674368000)| := abs_sub_le _ _ _
+    _ ≤ d + 1 / 10 ^ 10 := add_le_add (hl.trans hd) (ht.trans hrem)
+
 /-- $0.3437<\Lambda_{3/4}(0.83)<0.3452$（真值约 $0.344404$；前十项加余项界）。 -/
 theorem s7a_lobachevskyRho_083 :
     (3437 / 10000 : ℝ) < lobachevskyRho (3 / 4) (83 / 100) ∧ lobachevskyRho (3 / 4) (83 / 100) < 3452 / 10000 := by
@@ -204,35 +260,45 @@ theorem s7a_lobachevskyRho_083 :
   have hb := s5a_pi_lt
   have hP := s7a_abs_lobachevskyRho_sub_partial_le (ρ := 3 / 4) (by norm_num) (by norm_num) 10 (83 / 100)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero] at hP
-  have h0 := s7a_sin_approx (a := 2 * (((0 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (35681469 / 400000000 : ℝ))
-      (d := (1 / 400000000 : ℝ)) 1 (by rw [abs_le]; norm_num)
+  have h0 := s7a_sin_reduce_taylor15 (a := 2 * (((0 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (-296318531 / 200000000 : ℝ)) (d := (1 / 200000000 : ℝ)) 1
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h1 := s7a_sin_approx (a := 2 * (((1 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (35681469 / 200000000 : ℝ))
-      (d := (1 / 200000000 : ℝ)) 2 (by rw [abs_le]; norm_num)
+  have h1 := s7a_sin_reduce_taylor15 (a := 2 * (((1 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (35681469 / 200000000 : ℝ)) (d := (1 / 200000000 : ℝ)) 1
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h2 := s7a_sin_approx (a := 2 * (((2 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (107044407 / 400000000 : ℝ))
-      (d := (3 / 400000000 : ℝ)) 3 (by rw [abs_le]; norm_num)
+  have h2 := s7a_sin_reduce_taylor15 (a := 2 * (((2 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (-130318531 / 100000000 : ℝ)) (d := (1 / 100000000 : ℝ)) 2
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h3 := s7a_sin_approx (a := 2 * (((3 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (35681469 / 100000000 : ℝ))
-      (d := (1 / 100000000 : ℝ)) 4 (by rw [abs_le]; norm_num)
+  have h3 := s7a_sin_reduce_taylor15 (a := 2 * (((3 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (35681469 / 100000000 : ℝ)) (d := (1 / 100000000 : ℝ)) 2
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h4 := s7a_sin_approx (a := 2 * (((4 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (35681469 / 80000000 : ℝ))
-      (d := (1 / 80000000 : ℝ)) 5 (by rw [abs_le]; norm_num)
+  have h4 := s7a_sin_reduce_taylor15 (a := 2 * (((4 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (-224955593 / 200000000 : ℝ)) (d := (3 / 200000000 : ℝ)) 3
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h5 := s7a_sin_approx (a := 2 * (((5 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (107044407 / 200000000 : ℝ))
-      (d := (3 / 200000000 : ℝ)) 6 (by rw [abs_le]; norm_num)
+  have h5 := s7a_sin_reduce_taylor15 (a := 2 * (((5 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (107044407 / 200000000 : ℝ)) (d := (3 / 200000000 : ℝ)) 3
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h6 := s7a_sin_approx (a := 2 * (((6 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (249770283 / 400000000 : ℝ))
-      (d := (7 / 400000000 : ℝ)) 7 (by rw [abs_le]; norm_num)
+  have h6 := s7a_sin_reduce_taylor15 (a := 2 * (((6 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (-47318531 / 50000000 : ℝ)) (d := (1 / 50000000 : ℝ)) 4
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h7 := s7a_sin_approx (a := 2 * (((7 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (35681469 / 50000000 : ℝ))
-      (d := (1 / 50000000 : ℝ)) 8 (by rw [abs_le]; norm_num)
+  have h7 := s7a_sin_reduce_taylor15 (a := 2 * (((7 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (35681469 / 50000000 : ℝ)) (d := (1 / 50000000 : ℝ)) 4
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h8 := s7a_sin_approx (a := 2 * (((8 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (-30718531 / 40000000 : ℝ))
-      (d := (1 / 40000000 : ℝ)) 10 (by rw [abs_le]; norm_num)
+  have h8 := s7a_sin_reduce_taylor15 (a := 2 * (((8 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (-30718531 / 40000000 : ℝ)) (d := (1 / 40000000 : ℝ)) 5
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h9 := s7a_sin_approx (a := 2 * (((9 : ℕ) : ℝ) + 1) * (83 / 100)) (u0 := (-271503841 / 400000000 : ℝ))
-      (d := (11 / 400000000 : ℝ)) 11 (by rw [abs_le]; norm_num)
+  have h9 := s7a_sin_reduce_taylor15 (a := 2 * (((9 : ℕ) : ℝ) + 1) * (83 / 100))
+      (u0 := (35681469 / 40000000 : ℝ)) (d := (1 / 40000000 : ℝ)) 5
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
   norm_num at hP h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
   rw [abs_le] at hP h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
@@ -245,35 +311,45 @@ theorem s7a_lobachevskyRho_1728 :
   have hb := s5a_pi_lt
   have hP := s7a_abs_lobachevskyRho_sub_partial_le (ρ := 3 / 4) (by norm_num) (by norm_num) 10 (1728 / 1000)
   simp only [Finset.sum_range_succ, Finset.sum_range_zero] at hP
-  have h0 := s7a_sin_approx (a := 2 * (((0 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (62881469 / 200000000 : ℝ))
-      (d := (1 / 200000000 : ℝ)) 2 (by rw [abs_le]; norm_num)
+  have h0 := s7a_sin_reduce_taylor15 (a := 2 * (((0 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (62881469 / 200000000 : ℝ)) (d := (1 / 200000000 : ℝ)) 1
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h1 := s7a_sin_approx (a := 2 * (((1 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (62881469 / 100000000 : ℝ))
-      (d := (1 / 100000000 : ℝ)) 4 (by rw [abs_le]; norm_num)
+  have h1 := s7a_sin_reduce_taylor15 (a := 2 * (((1 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (62881469 / 100000000 : ℝ)) (d := (1 / 100000000 : ℝ)) 2
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h2 := s7a_sin_approx (a := 2 * (((2 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (-251029717 / 400000000 : ℝ))
-      (d := (7 / 400000000 : ℝ)) 7 (by rw [abs_le]; norm_num)
+  have h2 := s7a_sin_reduce_taylor15 (a := 2 * (((2 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (188644407 / 200000000 : ℝ)) (d := (3 / 200000000 : ℝ)) 3
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h3 := s7a_sin_approx (a := 2 * (((3 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (-125266779 / 400000000 : ℝ))
-      (d := (9 / 400000000 : ℝ)) 9 (by rw [abs_le]; norm_num)
+  have h3 := s7a_sin_reduce_taylor15 (a := 2 * (((3 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (62881469 / 50000000 : ℝ)) (d := (1 / 50000000 : ℝ)) 4
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h4 := s7a_sin_approx (a := 2 * (((4 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (496159 / 400000000 : ℝ))
-      (d := (11 / 400000000 : ℝ)) 11 (by rw [abs_le]; norm_num)
+  have h4 := s7a_sin_reduce_taylor15 (a := 2 * (((4 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (-156955593 / 100000000 : ℝ)) (d := (3 / 100000000 : ℝ)) 6
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h5 := s7a_sin_approx (a := 2 * (((5 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (126259097 / 400000000 : ℝ))
-      (d := (13 / 400000000 : ℝ)) 13 (by rw [abs_le]; norm_num)
+  have h5 := s7a_sin_reduce_taylor15 (a := 2 * (((5 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (-251029717 / 200000000 : ℝ)) (d := (7 / 200000000 : ℝ)) 7
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h6 := s7a_sin_approx (a := 2 * (((6 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (50404407 / 80000000 : ℝ))
-      (d := (3 / 80000000 : ℝ)) 15 (by rw [abs_le]; norm_num)
+  have h6 := s7a_sin_reduce_taylor15 (a := 2 * (((6 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (-23518531 / 25000000 : ℝ)) (d := (1 / 25000000 : ℝ)) 8
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h7 := s7a_sin_approx (a := 2 * (((7 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (-125266779 / 200000000 : ℝ))
-      (d := (9 / 200000000 : ℝ)) 18 (by rw [abs_le]; norm_num)
+  have h7 := s7a_sin_reduce_taylor15 (a := 2 * (((7 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (-125266779 / 200000000 : ℝ)) (d := (9 / 200000000 : ℝ)) 9
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h8 := s7a_sin_approx (a := 2 * (((8 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (-6238531 / 20000000 : ℝ))
-      (d := (1 / 20000000 : ℝ)) 20 (by rw [abs_le]; norm_num)
+  have h8 := s7a_sin_reduce_taylor15 (a := 2 * (((8 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (-6238531 / 20000000 : ℝ)) (d := (1 / 20000000 : ℝ)) 10
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
-  have h9 := s7a_sin_approx (a := 2 * (((9 : ℕ) : ℝ) + 1) * (1728 / 1000)) (u0 := (496159 / 200000000 : ℝ))
-      (d := (11 / 200000000 : ℝ)) 22 (by rw [abs_le]; norm_num)
+  have h9 := s7a_sin_reduce_taylor15 (a := 2 * (((9 : ℕ) : ℝ) + 1) * (1728 / 1000))
+      (u0 := (496159 / 200000000 : ℝ)) (d := (11 / 200000000 : ℝ)) 11
+      (by rw [abs_le]; constructor <;> linarith)
       (by rw [abs_le]; constructor <;> push_cast <;> linarith)
   norm_num at hP h0 h1 h2 h3 h4 h5 h6 h7 h8 h9
   rw [abs_le] at hP h0 h1 h2 h3 h4 h5 h6 h7 h8 h9

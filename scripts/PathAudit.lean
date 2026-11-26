@@ -219,6 +219,7 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_sEight_sub_le, "原稿第 552 行：八项截断误差"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_centre_sum, "原稿第 550 行：第二行中心截断和"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_components, "原稿第 554–559 行：第二行各分量区间"⟩,
+  ⟨`LinearVolumeBound.row_two_components, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_centre_sum, "原稿第 549 行：第一行中心截断和"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_partials_lt, "原稿第 561 行：$|F_s|<11$、$|F_t|<18$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_rect_logs, "原稿第 561 行：矩形内的两个对数界"⟩,
