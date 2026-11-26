@@ -961,10 +961,10 @@ $\pi/2\le t\le 2\pi/3$ 时 $2|\Lambda(t)|\le 2(t-\pi/2)\log 2\le(t/2)\log 2<\lam
 $[\pi/2,\pi]$ 上凹，且 $h_1'(3\pi/4)=3(\log 2-\lambda)>0$、$h_1'(5\pi/6)=-3\lambda<0$。用 $3\pi/4$ 处切线控制得
 $h_1(w)\le 6C-(\pi/4)\log(3/2)<6C-\pi/12$，故 $Q\le 3A+6C-\pi/12<41/10$。」
 
-「用 $3\pi/4$ 处切线控制」：两点导数异号说明凹函数 $h_1$ 的最大点落在 $[3\pi/4,5\pi/6]$，切线在这一段的右端
-$5\pi/6$ 处取值 $h_1(3\pi/4)+3(\log2-\lambda)\pi/12=6C-(\pi/4)\log(3/2)$。若在整个 $[\pi/2,\pi]$ 上用切线，右端 $w=\pi$ 处为
-$6C-(\pi/4)\log(9/8)\approx2.655$，推不出 $41/10$。原稿没写「最大点落在 $[3\pi/4,5\pi/6]$」这一步，与第 4 节第 290 行同一做法，
-这里补成 `piEndH_le_mid`。 -/
+「用 $3\pi/4$ 处切线控制」：两点导数异号（$h_1'(3\pi/4)>0>h_1'(5\pi/6)$），由凹性，$[\pi/2,3\pi/4]$ 上的值不超过 $h_1(3\pi/4)$，
+$[5\pi/6,\pi]$ 上的值不超过 $h_1(5\pi/6)$，故最大值可取在 $[3\pi/4,5\pi/6]$ 上（`piEndH_le_mid`）。切线在这一段的右端
+$5\pi/6$ 处取值 $h_1(3\pi/4)+3(\log2-\lambda)\pi/12=6C-(\pi/4)\log(3/2)$（`piEndH_le_tangent`，`tangent_at_five_pi_div_six`）。若在整个 $[\pi/2,\pi]$ 上用切线，右端 $w=\pi$ 处为
+$6C-(\pi/4)\log(9/8)\approx2.655$，推不出 $41/10$。原稿没写「最大点落在 $[3\pi/4,5\pi/6]$」这一步，本文件与第 4 节第 290 行用同一做法。 -/
 
 /-- 第 458 行：$s\ge\pi/2$（且 $s\le\pi$）时 $\Lambda_+(s)=0$。 -/
 theorem lobPlus_eq_zero_of_mem {s : ℝ} (hs : s ∈ Icc (π / 2) π) : lobPlus s = 0 := by
@@ -1062,22 +1062,17 @@ private theorem s6a_continuous_piEndH : Continuous piEndH := by
   exact ((continuous_const.mul continuous_lobachevsky).sub (continuous_const.mul continuous_id)).add
     continuous_const
 
-/-- 本模块内部：$\lambda=\tfrac12\log3$。 -/
-private theorem s6a_lamSix_eq : lamSix = Real.log 3 / 2 := by
-  unfold lamSix
-  rw [Real.log_sqrt (by norm_num)]
-
 /-- 本模块内部：$\lambda<\log2$（由 $\log3<\log4=2\log2$）。 -/
 private theorem s6a_lamSix_lt_log_two : lamSix < Real.log 2 := by
   have h1 : Real.log 3 < Real.log 4 := Real.log_lt_log (by norm_num) (by norm_num)
   have h2 : Real.log 4 = 2 * Real.log 2 := by
     rw [show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
     norm_num
-  rw [s6a_lamSix_eq]
+  rw [s6a_lamSix_eq_half_log_three]
   linarith
 
-/-- 本模块内部：$h_1'(w)=6\log\lvert2\sin w\rvert-3\lambda$（$\sin w\ne0$）。 -/
-private theorem s6a_hasDerivAt_piEndH {w : ℝ} (hw : Real.sin w ≠ 0) :
+/-- $h_1$ 的导数 $6\log\lvert2\sin w\rvert-3\lambda$，前提 $\sin w\ne0$。 -/
+theorem hasDerivAt_piEndH {w : ℝ} (hw : Real.sin w ≠ 0) :
     HasDerivAt piEndH (6 * Real.log |2 * Real.sin w| - 3 * lamSix) w := by
   have h := (((hasDerivAt_lobachevsky hw).const_mul (-6)).sub
     ((hasDerivAt_id' w).const_mul (3 * lamSix))).add_const (2 * π * lamSix)
@@ -1088,7 +1083,7 @@ private theorem s6a_hasDerivAt_piEndH {w : ℝ} (hw : Real.sin w ≠ 0) :
 /-- 本模块内部：$h_1'(w)=6\log(2\sin w)-3\lambda$（$\sin w>0$）。 -/
 private theorem s6a_hasDerivAt_piEndH_log {w : ℝ} (hw : 0 < Real.sin w) :
     HasDerivAt piEndH (6 * Real.log (2 * Real.sin w) - 3 * lamSix) w := by
-  have h := s6a_hasDerivAt_piEndH hw.ne'
+  have h := hasDerivAt_piEndH hw.ne'
   rwa [Real.log_abs] at h
 
 /-- 第 458 行：$h_1$ 在 $[\pi/2,\pi]$ 上凹（$\Lambda$ 在那里凸）。 -/
@@ -1130,11 +1125,6 @@ theorem concaveOn_piEndH : ConcaveOn ℝ (Icc (π / 2) π) piEndH := by
     have hq : Real.cos x / Real.sin x ≤ 0 := div_nonpos_of_nonpos_of_nonneg hc hs.le
     linarith
 
-/-- $h_1$ 的导数 $6\log\lvert2\sin w\rvert-3\lambda$，前提 $\sin w\ne0$。 -/
-theorem hasDerivAt_piEndH {w : ℝ} (hw : Real.sin w ≠ 0) :
-    HasDerivAt piEndH (6 * Real.log |2 * Real.sin w| - 3 * lamSix) w := by
-  exact s6a_hasDerivAt_piEndH hw
-
 /-- 第 458 行：$h_1'(3\pi/4)=3(\log2-\lambda)>0$、$h_1'(5\pi/6)=-3\lambda<0$。 -/
 theorem piEndH_deriv_values :
     6 * Real.log |2 * Real.sin (3 * π / 4)| - 3 * lamSix = 3 * (Real.log 2 - lamSix) ∧
@@ -1161,101 +1151,60 @@ theorem piEndH_deriv_values :
     ring
   · linarith
 
-/-- 第 458 行（原稿省略的一步）：凹函数 $h_1$ 在 $[\pi/2,\pi]$ 上的值不超过它在 $[3\pi/4,5\pi/6]$ 上的某个值。 -/
+/-- 本模块内部：$f$ 在 $D$ 上凹、在 $c\in D$ 处导数为 $d$ 时，$D$ 内的 $v$ 满足 $f(v)\le f(c)+d(v-c)$，即 $f$ 在切线之下。 -/
+private theorem s6a_concave_le_tangent {D : Set ℝ} {f : ℝ → ℝ} (hf : ConcaveOn ℝ D f)
+    {c v d : ℝ} (hc : c ∈ D) (hv : v ∈ D) (hd : HasDerivAt f d c) :
+    f v ≤ f c + d * (v - c) := by
+  rcases lt_trichotomy v c with h | rfl | h
+  · have hs := hf.le_slope_of_hasDerivAt hv hc h hd
+    rw [slope_def_field] at hs
+    have hpos : 0 < c - v := by linarith
+    rw [le_div_iff₀ hpos] at hs
+    nlinarith
+  · simp
+  · have hs := hf.slope_le_of_hasDerivAt hc hv h hd
+    rw [slope_def_field] at hs
+    have hpos : 0 < v - c := by linarith
+    rw [div_le_iff₀ hpos] at hs
+    nlinarith
+
+/-- 第 458 行（原稿省略的一步）：凹函数 $h_1$ 在 $[\pi/2,\pi]$ 上的值不超过它在 $[3\pi/4,5\pi/6]$ 上的某个值。
+证法：$[\pi/2,3\pi/4]$ 上的点由 $3\pi/4$ 处的切线控制（导数为正），$[5\pi/6,\pi]$ 上的点由 $5\pi/6$ 处的切线控制（导数为负）。 -/
 theorem piEndH_le_mid {w : ℝ} (hw : w ∈ Icc (π / 2) π) :
     ∃ v ∈ Icc (3 * π / 4) (5 * π / 6), piEndH w ≤ piEndH v := by
   have hpi := Real.pi_pos
-  have hl := lamSix_bounds.1
-  have hcont := s6a_continuous_piEndH
-  obtain ⟨m, hm, hmax⟩ := (isCompact_Icc (a := π / 2) (b := π)).exists_isMaxOn
-    (nonempty_Icc.mpr (by linarith)) hcont.continuousOn
-  have hmax' : ∀ x ∈ Icc (π / 2) π, piEndH x ≤ piEndH m := fun x hx => isMaxOn_iff.mp hmax x hx
-  -- 3π/4 之前（π/2 < x ≤ 3π/4）导数为正
-  have dpos : ∀ x, π / 2 < x → x ≤ 3 * π / 4 → 0 < 6 * Real.log (2 * Real.sin x) - 3 * lamSix := by
-    intro x hx1 hx2
-    have hsin : Real.sqrt 2 / 2 ≤ Real.sin x := by
-      have h := Real.sin_le_sin_of_le_of_le_pi_div_two (x := π / 4) (y := π - x)
-        (by linarith) (by linarith) (by linarith)
-      rw [Real.sin_pi_sub, Real.sin_pi_div_four] at h
-      exact h
-    have hsq : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have hlog : Real.log (Real.sqrt 2) ≤ Real.log (2 * Real.sin x) :=
-      Real.log_le_log hsq (by linarith)
-    rw [Real.log_sqrt (by norm_num)] at hlog
-    have := s6a_lamSix_lt_log_two
-    linarith
-  -- 5π/6 之后（5π/6 ≤ x < π）导数为负
-  have dneg : ∀ x, 5 * π / 6 ≤ x → x < π → 6 * Real.log (2 * Real.sin x) - 3 * lamSix < 0 := by
-    intro x hx1 hx2
-    have hsin : Real.sin x ≤ 1 / 2 := by
-      have h := Real.sin_le_sin_of_le_of_le_pi_div_two (x := π - x) (y := π / 6)
-        (by linarith) (by linarith) (by linarith)
-      rw [Real.sin_pi_sub, Real.sin_pi_div_six] at h
-      exact h
-    have hpos : 0 < Real.sin x := Real.sin_pos_of_pos_of_lt_pi (by linarith) hx2
-    have hlog : Real.log (2 * Real.sin x) ≤ 0 := Real.log_nonpos (by linarith) (by linarith)
-    linarith
-  have hmem : 3 * π / 4 ≤ m ∧ m ≤ 5 * π / 6 := by
-    constructor
-    · by_contra hlt
-      rw [not_le] at hlt
-      have hmono : StrictMonoOn piEndH (Icc m (3 * π / 4)) := by
-        apply strictMonoOn_of_deriv_pos (convex_Icc _ _) hcont.continuousOn
-        intro x hx
-        rw [interior_Icc] at hx
-        have hsx : 0 < Real.sin x :=
-          Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1, hm.1]) (by linarith [hx.2])
-        rw [(s6a_hasDerivAt_piEndH_log hsx).deriv]
-        exact dpos x (by linarith [hx.1, hm.1]) hx.2.le
-      have h1 := hmono ⟨le_rfl, hlt.le⟩ ⟨hlt.le, le_rfl⟩ hlt
-      have h2 := hmax' (3 * π / 4) ⟨by linarith, by linarith⟩
-      linarith
-    · by_contra hlt
-      rw [not_le] at hlt
-      have hanti : StrictAntiOn piEndH (Icc (5 * π / 6) m) := by
-        apply strictAntiOn_of_deriv_neg (convex_Icc _ _) hcont.continuousOn
-        intro x hx
-        rw [interior_Icc] at hx
-        have hsx : 0 < Real.sin x :=
-          Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2, hm.2])
-        rw [(s6a_hasDerivAt_piEndH_log hsx).deriv]
-        exact dneg x hx.1.le (by linarith [hx.2, hm.2])
-      have h1 := hanti ⟨le_rfl, hlt.le⟩ ⟨hlt.le, le_rfl⟩ hlt
-      have h2 := hmax' (5 * π / 6) ⟨by linarith, by linarith⟩
-      linarith
-  exact ⟨m, ⟨hmem.1, hmem.2⟩, hmax' w hw⟩
+  rcases lt_or_ge w (3 * π / 4) with hlt | hge
+  · refine ⟨3 * π / 4, ⟨le_rfl, by linarith⟩, ?_⟩
+    have hmem : 3 * π / 4 ∈ Icc (π / 2) π := ⟨by linarith, by linarith⟩
+    have hs : 0 < Real.sin (3 * π / 4) :=
+      Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+    have hd := hasDerivAt_piEndH hs.ne'
+    rw [piEndH_deriv_values.1] at hd
+    have htan := s6a_concave_le_tangent concaveOn_piEndH hmem hw hd
+    nlinarith [mul_nonneg piEndH_deriv_values.2.1.le (show (0 : ℝ) ≤ 3 * π / 4 - w by linarith)]
+  · rcases lt_or_ge (5 * π / 6) w with hgt | hle
+    · refine ⟨5 * π / 6, ⟨by linarith, le_rfl⟩, ?_⟩
+      have hmem : 5 * π / 6 ∈ Icc (π / 2) π := ⟨by linarith, by linarith⟩
+      have hs : 0 < Real.sin (5 * π / 6) :=
+        Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+      have hd := hasDerivAt_piEndH hs.ne'
+      rw [piEndH_deriv_values.2.2.1] at hd
+      have htan := s6a_concave_le_tangent concaveOn_piEndH hmem hw hd
+      nlinarith [mul_nonneg (show (0 : ℝ) ≤ -(-3 * lamSix) by linarith [piEndH_deriv_values.2.2.2])
+        (show (0 : ℝ) ≤ w - 5 * π / 6 by linarith)]
+    · exact ⟨w, ⟨hge, hle⟩, le_rfl⟩
 
 /-- 第 458 行「用 $3\pi/4$ 处切线控制」：$[3\pi/4,5\pi/6]$ 上 $h_1(v)\le h_1(3\pi/4)+3(\log2-\lambda)(v-3\pi/4)$。 -/
 theorem piEndH_le_tangent {v : ℝ} (hv : v ∈ Icc (3 * π / 4) (5 * π / 6)) :
     piEndH v ≤ piEndH (3 * π / 4) + 3 * (Real.log 2 - lamSix) * (v - 3 * π / 4) := by
   have hpi := Real.pi_pos
-  have hcont := s6a_continuous_piEndH
-  have hC : ∀ x ∈ Ioo (3 * π / 4) (5 * π / 6), deriv piEndH x ≤ 3 * (Real.log 2 - lamSix) := by
-    intro x hx
-    have hsx : 0 < Real.sin x :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2])
-    rw [(s6a_hasDerivAt_piEndH_log hsx).deriv]
-    have hsle : Real.sin x ≤ Real.sqrt 2 / 2 := by
-      have h := Real.sin_le_sin_of_le_of_le_pi_div_two (x := π - x) (y := π / 4)
-        (by linarith [hx.2]) (by linarith) (by linarith [hx.1])
-      rw [Real.sin_pi_sub, Real.sin_pi_div_four] at h
-      exact h
-    have hsq : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
-    have hlog : Real.log (2 * Real.sin x) ≤ Real.log (Real.sqrt 2) :=
-      Real.log_le_log (by linarith) (by linarith)
-    rw [Real.log_sqrt (by norm_num)] at hlog
-    linarith
-  have hdiff : DifferentiableOn ℝ piEndH (interior (Icc (3 * π / 4) (5 * π / 6))) := by
-    rw [interior_Icc]
-    intro x hx
-    have hsx : 0 < Real.sin x :=
-      Real.sin_pos_of_pos_of_lt_pi (by linarith [hx.1]) (by linarith [hx.2])
-    exact (s6a_hasDerivAt_piEndH_log hsx).differentiableAt.differentiableWithinAt
-  have key := (convex_Icc (3 * π / 4) (5 * π / 6)).image_sub_le_mul_sub_of_deriv_le
-    hcont.continuousOn hdiff (by rw [interior_Icc]; exact hC)
-    (3 * π / 4) (show (3 * π / 4) ∈ Icc (3 * π / 4) (5 * π / 6) from ⟨le_rfl, by linarith [hpi]⟩)
-    v hv hv.1
-  linarith [key]
+  have hmem : 3 * π / 4 ∈ Icc (π / 2) π := ⟨by linarith, by linarith⟩
+  have hvmem : v ∈ Icc (π / 2) π := ⟨by linarith [hv.1], by linarith [hv.2]⟩
+  have hs : 0 < Real.sin (3 * π / 4) :=
+    Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hd := hasDerivAt_piEndH hs.ne'
+  rw [piEndH_deriv_values.1] at hd
+  exact s6a_concave_le_tangent concaveOn_piEndH hmem hvmem hd
 
 /-- $h_1(3\pi/4)=6C-\pi\lambda/4$。 -/
 theorem piEndH_three_pi_div_four : piEndH (3 * π / 4) = 6 * lobachevsky (π / 4) - π * lamSix / 4 := by
@@ -1271,7 +1220,7 @@ theorem piEndH_three_pi_div_four : piEndH (3 * π / 4) = 6 * lobachevsky (π / 4
 theorem tangent_at_five_pi_div_six :
     piEndH (3 * π / 4) + 3 * (Real.log 2 - lamSix) * (π / 12) =
       6 * lobachevsky (π / 4) - π / 4 * Real.log (3 / 2) := by
-  rw [piEndH_three_pi_div_four, s6a_lamSix_eq]
+  rw [piEndH_three_pi_div_four, s6a_lamSix_eq_half_log_three]
   have hl32 : Real.log (3 / 2) = Real.log 3 - Real.log 2 :=
     Real.log_div (by norm_num) (by norm_num)
   rw [hl32]
