@@ -109,7 +109,7 @@ theorem s5b_sin_le_of_mem {β x : ℝ} (hβ0 : 0 ≤ β) (hβ2 : β ≤ π / 2) 
   · rw [← Real.sin_pi_sub x]
     exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith [hx.2])
 
-/-- 第 385 行：「$M=J(\pi-\beta)=\Lambda(\beta)+u(\pi-\beta)$」，给出 $M$ 的显式式子。 -/
+/-- 第 385 行：「$M:=J(\pi-\beta)=\Lambda(\beta)+u(\pi-\beta)$」，给出 $M$ 的显式式子。 -/
 theorem MConst_eq : MConst = lobachevsky betaConst + uConst * (π - betaConst) := by
   unfold MConst JFn
   rw [lobachevsky_pi_sub_neg]
@@ -645,8 +645,8 @@ theorem s5b_isMax_GFn_eq {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
   have hu : uConst = 97 / 500 := rfl
   have hpu : π * uConst < 62 / 100 := by rw [hu]; linarith
   have hpu0 : 0 < π * uConst := by rw [hu]; linarith [Real.pi_pos]
-  obtain ⟨⟨r1, ⟨hr1, hq1⟩, -⟩, ⟨r2, ⟨hr2, hq2⟩, hu2⟩⟩ := quarticZ_root_unique
-  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hr1 hq1).2.2.1
+  obtain ⟨-, ⟨r2, ⟨hr2, hq2⟩, hu2⟩⟩ := quarticZ_root_unique
+  have hM : MConst < 1027 / 1000 := MConst_lt
   obtain ⟨e1, e2, e3, e4⟩ := GFn_edges_le hs ht
   rcases isMaxOn_GFn_cases hs ht hmax with h | h | h | h | h
   · exfalso; rw [h] at hC; linarith

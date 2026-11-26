@@ -8,13 +8,16 @@ import Lean
 （沿陈述与证明体里出现的常量展开，只走 `LinearVolumeBound` 之下的声明）里必须含有 `step`。
 闭包不含某一步，说明证明已经换了路线，即使结论仍然成立。
 
-门的强度有两处限制。第一，一条断言只表达「闭包里有这一步」，不表达这一步怎样被使用：一个步骤有多处引用时，
+门的强度有三处限制。第一，一条断言只表达「闭包里有这一步」，不表达这一步怎样被使用：一个步骤有多处引用时，
 表里只钉住至少一处，其余引用处改道时门不报。第二，结构自检（`#path_audit` 的第二段）只检查每个根的可达性：
 每个根要么能从 `main_theorem` 沿断言走到，要么在 `offMainChainRoots` 白名单里。它不检查断言的数学内容。
+第三，表的覆盖不均匀，也不求全。表里列的是原稿步骤的一部分：第 3 节加强分支、第 5 至 7 节的一批步骤与汇总，
+以及第 2、4、4′、8、9 节的命题、引理一级和表中点名的若干步骤。表外的原稿步骤，主链改道时门不会报。
 
 断言清单是下面的 `pathClaims` 一张表，每行一条。`origin` 写原稿位置或这一步的用途，报错时用来对照。
 加一条就加一行。`root` 与 `step` 写源码里的名字，`private` 声明也写源码名。
 任何一行不成立、找不到名字、或某个根既不在主链上也不在白名单里，命令报错，`lake env lean` 的退出码非 0。
+白名单的每一项必须能解析、必须是某条断言的根、必须不在 `main_theorem` 的依赖闭包里，否则同样报错。
 在项目根目录跑：`lake env lean scripts/PathAudit.lean`。
 -/
 
@@ -22,7 +25,7 @@ open Lean Elab Command
 
 namespace PathAudit
 
-/-- 一条路径断言：主定理 `root` 的依赖闭包里必须含 `step`。 -/
+/-- 一条路径断言：根 `root` 的依赖闭包里必须含 `step`。 -/
 structure Claim where
   root : Name
   step : Name
@@ -41,6 +44,10 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.prop51_two, `LinearVolumeBound.edge_quadratic_larger_root, "原稿第 402 行：较大根的端点界"⟩,
   ⟨`LinearVolumeBound.prop51_two, `LinearVolumeBound.edgeRatio_mono, "原稿第 402 行：分式的单调性"⟩,
   ⟨`LinearVolumeBound.prop51_three, `LinearVolumeBound.JFn_le_MConst, "原稿第 385、394 行：$J\\le M$"⟩,
+  ⟨`LinearVolumeBound.prop51_three, `LinearVolumeBound.bFn_le_max_of_cot_sq_lt, "原稿第 413 行：分子恒正，单峰"⟩,
+  ⟨`LinearVolumeBound.prop51_three, `LinearVolumeBound.cot_quadratic_pos, "原稿第 413 行：分子的二次式为正"⟩,
+  ⟨`LinearVolumeBound.prop51_three, `LinearVolumeBound.cubic_shape, "原稿第 422 行：三次式的凹性与单调性"⟩,
+  ⟨`LinearVolumeBound.prop51_three, `LinearVolumeBound.bFn_stationary_eq, "原稿第 422 行：带内驻点 $s=t$"⟩,
   ⟨`LinearVolumeBound.prop51_three_le_cStar, `LinearVolumeBound.bFn_le_max_of_cot_sq_lt, "原稿第 413 行：分子恒正，单峰"⟩,
   ⟨`LinearVolumeBound.prop51_three_le_cStar, `LinearVolumeBound.cot_quadratic_pos, "原稿第 413 行：分子的二次式为正"⟩,
   ⟨`LinearVolumeBound.prop51_three_le_cStar, `LinearVolumeBound.cubic_shape, "原稿第 422 行：三次式的凹性与单调性"⟩,
@@ -103,8 +110,8 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.run_sum_le, "原稿第 259 行：段归结为实函数上界"⟩,
   ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.racah_sum_decomp, "原稿第 199 行：留出孤立项、分解成极大段"⟩,
   ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.log_racahTerm_estimate_reduced, "原稿第 262 行：$\\rho=1$ 时孤立实轴项"⟩,
-  ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.seg_left_end_near, "原稿第 201 行：端点处有角在 $2\\varepsilon$ 内"⟩,
-  ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.seg_right_end_near, "原稿第 201 行：端点处有角在 $2\\varepsilon$ 内"⟩,
+  ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.seg_left_end_near, "原稿第 201 行：端点处有角在 $2\\epsilon$ 内"⟩,
+  ⟨`LinearVolumeBound.sixjAbs_le_of_three_bounds, `LinearVolumeBound.seg_right_end_near, "原稿第 201 行：端点处有角在 $2\\epsilon$ 内"⟩,
   -- 第 6 节低径向段（6b-1）
   ⟨`LinearVolumeBound.eRho_zero_lt, `LinearVolumeBound.sum_lob_eq_sum_matchings, "原稿第 466 行：拆为四个循环匹配"⟩,
   ⟨`LinearVolumeBound.eRho_zero_lt, `LinearVolumeBound.isCompact_gSlice, "原稿第 466 行：给定总和的紧切片（同第 4 节）"⟩,
@@ -199,6 +206,7 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.isMaxOn_fRho_cases, "原稿第 518–520 行：最大点在边界上或是内部驻点"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.not_isLocalMax_fRho, "原稿第 520 行：直线 $s+t=\\pi$ 的内部无极值"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_fRho_le_of_le, "原稿第 520 行：由奇对称控制绝对值"⟩,
+  ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.fRho_pi_sub_pi_sub, "原稿第 520 行：由奇对称性 $F_\\rho(\\pi-s,\\pi-t)=-F_\\rho(s,t)$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.isInteriorStationaryF_pi_sub, "原稿第 528 行：补角对称，设 $s+t\\in(0,\\pi)$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.stationary_wSt_mem, "原稿第 543 行：$w$ 的取值范围"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.rFn_root_mem, "原稿第 543 行：Descartes 符号法则定根"⟩,
@@ -258,7 +266,7 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.spatial_dist_sq_eq, "原稿第 607 行式 (8.1)：空间坐标差的范数"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.gauss_bonnet_lens, "原稿第 744 行：透镜面积由 Gauss–Bonnet 推出，不是前提"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomAuthor.lens_isosceles, "原稿第 744 行：由球面等腰三角形"⟩,
-  -- 主链连接：表里原本悬空的根接到 `main_theorem` 上，原稿位置取自同名根的既有行或其证明体
+  -- 主链连接：`main_theorem` 直接钉住下列步骤，原稿位置取自同名根的既有行或其证明体
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.pFn_lattice, "原稿第 225 行：$p(hk)=|t_k|$ 经 $H$ 的格点和"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.hFn_lattice_sum, "原稿第 225 行：由有限区间 Abel–Plana 公式"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.fZero_lattice, "原稿第 217 行：$F_0(hk)=\\log|t_{k+1}/t_k|$"⟩,
@@ -267,13 +275,13 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.cStar_gt, "原稿第 577 行：所用的 $C_*>4.13$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eRho_zero_lt, "原稿第 466 行：$\\rho=0$ 时 $E_0$ 拆为四个循环匹配"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eRho_low_lt, "原稿第 480 行：低径向段 $E_\\rho$ 的界"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.stationary_rFn_eq_zero, "原稿第 528 至 541 行：内部驻点满足 $R(w)=0$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.stationary_rFn_eq_zero, "原稿第 522 至 541 行：内部驻点满足 $R(w)=0$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.hasDerivAt_fRho_snd, "原稿第 522 行：$\\Lambda_\\rho'$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.heronP_sin_eq_zero, "原稿第 531 行：$P=0$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.s4c_chord_bound, "原稿第 728 行：沿 $f$ 分解 $w$ 得弦界 $\\lvert be-cf\\rvert\\le2p_0\\sin(\\vartheta/2)$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.helix_halfTurn_sSq, "原稿第 610 行：式 (8.1) 的等式部分"⟩,
   ⟨`LinearVolumeBound.run_sum_abs_eq, `LinearVolumeBound.pFn_lattice, "原稿第 225 行：段和的模经 $p(hk)=|t_k|$ 化为格点和"⟩,
-  ⟨`LinearVolumeBound.eq_3_3, `LinearVolumeBound.fZero_deriv_bounded, "原稿第 217 行：$F_0'$ 一致有界，(3.3) 的 $O(h)$ 误差用它"⟩,
+  ⟨`LinearVolumeBound.eq_3_3, `LinearVolumeBound.fZero_deriv_bounded, "原稿第 217 行：$F_0'$ 一致有界"⟩,
   ⟨`LinearVolumeBound.lemma_6_1, `LinearVolumeBound.eRho_low_lt, "原稿第 468 至 480 行：低径向段的端点插值与 $\\mathrm{Li}_2$ 界"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.stationary_rFn_eq_zero, "原稿第 522 至 541 行：内部驻点满足 $R(w)=0$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.hasDerivAt_fRho_snd, "原稿第 522 行：$\\Lambda_\\rho'$"⟩,
@@ -299,7 +307,7 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.MConst_lt, "原稿第 392 行：括号内的 $M<1.027$"⟩,
   ⟨`LinearVolumeBound.prop51_two, `LinearVolumeBound.strip_boundary_lt, "原稿第 394 行：次证 (2) 的窄条边界"⟩,
   ⟨`LinearVolumeBound.strip_boundary_lt, `LinearVolumeBound.JFn_le_MConst, "原稿第 394 行：窄条内原边界由 $J$ 控制"⟩,
-  -- 原稿指定、此前没有断言钉住的步骤
+  -- 原稿指定的步骤，由 `main_theorem` 直接钉住
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.not_isLocalMax_GFn_fst, "原稿第 362 行：直线 $s+t=\\pi$ 的内部无极值"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.stationary_sin_eq, "原稿第 369 行：内部驻点的正弦方程"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.stationary_quartic, "原稿第 371 至 374 行：由余弦定理与正余弦平方和推出四次方程"⟩,
@@ -314,10 +322,48 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.two_a_sin_sq_pi_div_24_lt, "原稿第 437 行：$2a\\sin^2(\\pi/24)<\\sin(\\pi/8)$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.case_z0_right, "原稿第 437 行：$z=z_0$ 处 $\\partial_t b$ 的符号"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.seg_angles_far, "原稿第 201 行：段内各角距 $0,\\pi$ 至少为 $\\epsilon-h/2$"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.run_left_outer_near, "原稿第 201 行：段端处有角距 $0$ 或 $\\pi$ 不超过 $2\\varepsilon$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.run_left_outer_near, "原稿第 201 行：段的终止必因外侧某角落入 $\\epsilon$ 邻域"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.sin_arg_re_mem, "原稿第 217 行：各正弦的实部落于 $[\\epsilon/2,\\pi-\\epsilon/2]$"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.fZero_apHolo, "原稿第 217 行：$F_0$ 从实轴解析延拓至竖带邻域"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.neg_im_fZero_eq_sum_arg, "原稿第 239 行：$-\\operatorname{Im}F_0$ 等于八个正虚部正弦的辐角之和"⟩
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.neg_im_fZero_eq_sum_arg, "原稿第 239 行：$-\\operatorname{Im}F_0$ 等于八个正虚部正弦的辐角之和"⟩,
+  -- 覆盖补全：第 3 节、第 5 至 7 节的表与小步，第 2、4、4′、8、9 节点名的步骤
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.run_right_outer_near, "原稿第 201 行：段的终止必因外侧某角落入 $\\epsilon$ 邻域（右端）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.hFn_tail_differentiableAt, "原稿第 225 行：末尾积分绝对收敛、全纯"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.fZero_apGrowth, "原稿第 225 行：Abel–Plana 公式所需的增长条件（原稿未写出，本项目记为推断）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.not_isLocalMax_GFn_snd, "原稿第 362 行：固定一坐标后，直线 $s+t=\\pi$ 内部不是 $G$ 的一元内部极大点"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.not_isLocalMax_GFn, "原稿第 362 行：直线 $s+t=\\pi$ 内部不是 $G$ 的二维内部极大点"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.not_isLocalMax_bFn_fst, "原稿第 362 行：固定一坐标后，直线 $s+t=\\pi$ 内部不是 $b$ 的一元内部极大点"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.not_isLocalMax_bFn, "原稿第 362 行：直线 $s+t=\\pi$ 内部不是 $b$ 的二维内部极大点"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.quartic_table_row_one, "原稿第 389 行：表第一行（$Z$ 的区间、$s_0$、$t_0$ 的区间与 $G(s_0,t_0)$ 的区间）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.quartic_table_row_two, "原稿第 390 行：表第二行的 $Z$ 区间与 $s_0$、$t_0$ 区间"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GFn_rational_point_bounds, "原稿第 390 行：$4<G(0.830,1.728)<4.13060$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b_table_pi_div_eight, "原稿第 417 行：$t=\\pi/8$ 时 $s_t\\in(2.112,2.114)$，$b(s_t,t)$ 的上界 $1.63$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b_table_pi_div_six, "原稿第 418 行：$t=\\pi/6$ 时 $s_t\\in(1.951,1.952)$，$b(s_t,t)$ 的上界 $1.72$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b_table_pi_div_three, "原稿第 419 行：$t=\\pi/3$ 时 $s_t\\in(1.403,1.404)$，$b(s_t,t)$ 的上界 $1.91$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b_table_five_pi_div_six, "原稿第 420 行：$t=5\\pi/6$ 时 $s_t\\in(0.219,0.220)$，$b(s_t,t)$ 的上界 $1.37$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.edge_t_stationary_mem, "原稿第 408 行：$t=\\tau$ 时内部极大点的变化角落于 $(2.289,2.290)$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.edge_s_stationary_lt, "原稿第 409 行：$s=\\tau$ 时内部极大值上界 $18/5$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_stationary_values, "原稿第 422 行：锐角 $v\\in(0.104,0.105)$ 处 $b(v,v)<0$，$b(\\pi-v,\\pi-v)<1.44$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.bFn_z0_values, "原稿第 437 行：$b(z_0,\\pi/8)<1.19$ 与 $b(z_0,\\pi/6)<0.62$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.bFn_outer_edges, "原稿第 422 行：外边界 $b(\\pi,t)=J(t)+\\pi u$、$b(0,t)=J(t)$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GFn_edges, "原稿第 385 行：四边表达式 $G(\\pi,t)=4J(t)$、$G(0,t)=4J(t)-3\\pi u$、$G(s,\\pi)=3J(s)+\\pi u$、$G(s,0)=3J(s)-3\\pi u$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.hasDerivAt_JFn, "原稿第 385 行：$J'(t)=\\log(2\\sin t)+u$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.stationary_neg_cos_eq, "原稿第 369 至 371 行：第三内角的余弦（两种情形下都是 $-\\cos(s+t)$，由补角关系得）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.quarticZ_endpoint_signs, "原稿第 377、387 至 390 行：两个区间的端点处符号异号"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.rFn_narrow_signs, "原稿第 547 行：$w$ 的窄区间端点处 $R$ 异号"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.fRho_edges, "原稿第 571 行：四条边上 $F_\\rho$ 的表达式"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.edge_stationary_eq, "原稿第 571 行：边界内部驻点满足 $y^4=\\delta+\\rho y^2$，$y=2\\sin t$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.lemma_8_1, "原稿第 593、652 行：引理 8.1"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.tube_gt_0531, "原稿第 674 行：嵌入管半径大于 $\\operatorname{artanh}(1/2)\\approx0.549>0.531$"⟩,
+  ⟨`LinearVolumeBound.tube_gt_0531, `LinearVolumeBound.lemma_8_1, "原稿第 674 行：由引理 8.1 得嵌入管半径大于 $0.531$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.drill_increment_lt, "原稿第 697 行：每次钻孔的体积增量小于 $7/25$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.vol_drill_le, "原稿第 700 行：经 $j$ 次钻孔后体积至多为 $V_K+7j/25$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.T_le_sum, "原稿第 774 行：$T\\le\\sum_v(k_v/2-2)$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.cap_union, "原稿第 734、744 行：球冠并面积不超过 $4\\pi$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.payment_lt, "原稿第 784 至 789 行：结算钻孔代价后保留至少 $1/5$ 的原始体积"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.gSum_le_candidate, "原稿第 296、304 行：固定总和的切片上 $\\sum g(w_i)$ 不超过候选值 $m\\,g(l\\pi/m)$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.octaPhi_le_cAbs, "原稿第 338 至 344 行：对一切八角配置统一有效的常数 $c_{\\mathrm{abs}}$"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.abs_racahTerm_le, "原稿第 346 行末句：(3.2) 的误差与至多 $r$ 项求和并入多项式前因子"⟩
 ]
 
 /-- 主定理的根。结构自检从它出发，沿断言的 `root → step` 边走。 -/
@@ -325,7 +371,7 @@ def mainRoot : Name := `LinearVolumeBound.main_theorem
 
 /-- 不在主定理链上的根，各附一句理由。结构自检对这些根免检（见 `#path_audit`）。 -/
 def offMainChainRoots : List (Name × String) := [
-  (`LinearVolumeBound.prop51_one, "命题 5.1(1) 的原样陈述（$G<g_*$）。定理 1.2 的汇总用的是 $\\le C_*$ 的加强版（`prop51_three_le_cStar`），不经它"),
+  (`LinearVolumeBound.prop51_one, "命题 5.1(1) 的原样陈述（$G<g_*$）。主链上的对应物是 `cStar_eq`、`cStar_lt`，不经它"),
   (`LinearVolumeBound.prop51_three, "命题 5.1(3) 的原样陈述（$3b+b-4\\pi u<g_*$）。定理 1.2 的汇总用的是 $\\le C_*$ 的加强版（`prop51_three_le_cStar`），不经它"),
   (`LinearVolumeBound.main_short, "短版主定理（原稿第 75、805 行，$L(K)<34800\\,V_K$）。定理 1.2 写成与它同形，但证明不经过它"),
   (`LinearVolumeBound.not_isLocalMin_fRho, "极小点版本，由奇对称性从 `not_isLocalMax_fRho` 推出。定理 1.2 只用极大点版本，本身没有引用处")
@@ -383,7 +429,7 @@ elab "#path_audit" : command => do
   let mut problems : Array String := #[]
   for c in pathClaims do
     match closures.find? c.root, resolve env c.step with
-    | none, _ => problems := problems.push s!"找不到主定理 `{c.root}`"
+    | none, _ => problems := problems.push s!"找不到根 `{c.root}`"
     | some _, none => problems := problems.push s!"找不到引理 `{c.step}`（{c.origin}）"
     | some cl, some s =>
       unless cl.contains s do
@@ -393,6 +439,18 @@ elab "#path_audit" : command => do
   for r in roots do
     unless reach.contains r || offMainChainRoots.any (·.1 == r) do
       problems := problems.push s!"结构自检：断言的根 `{r}` 既不从 `{mainRoot}` 出发可达，也不在 `offMainChainRoots` 白名单里"
+  -- 白名单检查：每项必须能解析，必须是某条断言的根，必须不在主定理的依赖闭包里
+  let mainClosure : NameSet := match resolve env mainRoot with
+    | some mf => closureOf env mf
+    | none => {}
+  for (w, _) in offMainChainRoots do
+    match resolve env w with
+    | none => problems := problems.push s!"白名单 `{w}` 解析不到任何声明"
+    | some wf =>
+      unless roots.contains w do
+        problems := problems.push s!"白名单 `{w}` 不是任何断言的根"
+      if mainClosure.contains wf then
+        problems := problems.push s!"白名单 `{w}` 在 `{mainRoot}` 的依赖闭包里，不应列入白名单"
   if problems.isEmpty then
     logInfo m!"论证路径检查通过：{pathClaims.length} 条断言"
   else
