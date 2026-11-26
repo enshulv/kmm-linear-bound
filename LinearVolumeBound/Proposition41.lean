@@ -66,8 +66,8 @@ private theorem sum_pairSum (x y : Fin 4 → ℝ) (k : Fin 4) :
   unfold pairSum totalAngle
   exact matching_angle_sum x y k
 
-/-- 本模块内部：$\Lambda(\pi-z)=-\Lambda(z)$。 -/
-private theorem lobachevsky_pi_sub_neg (z : ℝ) : lobachevsky (π - z) = -lobachevsky z := by
+/-- $\Lambda(\pi-z)=-\Lambda(z)$。 -/
+theorem lobachevsky_pi_sub_neg (z : ℝ) : lobachevsky (π - z) = -lobachevsky z := by
   have h := lobachevsky_add_pi (-z)
   rw [show -z + π = π - z by ring, lobachevsky_neg] at h
   exact h

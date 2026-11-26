@@ -16,7 +16,11 @@ import LinearVolumeBound.Section2
 import LinearVolumeBound.Proposition91
 import LinearVolumeBound.MainShort
 import LinearVolumeBound.LobachevskyEval
-import LinearVolumeBound.Section5
+import LinearVolumeBound.Section5Defs
+import LinearVolumeBound.Section5Interior
+import LinearVolumeBound.Section5Boundary
+import LinearVolumeBound.Section5Strip
+import LinearVolumeBound.Section5Band
 import LinearVolumeBound.PremisesToy
 import LinearVolumeBound.Alt.LobachevskyElementary
 import LinearVolumeBound.Alt.LobachevskyBoundsElementary

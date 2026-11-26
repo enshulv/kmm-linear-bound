@@ -16,7 +16,7 @@ $$\Lambda(\theta)=\theta-\theta\log(2\theta)+\sum_{k\ge1}c_k\,\theta^{2k+1},\qqu
 c_k=\frac{\lvert B_{2k}\rvert\,2^{2k}}{2k\,(2k+1)!}=\frac{\zeta(2k)}{k(2k+1)\pi^{2k}},\qquad 0<\theta<\pi,$$
 
 $B_{2k}$ 是 Bernoulli 数。各项为正，所以部分和是下界；$\zeta(2k)\le\pi^2/6$ 给出几何型的上界余项。
-在 $(0,\pi/2]$ 上公比至多 $1/4$，再用 $\Lambda(\pi-\theta)=-\Lambda(\theta)$ 把 $(\pi/2,\pi)$ 的自变量折回来。
+在 $(0,\pi/2]$ 上公比至多 $1/4$，再用 $\Lambda(\pi-\theta)=-\Lambda(\theta)$（`Proposition41.lean` 的 `lobachevsky_pi_sub_neg`）把 $(\pi/2,\pi)$ 的自变量折回来。
 
 这是原稿没有给出的求值方法（第 5 节的表、第 7 节第 561 行），属于为继续检查而补的做法。
 证明路线（尚未写）：$\log(\sin\theta/\theta)=-\sum_k\zeta(2k)\theta^{2k}/(k\pi^{2k})$ 由 Euler 正弦乘积
@@ -58,10 +58,6 @@ theorem lobCoeff_two : lobCoeff 2 = 1 / 900 := by
   sorry
 
 /-! ### 展开式与精度 -/
-
-/-- $\Lambda(\pi-\theta)=-\Lambda(\theta)$：把 $(\pi/2,\pi)$ 的自变量折回 $(0,\pi/2)$。 -/
-theorem lobachevsky_pi_sub (θ : ℝ) : lobachevsky (π - θ) = -lobachevsky θ := by
-  sorry
 
 /-- 展开式：$0<\theta<\pi$ 时 $\sum_{k\ge1}c_k\theta^{2k+1}=\Lambda(\theta)-\theta+\theta\log(2\theta)$。
 求和下标从 $0$ 起，第 $k$ 项对应 $c_{k+1}\theta^{2k+3}$。 -/
