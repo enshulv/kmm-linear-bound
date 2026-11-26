@@ -1165,6 +1165,7 @@ theorem fZero_lattice {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : �
   have hratio := racahTerm_succ_ratio ha hr hr3 hcop hc (hminP.trans hPk) (by omega)
   rw [ratio_eq_folded hc k hS (fun i => by linarith [(hX i).2]) (by linarith [(hY 3).1])] at hratio
   have hRpos := folded_ratio_pos (h := stepH a r) (c := c) (k := k)
+    (by unfold stepH; positivity)
     (fun i => by linarith [(hX i).1]) (fun i => by linarith [(hX i).2])
     (fun j => by linarith [(hY j.castSucc).1]) (by linarith [(hY 3).1])
   have s3 : 0 < Real.sin (foldY (stepH a r) c k 3 - 2 * stepH a r) :=
