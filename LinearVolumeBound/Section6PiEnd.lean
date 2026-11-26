@@ -441,47 +441,216 @@ $Q\le 2\pi\lambda+3(g(w)-\lambda w)$。由第 4 节 $g'$ 先增后减且 $g'(2\p
 
 /-- 第 456 行：$\Lambda$ 在 $[0,\pi/2]$ 上凹（$\Lambda''=-\cot$）。 -/
 theorem concaveOn_lobachevsky : ConcaveOn ℝ (Icc 0 (π / 2)) lobachevsky := by
-  sorry
+  have hF : ∀ x ∈ Ioo (0 : ℝ) (π / 2),
+      HasDerivAt (fun y => -Real.log (2 * Real.sin y)) (-(Real.cos x / Real.sin x)) x := by
+    intro x hx
+    have hs : 0 < Real.sin x :=
+      Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2, Real.pi_pos])
+    have h := (((Real.hasDerivAt_sin x).const_mul 2).log (by positivity)).neg
+    convert h using 1
+    field_simp
+  have hL : ∀ x ∈ Ioo (0 : ℝ) (π / 2), HasDerivAt lobachevsky (-Real.log (2 * Real.sin x)) x := by
+    intro x hx
+    have hs : Real.sin x ≠ 0 :=
+      (Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2, Real.pi_pos])).ne'
+    have h := hasDerivAt_lobachevsky hs
+    rwa [Real.log_abs] at h
+  have hdeq : ∀ x ∈ Ioo (0 : ℝ) (π / 2), deriv lobachevsky x = -Real.log (2 * Real.sin x) :=
+    fun x hx => (hL x hx).deriv
+  have hev : ∀ x ∈ Ioo (0 : ℝ) (π / 2),
+      deriv lobachevsky =ᶠ[nhds x] fun y => -Real.log (2 * Real.sin y) := fun x hx =>
+    Filter.eventuallyEq_of_mem (Ioo_mem_nhds hx.1 hx.2) (fun y hy => hdeq y hy)
+  refine concaveOn_of_deriv2_nonpos (convex_Icc 0 (π / 2)) continuous_lobachevsky.continuousOn
+    ?_ ?_ ?_
+  · rw [interior_Icc]
+    intro x hx
+    exact (hL x hx).differentiableAt.differentiableWithinAt
+  · rw [interior_Icc]
+    intro x hx
+    exact ((hF x hx).differentiableAt.congr_of_eventuallyEq (hev x hx)).differentiableWithinAt
+  · rw [interior_Icc]
+    intro x hx
+    show deriv (deriv lobachevsky) x ≤ 0
+    rw [(hev x hx).deriv_eq, (hF x hx).deriv]
+    have hs : 0 < Real.sin x :=
+      Real.sin_pos_of_pos_of_lt_pi hx.1 (by linarith [hx.2, Real.pi_pos])
+    have hc : 0 ≤ Real.cos x :=
+      Real.cos_nonneg_of_mem_Icc ⟨by linarith [hx.1, Real.pi_pos], hx.2.le⟩
+    exact neg_nonpos.mpr (div_nonneg hc hs.le)
 
 /-- 第 456 行：$3\Lambda(s)+2\Lambda(t)\le3(\Lambda(s)+\Lambda(t))\le6\Lambda(w/2)$。 -/
 theorem three_lob_add_two_lob_le {s t : ℝ} (hs : s ∈ Icc 0 (π / 2)) (ht : t ∈ Icc 0 (π / 2)) :
     3 * lobachevsky s + 2 * lobachevsky t ≤ 3 * (lobachevsky s + lobachevsky t) ∧
       3 * (lobachevsky s + lobachevsky t) ≤ 6 * lobachevsky ((s + t) / 2) := by
-  sorry
+  have hT := lobachevsky_nonneg ht.1 ht.2
+  have hc := concaveOn_lobachevsky.2 hs ht (by norm_num : (0 : ℝ) ≤ 1 / 2)
+    (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num : (1 / 2 : ℝ) + 1 / 2 = 1)
+  simp only [smul_eq_mul] at hc
+  have e : (1 / 2 : ℝ) * s + 1 / 2 * t = (s + t) / 2 := by ring
+  rw [e] at hc
+  constructor
+  · linarith
+  · linarith
 
 /-- 第 456 行：$Q\le2\pi\lambda+3(g(w)-\lambda w)$。 -/
 theorem piEndQ_le_case_one {s t : ℝ} (hs : s ∈ Icc 0 (π / 2)) (ht : t ∈ Icc 0 (π / 2)) :
     piEndQ s t ≤ 2 * π * lamSix + 3 * (gFun (s + t) - lamSix * (s + t)) := by
-  sorry
+  have h3 := three_lob_add_two_lob_le hs ht
+  have hlam : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have hsL : lobPlus s = lobachevsky s := max_eq_left (lobachevsky_nonneg hs.1 hs.2)
+  have htL : |lobachevsky t| = lobachevsky t := abs_of_nonneg (lobachevsky_nonneg ht.1 ht.2)
+  have hlt : 0 ≤ lamSix * t := mul_nonneg hlam ht.1
+  unfold piEndQ gFun
+  rw [hsL, htL]
+  nlinarith [h3.1, h3.2, hlt]
 
 /-- 第 456 行「由第 4 节 $g'$ 先增后减」（第 290 行：$g''$ 先正后负，变号点在 $\pi/2$ 左侧）。
 这一单调性可由 `Pairing.lean` 的 `gDeriv_deriv_sign`（$g''$ 的符号）经导数的符号推出。 -/
 theorem gFun_deriv_shape :
     ∃ w₀ ∈ Ioo 0 (π / 2), StrictMonoOn gDeriv (Ioc 0 w₀) ∧ StrictAntiOn gDeriv (Ico w₀ π) := by
-  sorry
+  obtain ⟨w₀, h0, h1, hpos, hneg⟩ := gDeriv_deriv_sign
+  refine ⟨w₀, ⟨h0, h1⟩, ?_, ?_⟩
+  · apply strictMonoOn_of_deriv_pos (convex_Ioc 0 w₀)
+    · intro x hx
+      exact (hasDerivAt_gDeriv hx.1 (by linarith [hx.2, Real.pi_pos])).continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Ioc] at hx
+      rw [(hasDerivAt_gDeriv hx.1 (by linarith [hx.2, Real.pi_pos])).deriv]
+      exact hpos x hx.1 hx.2
+  · apply strictAntiOn_of_deriv_neg (convex_Ico w₀ π)
+    · intro x hx
+      exact (hasDerivAt_gDeriv (by linarith [hx.1, h0]) hx.2).continuousAt.continuousWithinAt
+    · intro x hx
+      rw [interior_Ico] at hx
+      rw [(hasDerivAt_gDeriv (by linarith [hx.1, h0]) hx.2).deriv]
+      exact hneg x hx.1 hx.2
 
 /-- 第 456 行：$g'(2\pi/3)=\log(8\cdot\frac{\sqrt3}{2}\cdot\frac14)=\log\sqrt3=\lambda$。 -/
 theorem gDeriv_two_pi_div_three : gDeriv (2 * π / 3) = lamSix := by
-  sorry
+  unfold gDeriv lamSix
+  rw [show 2 * π / 3 / 2 = π / 3 by ring, Real.sin_pi_div_three, Real.cos_pi_div_three]
+  congr 1
+  ring
 
 /-- 第 456 行：$[0,\pi]$ 上 $g(w)-\lambda w$ 的最大值取于 $0$ 或 $2\pi/3$。原稿第 456 行「$g'(2\pi/3)=\lambda$ 位于减段」使
 $g'-\lambda$ 在 $(2\pi/3,\pi)$ 上为负，$g(w)-\lambda w$ 在该段严格递减；右端点 $w=\pi$ 处的值 $-\pi\lambda<0$ 因此不会是最大值。 -/
 theorem gFun_sub_le_max {w : ℝ} (hw : w ∈ Icc 0 π) :
     gFun w - lamSix * w ≤ max 0 (gFun (2 * π / 3) - lamSix * (2 * π / 3)) := by
-  sorry
+  obtain ⟨w₀, hw₀, hmono, hanti⟩ := gFun_deriv_shape
+  have hpi := Real.pi_pos
+  have hcπ : 2 * π / 3 < π := by linarith
+  have hw₀c : w₀ < 2 * π / 3 := by linarith [hw₀.2]
+  have hu' : ∀ x ∈ Ioo (0 : ℝ) π,
+      HasDerivAt (fun y => gFun y - lamSix * y) (gDeriv x - lamSix) x := by
+    intro x hx
+    have h := (hasDerivAt_gFun hx.1 hx.2).sub ((hasDerivAt_id' x).const_mul lamSix)
+    convert h using 1
+    simp [gDeriv]
+  have hgcont : Continuous gFun := by
+    unfold gFun
+    exact ((continuous_lobachevsky.comp (continuous_id.div_const 2)).const_mul 2).sub
+      (continuous_lobachevsky.const_mul 2)
+  have hfcont : Continuous (fun y => gFun y - lamSix * y) :=
+    hgcont.sub (continuous_const.mul continuous_id)
+  have hc0 : (0 : ℝ) ≤ 2 * π / 3 := by positivity
+  obtain ⟨m, hm, hmax⟩ := (isCompact_Icc (a := (0 : ℝ)) (b := 2 * π / 3)).exists_isMaxOn
+    (nonempty_Icc.mpr hc0) hfcont.continuousOn
+  have hmax' : ∀ x ∈ Icc (0 : ℝ) (2 * π / 3), gFun x - lamSix * x ≤ gFun m - lamSix * m :=
+    fun x hx => isMaxOn_iff.mp hmax x hx
+  -- 极大点只能在端点
+  have hm_end : m = 0 ∨ m = 2 * π / 3 := by
+    rcases eq_or_lt_of_le hm.1 with h0 | h0
+    · exact Or.inl h0.symm
+    rcases eq_or_lt_of_le hm.2 with h1 | h1
+    · exact Or.inr h1
+    exfalso
+    have hmI : m ∈ Ioo (0 : ℝ) π := ⟨h0, by linarith⟩
+    have hloc : IsLocalMax (fun y => gFun y - lamSix * y) m :=
+      hmax.isLocalMax (Icc_mem_nhds h0 h1)
+    have hd0 := hloc.hasDerivAt_eq_zero (hu' m hmI)
+    have hpos : ∀ x ∈ Ioo m (2 * π / 3), 0 < gDeriv x - lamSix := by
+      intro x hx
+      by_cases hxw : x < w₀
+      · have hmx : gDeriv m < gDeriv x :=
+          hmono ⟨h0, by linarith [hx.1]⟩ ⟨by linarith [hx.1, hm.1], hxw.le⟩ hx.1
+        linarith
+      · rw [not_lt] at hxw
+        have hgt : gDeriv (2 * π / 3) < gDeriv x :=
+          hanti ⟨hxw, by linarith [hx.2]⟩ ⟨hw₀c.le, hcπ⟩ hx.2
+        rw [gDeriv_two_pi_div_three] at hgt
+        linarith
+    have hmono_u : StrictMonoOn (fun y => gFun y - lamSix * y) (Icc m (2 * π / 3)) := by
+      apply strictMonoOn_of_deriv_pos (convex_Icc _ _) hfcont.continuousOn
+      intro x hx
+      rw [interior_Icc] at hx
+      rw [(hu' x ⟨by linarith [hx.1, hm.1], by linarith [hx.2]⟩).deriv]
+      exact hpos x hx
+    have hlt := hmono_u ⟨le_rfl, h1.le⟩ ⟨h1.le, le_rfl⟩ h1
+    have hle := hmax' (2 * π / 3) ⟨hc0, le_rfl⟩
+    linarith
+  -- 在 [0, 2π/3] 上：u(w) ≤ max(u 0, u(2π/3))，且 u 0 = 0
+  have hu0 : gFun 0 - lamSix * 0 = 0 := by rw [gFun_zero]; ring
+  have hleft : ∀ x ∈ Icc (0 : ℝ) (2 * π / 3),
+      gFun x - lamSix * x ≤ max 0 (gFun (2 * π / 3) - lamSix * (2 * π / 3)) := by
+    intro x hx
+    have hxm := hmax' x hx
+    rcases hm_end with h | h
+    · rw [h] at hxm
+      rw [hu0] at hxm
+      exact hxm.trans (le_max_left _ _)
+    · rw [h] at hxm
+      exact hxm.trans (le_max_right _ _)
+  -- 在 [2π/3, π] 上单调递减
+  have hanti_u : StrictAntiOn (fun y => gFun y - lamSix * y) (Icc (2 * π / 3) π) := by
+    apply strictAntiOn_of_deriv_neg (convex_Icc _ _) hfcont.continuousOn
+    intro x hx
+    rw [interior_Icc] at hx
+    rw [(hu' x ⟨by linarith [hx.1], hx.2⟩).deriv]
+    have hgx : gDeriv x < gDeriv (2 * π / 3) :=
+      hanti ⟨by linarith [hw₀c], hcπ⟩ ⟨by linarith [hx.1, hw₀c], hx.2⟩ hx.1
+    rw [gDeriv_two_pi_div_three] at hgx
+    linarith
+  rcases le_total w (2 * π / 3) with hw1 | hw1
+  · exact hleft w ⟨hw.1, hw1⟩
+  · have := hanti_u.antitoneOn ⟨le_rfl, hcπ.le⟩ ⟨hw1, hw.2⟩ hw1
+    exact this.trans (hleft _ ⟨hc0, le_rfl⟩)
 
 /-- 第 456 行：$3g(2\pi/3)=12B=8A$。 -/
 theorem three_gFun_two_pi_div_three : 3 * gFun (2 * π / 3) = 8 * lobachevsky (π / 6) := by
-  sorry
+  have h1 : lobachevsky (2 * π / 3) = -lobachevsky (π / 3) := by
+    have h := lobachevsky_add_pi (-(π / 3))
+    rw [show -(π / 3) + π = 2 * π / 3 by ring, lobachevsky_neg] at h
+    exact h
+  have h2 := lobachevsky_pi_div_three
+  unfold gFun
+  rw [show 2 * π / 3 / 2 = π / 3 by ring]
+  linarith
 
 /-- 第 456 行：$2\pi\lambda<41/10$ 与 $8A<41/10$。 -/
 theorem case_one_nums : 2 * π * lamSix < 41 / 10 ∧ 8 * lobachevsky (π / 6) < 41 / 10 := by
-  sorry
+  have hl := lamSix_bounds.2
+  have hl0 : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have hp := pi_bounds_manuscript.2
+  have hA := lobachevsky_pi_div_six_lt
+  constructor
+  · nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ 22 / 7 - π) hl0]
+  · linarith
 
 /-- 第 456 行的结论：$0\le s,t\le\pi/2$ 时 $Q<41/10$。 -/
 theorem piEndQ_lt_case_one {s t : ℝ} (hs : s ∈ Icc 0 (π / 2)) (ht : t ∈ Icc 0 (π / 2)) :
     piEndQ s t < 41 / 10 := by
-  sorry
+  have h1 := piEndQ_le_case_one hs ht
+  have hw : s + t ∈ Icc 0 π := ⟨by linarith [hs.1, ht.1], by linarith [hs.2, ht.2, Real.pi_pos]⟩
+  have h2 := gFun_sub_le_max hw
+  have h3 := three_gFun_two_pi_div_three
+  have hk := case_one_nums
+  have hM : 3 * (gFun (s + t) - lamSix * (s + t)) ≤
+      3 * max 0 (gFun (2 * π / 3) - lamSix * (2 * π / 3)) := by linarith [h2]
+  rcases le_total 0 (gFun (2 * π / 3) - lamSix * (2 * π / 3)) with hX0 | hX0
+  · rw [max_eq_right hX0] at hM
+    nlinarith [hk.2, h3]
+  · rw [max_eq_left hX0] at hM
+    linarith [hk.1]
 
 /-! ### 第 457 行：情形 $w\ge\pi$
 
@@ -491,26 +660,53 @@ $3\pi/2\le w\le 2\pi$ 时 $-\Lambda(w)\le A$，得 $Q\le 11A-5\pi\lambda/2<41/10
 /-- 第 457 行「前三项和至多 $5A$」：$3\Lambda_+(s)+2\lvert\Lambda(t)\rvert-\lambda t\le5A$（$t\ge0$）。 -/
 theorem piEndQ_first_terms_le {s t : ℝ} (ht : 0 ≤ t) :
     3 * lobPlus s + 2 * |lobachevsky t| - lamSix * t ≤ 5 * lobachevsky (π / 6) := by
-  sorry
+  have hA := lobachevsky_pi_div_six_pos
+  have hlam : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have h1 : lobPlus s ≤ lobachevsky (π / 6) := by
+    unfold lobPlus
+    exact max_le ((le_abs_self _).trans (abs_lobachevsky_le s)) hA.le
+  have h2 := abs_lobachevsky_le t
+  have h3 : 0 ≤ lamSix * t := mul_nonneg hlam ht
+  linarith
 
 /-- 第 457 行：$\pi\le w\le3\pi/2$ 时 $\Lambda(w)\ge0$（周期性与 $[0,\pi/2]$ 上 $\Lambda\ge0$）。 -/
 theorem lobachevsky_nonneg_of_mem_pi {w : ℝ} (hw : w ∈ Icc π (3 * π / 2)) : 0 ≤ lobachevsky w := by
-  sorry
+  have h := lobachevsky_add_pi (w - π)
+  rw [sub_add_cancel] at h
+  rw [h]
+  exact lobachevsky_nonneg (by linarith [hw.1]) (by linarith [hw.2])
 
 /-- 第 457 行：$\pi\le w\le3\pi/2$ 时 $Q\le5A-\pi\lambda$。 -/
 theorem piEndQ_le_case_two_low {s t : ℝ} (ht : 0 ≤ t) (hw : s + t ∈ Icc π (3 * π / 2)) :
     piEndQ s t ≤ 5 * lobachevsky (π / 6) - π * lamSix := by
-  sorry
+  have h1 := piEndQ_first_terms_le (s := s) ht
+  have h2 := lobachevsky_nonneg_of_mem_pi hw
+  have hlam : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have h3 : lamSix * π ≤ lamSix * (s + t) := mul_le_mul_of_nonneg_left hw.1 hlam
+  unfold piEndQ
+  linarith
 
 /-- 第 457 行：$3\pi/2\le w\le2\pi$ 时 $Q\le11A-5\pi\lambda/2$。 -/
 theorem piEndQ_le_case_two_high {s t : ℝ} (ht : 0 ≤ t) (hw : s + t ∈ Icc (3 * π / 2) (2 * π)) :
     piEndQ s t ≤ 11 * lobachevsky (π / 6) - 5 * π * lamSix / 2 := by
-  sorry
+  have h1 := piEndQ_first_terms_le (s := s) ht
+  have h2 := (abs_le.mp (abs_lobachevsky_le (s + t))).1
+  have hlam : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have h3 : lamSix * (3 * π / 2) ≤ lamSix * (s + t) := mul_le_mul_of_nonneg_left hw.1 hlam
+  unfold piEndQ
+  linarith
 
 /-- 第 457 行：$5A-\pi\lambda<41/10$、$11A-5\pi\lambda/2<41/10$。 -/
 theorem case_two_nums :
     5 * lobachevsky (π / 6) - π * lamSix < 41 / 10 ∧ 11 * lobachevsky (π / 6) - 5 * π * lamSix / 2 < 41 / 10 := by
-  sorry
+  have hA := lobachevsky_pi_div_six_lt
+  have hl := lamSix_bounds.1
+  have hp := pi_bounds_manuscript.1
+  have hpl : 157 / 50 * (1 / 2) ≤ π * lamSix :=
+    mul_le_mul hp.le hl.le (by norm_num) (by linarith [Real.pi_pos])
+  constructor
+  · linarith
+  · linarith
 
 /-! ### 第 458 行：情形 $w\le\pi$ 且 $s,t$ 至少其一大于 $\pi/2$
 
@@ -526,24 +722,93 @@ $6C-(\pi/4)\log(9/8)\approx2.655$，推不出 $41/10$。原稿没写「最大点
 
 /-- 第 458 行：$s\ge\pi/2$（且 $s\le\pi$）时 $\Lambda_+(s)=0$。 -/
 theorem lobPlus_eq_zero_of_mem {s : ℝ} (hs : s ∈ Icc (π / 2) π) : lobPlus s = 0 := by
-  sorry
+  have h := lobachevsky_add_pi (-s)
+  rw [show -s + π = π - s by ring, lobachevsky_neg] at h
+  have hnn : 0 ≤ lobachevsky (π - s) :=
+    lobachevsky_nonneg (by linarith [hs.2]) (by linarith [hs.1])
+  have hle : lobachevsky s ≤ 0 := by linarith
+  unfold lobPlus
+  exact max_eq_right hle
 
 /-- 第 458 行：$t\ge2\pi/3$ 时 $\lambda t\ge\pi/3>2A$。 -/
 theorem lam_mul_ge_of_ge {t : ℝ} (ht : 2 * π / 3 ≤ t) :
     π / 3 ≤ lamSix * t ∧ 2 * lobachevsky (π / 6) < π / 3 := by
-  sorry
+  have hl := lamSix_bounds.1
+  have hA := lobachevsky_pi_div_six_lt
+  have hp := pi_bounds_manuscript.1
+  have ht0 : 0 ≤ t := by linarith [Real.pi_pos]
+  constructor
+  · nlinarith [mul_nonneg (by linarith : (0 : ℝ) ≤ lamSix - 1 / 2) ht0]
+  · linarith
 
 /-- 第 458 行：$\pi/2\le t\le2\pi/3$ 时 $2\lvert\Lambda(t)\rvert\le2(t-\pi/2)\log2\le(t/2)\log2<\lambda t$。 -/
 theorem abs_lob_chain {t : ℝ} (ht : t ∈ Icc (π / 2) (2 * π / 3)) :
     2 * |lobachevsky t| ≤ 2 * (t - π / 2) * Real.log 2 ∧
       2 * (t - π / 2) * Real.log 2 ≤ t / 2 * Real.log 2 ∧ t / 2 * Real.log 2 < lamSix * t := by
-  sorry
+  have hpi := Real.pi_pos
+  have hlog2 : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+  have hsub := lobachevsky_sub (π / 2) t
+  rw [lobachevsky_pi_div_two] at hsub
+  have hsin : ∀ u ∈ Icc (π / 2) t, 1 / 2 ≤ Real.sin u := by
+    intro u hu
+    have h := Real.sin_le_sin_of_le_of_le_pi_div_two (x := π / 3) (y := π - u)
+      (by linarith) (by linarith [hu.1, hu.2, ht.2]) (by linarith [hu.1, hu.2, ht.2])
+    rw [Real.sin_pi_sub, Real.sin_pi_div_three] at h
+    have hs3 := sqrt_three_bounds.1
+    linarith
+  have hnonneg : ∫ w in (π / 2)..t, Real.log |2 * Real.sin w| ≥ 0 := by
+    apply intervalIntegral.integral_nonneg ht.1
+    intro u hu
+    have hs := hsin u hu
+    rw [abs_of_pos (by linarith : (0 : ℝ) < 2 * Real.sin u)]
+    exact Real.log_nonneg (by linarith)
+  have hupper : ∫ w in (π / 2)..t, Real.log |2 * Real.sin w| ≤ (t - π / 2) * Real.log 2 := by
+    have h := intervalIntegral.integral_mono_on ht.1 (intervalIntegrable_log_abs_two_sin _ _)
+      (intervalIntegrable_const (c := Real.log 2)) (fun u hu => by
+        have hs1 : Real.sin u ≤ 1 := Real.sin_le_one u
+        have hs := hsin u hu
+        rw [abs_of_pos (by linarith : (0 : ℝ) < 2 * Real.sin u)]
+        exact Real.log_le_log (by linarith) (by linarith))
+    rw [intervalIntegral.integral_const, smul_eq_mul] at h
+    linarith
+  have hlamt : lamSix * t = Real.log 3 / 2 * t := by
+    unfold lamSix
+    rw [Real.log_sqrt (by norm_num)]
+  have ht0 : 0 < t := by linarith [ht.1]
+  have hlog23 : Real.log 2 < Real.log 3 := Real.log_lt_log (by norm_num) (by norm_num)
+  refine ⟨?_, ?_, ?_⟩
+  · have hz : |lobachevsky t| = ∫ w in (π / 2)..t, Real.log |2 * Real.sin w| := by
+      rw [show lobachevsky t = -(∫ w in (π / 2)..t, Real.log |2 * Real.sin w|) by linarith,
+        abs_neg, abs_of_nonneg hnonneg]
+    rw [hz]
+    linarith
+  · nlinarith [ht.2, hlog2, mul_nonneg (by linarith [ht.2] : (0 : ℝ) ≤ π - 3 * t / 2) hlog2]
+  · rw [hlamt]
+    nlinarith [mul_pos ht0 (sub_pos.mpr hlog23)]
 
 /-- 第 458 行：$w\le\pi$ 且 $s,t$ 至少其一大于 $\pi/2$ 时，$3\Lambda_+(s)+2\lvert\Lambda(t)\rvert-\lambda t\le3A$。 -/
 theorem case_three_first_terms_le {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) (hw : s + t ≤ π)
     (hbig : π / 2 < s ∨ π / 2 < t) :
     3 * lobPlus s + 2 * |lobachevsky t| - lamSix * t ≤ 3 * lobachevsky (π / 6) := by
-  sorry
+  have hA := lobachevsky_pi_div_six_pos
+  have hlam : 0 ≤ lamSix := by linarith [lamSix_bounds.1]
+  have ht0 : 0 ≤ t := ht.1
+  have h2 := abs_lobachevsky_le t
+  rcases hbig with hbs | hbt
+  · have h0 := lobPlus_eq_zero_of_mem ⟨hbs.le, by linarith [hs.2, ht.1]⟩
+    rw [h0]
+    have h3 : 0 ≤ lamSix * t := mul_nonneg hlam ht0
+    linarith
+  · have h1 : lobPlus s ≤ lobachevsky (π / 6) := by
+      unfold lobPlus
+      exact max_le ((le_abs_self _).trans (abs_lobachevsky_le s)) hA.le
+    have hmain : 2 * |lobachevsky t| - lamSix * t ≤ 0 := by
+      rcases le_total (2 * π / 3) t with ht2 | ht2
+      · obtain ⟨h3, h4⟩ := lam_mul_ge_of_ge ht2
+        linarith
+      · obtain ⟨h5, h6, h7⟩ := abs_lob_chain ⟨le_of_lt hbt, ht2⟩
+        linarith
+    linarith
 
 /-- 第 458 行：$h_1$ 在 $[\pi/2,\pi]$ 上凹（$\Lambda$ 在那里凸）。 -/
 theorem concaveOn_piEndH : ConcaveOn ℝ (Icc (π / 2) π) piEndH := by
