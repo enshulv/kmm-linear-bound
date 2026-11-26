@@ -7,6 +7,7 @@ public import LinearVolumeBound.RectContour
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
+public import Mathlib.Analysis.Calculus.FDeriv.Extend
 
 /-!
 # 第 3 节加强分支：交错号的抵消（原稿第 197 至 262 行）
@@ -1634,23 +1635,232 @@ theorem pFn_real_estimate (a : ℕ) (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) :
 
 /-! ### 第 227 至 243 行：径向正则化与 $-\operatorname{Im}F_0$ -/
 
+/-- $|e^{-2v+2it}|\le1$，且 $v=0$ 时 $e^{2it}\ne1$，故 $1-e^{-2v+2it}$ 落在右半平面。 -/
+theorem s3c_one_sub_exp_re_pos {t v : ℝ} (ht0 : 0 < t) (htπ : t < π) (hv : 0 ≤ v) :
+    0 < (1 - Complex.exp (-2 * v + 2 * t * Complex.I)).re := by
+  have hre : (Complex.exp (-2 * v + 2 * t * Complex.I)).re = Real.exp (-2 * v) * Real.cos (2 * t) := by
+    rw [Complex.exp_re]; simp
+  rw [Complex.sub_re, Complex.one_re, hre, sub_pos]
+  have hcos : Real.cos (2 * t) < 1 := by
+    have hs : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht0 htπ
+    rw [Real.cos_two_mul]; nlinarith [Real.sin_sq_add_cos_sq t]
+  have he : Real.exp (-2 * v) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  rcases le_or_gt (Real.cos (2 * t)) 0 with hc | hc
+  · nlinarith [Real.exp_pos (-2 * v)]
+  · nlinarith
+
+/-- 「正弦指数式」：$\sin(t+iv)=\frac{e^v}2e^{i(\pi/2-t)}(1-e^{-2v+2it})$。 -/
+theorem s3c_sin_eq_mul {t v : ℝ} :
+    Complex.sin (t + v * Complex.I) =
+      (Real.exp v / 2 : ℝ) * Complex.exp ((π / 2 - t : ℝ) * Complex.I) *
+        (1 - Complex.exp (-2 * v + 2 * t * Complex.I)) := by
+  have hI : Complex.exp ((π / 2 : ℝ) * Complex.I) = Complex.I := by
+    rw [Complex.exp_mul_I]; push_cast; rw [Complex.cos_pi_div_two, Complex.sin_pi_div_two]; ring
+  set E := Complex.exp (t * Complex.I) with hE
+  set F := Complex.exp v with hF
+  have hE0 : E ≠ 0 := Complex.exp_ne_zero _
+  have hF0 : F ≠ 0 := Complex.exp_ne_zero _
+  have h1 : Complex.exp (-(t + v * Complex.I) * Complex.I) = F * E⁻¹ := by
+    rw [hF, hE, ← Complex.exp_neg, ← Complex.exp_add]; congr 1; ring_nf; rw [Complex.I_sq]; ring
+  have h2 : Complex.exp ((t + v * Complex.I) * Complex.I) = E * F⁻¹ := by
+    rw [hF, hE, ← Complex.exp_neg, ← Complex.exp_add]; congr 1; ring_nf; rw [Complex.I_sq]; ring
+  have h3 : Complex.exp ((π / 2 - t : ℝ) * Complex.I) = Complex.I * E⁻¹ := by
+    have : Complex.exp ((π / 2 - t : ℝ) * Complex.I) =
+        Complex.exp ((π / 2 : ℝ) * Complex.I) * Complex.exp (-(t * Complex.I)) := by
+      rw [← Complex.exp_add]; congr 1; push_cast; ring
+    rw [this, hI, Complex.exp_neg]
+  have h4 : Complex.exp (-2 * v + 2 * t * Complex.I) = F⁻¹ ^ 2 * E ^ 2 := by
+    rw [hF, hE, ← Complex.exp_neg, ← Complex.exp_nat_mul, ← Complex.exp_nat_mul, ← Complex.exp_add]
+    congr 1; push_cast; ring
+  rw [Complex.sin, h1, h2, h3, h4]
+  push_cast
+  rw [← hF]
+  field_simp
+
 /-- 「$\arg\sin(t+iv)=\frac\pi2-t+\arg(1-e^{-2v+2it})$」（$0<t<\pi$，$v\ge0$）。 -/
 theorem arg_sin_eq {t v : ℝ} (ht0 : 0 < t) (htπ : t < π) (hv : 0 ≤ v) :
     Complex.arg (Complex.sin (t + v * Complex.I)) =
       π / 2 - t + Complex.arg (1 - Complex.exp (-2 * v + 2 * t * Complex.I)) := by
-  sorry
+  set w := 1 - Complex.exp (-2 * v + 2 * t * Complex.I) with hw
+  have hre : 0 < w.re := s3c_one_sub_exp_re_pos ht0 htπ hv
+  have hw0 : w ≠ 0 := fun h => by rw [h, Complex.zero_re] at hre; exact lt_irrefl 0 hre
+  have harg : |Complex.arg w| < π / 2 := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)
+  have hsin : Complex.sin (t + v * Complex.I) =
+      ((Real.exp v / 2 * ‖w‖ : ℝ) : ℂ) *
+        Complex.exp ((π / 2 - t + Complex.arg w : ℝ) * Complex.I) := by
+    rw [s3c_sin_eq_mul, ← hw]
+    conv_lhs => rw [← Complex.norm_mul_exp_arg_mul_I w]
+    have : Complex.exp ((π / 2 - t + Complex.arg w : ℝ) * Complex.I) =
+        Complex.exp ((π / 2 - t : ℝ) * Complex.I) * Complex.exp (Complex.arg w * Complex.I) := by
+      rw [← Complex.exp_add]; congr 1; push_cast; ring
+    rw [this]; push_cast; ring
+  rw [hsin, Complex.arg_real_mul _ (by positivity), Complex.arg_exp]
+  have him : ((π / 2 - t + Complex.arg w : ℝ) * Complex.I).im = π / 2 - t + Complex.arg w := by
+    simp
+  rw [him, toIocMod_eq_self]
+  constructor
+  · linarith [abs_lt.mp harg]
+  · linarith [abs_lt.mp harg]
+
+/-- 第 $n$ 项（下标从 0 起）：$e^{-2v(n+1)}\sin(2(n+1)t)/(n+1)^2$。 -/
+noncomputable def s3c_term (t : ℝ) (n : ℕ) (v : ℝ) : ℝ :=
+  Real.exp (-2 * v) ^ (n + 1) * Real.sin (2 * (n + 1) * t) / ((n : ℝ) + 1) ^ 2
+
+/-- 逐项导数：$-2e^{-2v(n+1)}\sin(2(n+1)t)/(n+1)$。 -/
+noncomputable def s3c_termDeriv (t : ℝ) (n : ℕ) (v : ℝ) : ℝ :=
+  -2 * Real.exp (-2 * v) ^ (n + 1) * Real.sin (2 * (n + 1) * t) / ((n : ℝ) + 1)
+
+/-- 第 $n$ 项对 $v$ 求导。 -/
+theorem s3c_hasDerivAt_term (t : ℝ) (n : ℕ) (v : ℝ) :
+    HasDerivAt (s3c_term t n) (s3c_termDeriv t n v) v := by
+  have h := (((hasDerivAt_id v).const_mul (-2)).exp.pow (n + 1)).mul_const
+    (Real.sin (2 * (n + 1) * t))
+  have h2 := h.div_const (((n : ℝ) + 1) ^ 2)
+  unfold s3c_term s3c_termDeriv
+  convert h2 using 1
+  · ext y; simp
+  · have : ((n : ℝ) + 1) ≠ 0 := by positivity
+    simp only [id, Nat.cast_add, Nat.cast_one, add_tsub_cancel_right, mul_one]
+    field_simp
+    rw [pow_succ]; ring
+
+theorem s3c_continuous_term (t : ℝ) (n : ℕ) : Continuous (s3c_term t n) := by
+  unfold s3c_term; fun_prop
+
+theorem s3c_abs_term_le (t : ℝ) (n : ℕ) {v : ℝ} (hv : 0 ≤ v) :
+    |s3c_term t n v| ≤ 1 / ((n : ℝ) + 1) ^ 2 := by
+  unfold s3c_term
+  have he0 : 0 ≤ Real.exp (-2 * v) := (Real.exp_pos _).le
+  have he1 : Real.exp (-2 * v) ≤ 1 := Real.exp_le_one_iff.mpr (by linarith)
+  have hp : Real.exp (-2 * v) ^ (n + 1) ≤ 1 := pow_le_one₀ he0 he1
+  rw [abs_div, abs_mul, abs_of_nonneg (pow_nonneg he0 _),
+    abs_of_pos (by positivity : (0 : ℝ) < ((n : ℝ) + 1) ^ 2)]
+  gcongr
+  calc Real.exp (-2 * v) ^ (n + 1) * |Real.sin (2 * (n + 1) * t)| ≤ 1 * 1 := by
+        gcongr
+        exact Real.abs_sin_le_one _
+    _ = 1 := by ring
+
+theorem s3c_abs_termDeriv_le (t : ℝ) (n : ℕ) {v y : ℝ} (hy : v / 2 < y) :
+    |s3c_termDeriv t n y| ≤ 2 * Real.exp (-v) ^ (n + 1) := by
+  unfold s3c_termDeriv
+  have he0 : 0 ≤ Real.exp (-2 * y) := (Real.exp_pos _).le
+  have hle : Real.exp (-2 * y) ≤ Real.exp (-v) := Real.exp_le_exp.mpr (by linarith)
+  have hn : (1 : ℝ) ≤ (n : ℝ) + 1 := by linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)]
+  rw [abs_div, abs_mul, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < (n : ℝ) + 1),
+    abs_of_nonneg (pow_nonneg he0 _), div_le_iff₀ (by positivity)]
+  have hs := Real.abs_sin_le_one (2 * (n + 1) * t)
+  have hp : Real.exp (-2 * y) ^ (n + 1) ≤ Real.exp (-v) ^ (n + 1) := pow_le_pow_left₀ he0 hle _
+  have hp0 : 0 ≤ Real.exp (-v) ^ (n + 1) := by positivity
+  rw [abs_neg, abs_two]
+  nlinarith [mul_le_mul hp hs (abs_nonneg _) hp0, mul_le_mul_of_nonneg_left hn hp0]
+
+/-- 逐项导数之和：$\sum_n s3c\_termDeriv = 2\arg(1-e^{-2v+2it})$（$v>0$，由 $-\log(1-w)=\sum w^m/m$）。 -/
+theorem s3c_hasSum_termDeriv {t v : ℝ} (hv : 0 < v) :
+    HasSum (fun n => s3c_termDeriv t n v)
+      (2 * Complex.arg (1 - Complex.exp (-2 * v + 2 * t * Complex.I))) := by
+  set w := Complex.exp (-2 * v + 2 * t * Complex.I) with hw
+  have hwn : ‖w‖ < 1 := by
+    rw [hw, Complex.norm_exp]
+    simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im]
+    norm_num
+    exact hv
+  have h := Complex.imCLM.hasSum (Complex.hasSum_taylorSeries_neg_log' hwn)
+  have h2 := h.mul_left (-2)
+  simp only [Complex.imCLM_apply, Complex.neg_im, Complex.log_im] at h2
+  convert h2 using 1
+  · ext n
+    have hpow : w ^ (n + 1) = Complex.exp (((n + 1 : ℕ) : ℂ) * (-2 * v + 2 * t * Complex.I)) := by
+      rw [hw, Complex.exp_nat_mul]
+    have hcast : ((n : ℂ) + 1) = (((n : ℝ) + 1 : ℝ) : ℂ) := by push_cast; ring
+    rw [hcast, Complex.div_ofReal_im, hpow, Complex.exp_im]
+    unfold s3c_termDeriv
+    have hre : (((n + 1 : ℕ) : ℂ) * (-2 * v + 2 * t * Complex.I)).re = (n + 1 : ℕ) * (-2 * v) := by
+      simp
+    have him : (((n + 1 : ℕ) : ℂ) * (-2 * v + 2 * t * Complex.I)).im = 2 * (n + 1) * t := by
+      simp; ring
+    rw [hre, him, Real.exp_nat_mul]
+    ring
+  · ring
 
 /-- 「$\frac{d}{dv}\Lambda_{e^{-2v}}(t)=\arg(1-e^{-2v+2it})$」（$v>0$）。 -/
 theorem hasDerivAt_lobachevskyRho_exp {t v : ℝ} (ht0 : 0 < t) (htπ : t < π) (hv : 0 < v) :
     HasDerivAt (fun v => lobachevskyRho (Real.exp (-2 * v)) t)
       (Complex.arg (1 - Complex.exp (-2 * v + 2 * t * Complex.I))) v := by
-  sorry
+  have hgeo : Summable fun n : ℕ => 2 * Real.exp (-v) ^ (n + 1) := by
+    have h1 : Real.exp (-v) < 1 := Real.exp_lt_one_iff.mpr (by linarith)
+    have := (summable_geometric_of_lt_one (Real.exp_pos _).le h1).mul_left (2 * Real.exp (-v))
+    convert this using 2 with n; ring
+  have hv' : v ∈ Ioi (v / 2) := by simp only [Set.mem_Ioi]; linarith
+  have h0 : Summable fun n => s3c_term t n v := by
+    refine Summable.of_norm_bounded (g := fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2) ?_ ?_
+    · exact_mod_cast (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
+    · intro n; rw [Real.norm_eq_abs]; exact s3c_abs_term_le t n hv.le
+  have hd := hasDerivAt_tsum_of_isPreconnected hgeo isOpen_Ioi isPreconnected_Ioi
+    (fun n y _ => s3c_hasDerivAt_term t n y)
+    (fun n y hy => by rw [Real.norm_eq_abs]; exact s3c_abs_termDeriv_le t n hy) hv' h0 hv'
+  have hsum := (s3c_hasSum_termDeriv (t := t) hv).tsum_eq
+  have := hd.const_mul (1 / 2)
+  rw [hsum] at this
+  show HasDerivAt (fun y => 1 / 2 * ∑' n, s3c_term t n y) _ v
+  convert this using 1
+  ring
+
+/-- $v\mapsto\Lambda_{e^{-2v}}(t)$ 在 $[0,\infty)$ 上连续（控制级数 $1/(2(n+1)^2)$）。 -/
+theorem s3c_continuousOn_lobachevskyRho_exp (t : ℝ) :
+    ContinuousOn (fun v => lobachevskyRho (Real.exp (-2 * v)) t) (Ici 0) := by
+  show ContinuousOn (fun y => 1 / 2 * ∑' n, s3c_term t n y) (Ici 0)
+  refine continuousOn_const.mul (continuousOn_tsum (u := fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2)
+    (fun n => ?_) ?_ (fun n y hy => ?_))
+  · exact (s3c_continuous_term t n).continuousOn
+  · exact_mod_cast (summable_nat_add_iff 1).mpr (Real.summable_one_div_nat_pow.mpr one_lt_two)
+  · rw [Real.norm_eq_abs]; exact s3c_abs_term_le t n hy
 
 /-- 「（$v=0$ 处取右极限）」：在 $v=0$ 处取右导数。 -/
 theorem hasDerivWithinAt_lobachevskyRho_exp_zero {t : ℝ} (ht0 : 0 < t) (htπ : t < π) :
     HasDerivWithinAt (fun v => lobachevskyRho (Real.exp (-2 * v)) t)
       (Complex.arg (1 - Complex.exp (2 * t * Complex.I))) (Ici 0) 0 := by
-  sorry
+  set f := fun v => lobachevskyRho (Real.exp (-2 * v)) t with hf
+  have hder : ∀ x ∈ Ioi (0 : ℝ), HasDerivAt f
+      (Complex.arg (1 - Complex.exp (-2 * x + 2 * t * Complex.I))) x :=
+    fun x hx => hasDerivAt_lobachevskyRho_exp ht0 htπ hx
+  have hdiff : DifferentiableOn ℝ f (Ioi 0) :=
+    fun x hx => (hder x hx).differentiableAt.differentiableWithinAt
+  have hcont : ContinuousWithinAt f (Ioi 0) 0 :=
+    ((s3c_continuousOn_lobachevskyRho_exp t) 0 (Set.mem_Ici.mpr le_rfl)).mono Ioi_subset_Ici_self
+  have hslit : 1 - Complex.exp (-2 * ((0 : ℝ) : ℂ) + 2 * t * Complex.I) ∈ Complex.slitPlane :=
+    Complex.mem_slitPlane_iff.mpr (Or.inl (s3c_one_sub_exp_re_pos ht0 htπ le_rfl))
+  have hargc : ContinuousAt
+      (fun x : ℝ => Complex.arg (1 - Complex.exp (-2 * x + 2 * t * Complex.I))) 0 := by
+    exact (Complex.continuousAt_arg hslit).comp
+      (f := fun x : ℝ => 1 - Complex.exp (-2 * (x : ℂ) + 2 * t * Complex.I)) (by fun_prop)
+  have hlim : Filter.Tendsto (fun x => deriv f x) (nhdsWithin 0 (Ioi 0))
+      (nhds (Complex.arg (1 - Complex.exp (2 * t * Complex.I)))) := by
+    have h0 : Complex.arg (1 - Complex.exp (2 * t * Complex.I)) =
+        Complex.arg (1 - Complex.exp (-2 * ((0 : ℝ) : ℂ) + 2 * t * Complex.I)) := by simp
+    rw [h0]
+    refine (hargc.tendsto.mono_left nhdsWithin_le_nhds).congr' ?_
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact ((hder x hx).deriv).symm
+  exact hasDerivWithinAt_Ici_of_tendsto_deriv hdiff hcont self_mem_nhdsWithin hlim
+
+theorem s3c_arg_sin_lt_pi {t v : ℝ} (ht0 : 0 < t) (htπ : t < π) (hv : 0 ≤ v) :
+    Complex.arg (Complex.sin (t + v * Complex.I)) < π := by
+  rw [arg_sin_eq ht0 htπ hv]
+  have hre := s3c_one_sub_exp_re_pos ht0 htπ hv
+  have := Complex.abs_arg_lt_pi_div_two_iff.mpr
+    (Or.inl hre : 0 < (1 - Complex.exp (-2 * v + 2 * t * Complex.I)).re ∨ _)
+  linarith [abs_lt.mp this]
+
+/-- 虚部为负的角：$\arg\sin(s-iv)=-\arg\sin(s+iv)$。 -/
+theorem s3c_arg_sin_sub {s v : ℝ} (hs0 : 0 < s) (hsπ : s < π) (hv : 0 ≤ v) :
+    Complex.arg (Complex.sin ((s : ℂ) - v * Complex.I)) =
+      -Complex.arg (Complex.sin (s + v * Complex.I)) := by
+  have hconj : (s : ℂ) - v * Complex.I = (starRingEnd ℂ) ((s : ℂ) + v * Complex.I) := by
+    simp [Complex.conj_ofReal, sub_eq_add_neg]
+  rw [hconj, Complex.sin_conj, Complex.arg_conj]
+  simp [(s3c_arg_sin_lt_pi hs0 hsπ hv).ne]
 
 /-- 「$F_0$ 分子各角虚部为负、分母各角虚部为正，故 $-\operatorname{Im}F_0(x+iv)$ 等于八个正虚部正弦的辐角之和」
 （$v\ge0$）。 -/
@@ -1661,7 +1871,111 @@ theorem neg_im_fZero_eq_sum_arg {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε :
       Complex.arg (Complex.sin ((segY h c P x 3 - 2 * h : ℝ) + v * Complex.I)) +
         ∑ j : Fin 3, Complex.arg (Complex.sin ((segY h c P x j.castSucc : ℝ) + v * Complex.I)) +
         ∑ i, Complex.arg (Complex.sin ((segX h c P x i + h : ℝ) + v * Complex.I)) := by
-  sorry
+  obtain ⟨hA, hB, hC⟩ := sin_arg_re_mem hε hh hhε hrun hx
+  have hpos : ∀ {s : ℝ}, s ∈ Icc (ε / 2) (π - ε / 2) → 0 < s ∧ s < π :=
+    fun hs => ⟨by linarith [hs.1], by linarith [hs.2]⟩
+  have eA : (foldY h c P 3 - 2 * h - ((x : ℂ) + v * Complex.I - h * P) : ℂ) =
+      ((segY h c P x 3 - 2 * h : ℝ) : ℂ) - v * Complex.I := by
+    unfold segY; push_cast; ring
+  have eB : ∀ j : Fin 3, (foldY h c P j.castSucc - ((x : ℂ) + v * Complex.I - h * P) : ℂ) =
+      ((segY h c P x j.castSucc : ℝ) : ℂ) - v * Complex.I := by
+    intro j; unfold segY; push_cast; ring
+  have eC : ∀ i, (foldX h c P i + h + ((x : ℂ) + v * Complex.I - h * P) : ℂ) =
+      ((segX h c P x i + h : ℝ) : ℂ) + v * Complex.I := by
+    intro i; unfold segX; push_cast; ring
+  unfold fZero
+  simp only [eA, eB, eC, Complex.sub_im, Complex.add_im, Complex.im_sum, Complex.log_im]
+  rw [s3c_arg_sin_sub (hpos hA).1 (hpos hA).2 hv]
+  have hB' : ∀ j : Fin 3, Complex.arg (Complex.sin (((segY h c P x j.castSucc : ℝ) : ℂ) -
+      v * Complex.I)) = -Complex.arg (Complex.sin ((segY h c P x j.castSucc : ℝ) + v * Complex.I)) :=
+    fun j => s3c_arg_sin_sub (hpos (hB j)).1 (hpos (hB j)).2 hv
+  simp only [hB', Finset.sum_neg_distrib]
+  ring
+
+theorem s3c_sin_ne_zero {t v : ℝ} (ht0 : 0 < t) (htπ : t < π) (hv : 0 ≤ v) :
+    Complex.sin (t + v * Complex.I) ≠ 0 := by
+  rw [s3c_sin_eq_mul]
+  have hre := s3c_one_sub_exp_re_pos ht0 htπ hv
+  have hw0 : 1 - Complex.exp (-2 * v + 2 * t * Complex.I) ≠ 0 :=
+    fun h => by rw [h, Complex.zero_re] at hre; exact lt_irrefl 0 hre
+  refine mul_ne_zero (mul_ne_zero ?_ (Complex.exp_ne_zero _)) hw0
+  exact_mod_cast (by positivity : Real.exp v / 2 ≠ 0)
+
+theorem s3c_sin_ge_sin {δ θ : ℝ} (hδ : 0 < δ) (hθ : θ ∈ Icc δ (π - δ)) :
+    Real.sin δ ≤ Real.sin θ := by
+  rcases le_or_gt θ (π / 2) with h | h
+  · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [Real.pi_pos]) h hθ.1
+  · rw [← Real.sin_pi_sub θ]
+    exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith [Real.pi_pos]) (by linarith)
+      (by linarith [hθ.2])
+
+/-- 由 $|\cot(\theta+iv)|^2$ 的公式：$\theta\mapsto\arg\sin(\theta+iv)$ 在 $[\delta,\pi-\delta]$ 上以
+$1/\sin\delta$ 为 Lipschitz 常数（$v\ge0$）。 -/
+theorem s3c_arg_sin_lip {δ v a b : ℝ} (hδ : 0 < δ) (hv : 0 ≤ v) (ha : a ∈ Icc δ (π - δ))
+    (hb : b ∈ Icc δ (π - δ)) :
+    |Complex.arg (Complex.sin (b + v * Complex.I)) - Complex.arg (Complex.sin (a + v * Complex.I))| ≤
+      1 / Real.sin δ * |b - a| := by
+  have hmem : ∀ θ ∈ Icc δ (π - δ), 0 < θ ∧ θ < π :=
+    fun θ hθ => ⟨by linarith [hθ.1], by linarith [hθ.2]⟩
+  have hsδ : 0 < Real.sin δ := by
+    obtain ⟨h0, hπ⟩ := hmem a ha
+    exact Real.sin_pos_of_pos_of_lt_pi hδ (by linarith [ha.1, ha.2])
+  set f : ℝ → ℂ := fun θ => Complex.log (Complex.sin (θ + v * Complex.I)) with hf
+  have hder : ∀ θ ∈ Icc δ (π - δ), HasDerivWithinAt f (Complex.cot (θ + v * Complex.I))
+      (Icc δ (π - δ)) θ := by
+    intro θ hθ
+    obtain ⟨h0, hπ⟩ := hmem θ hθ
+    have hs : HasDerivAt (fun y : ℝ => Complex.sin (y + v * Complex.I))
+        (Complex.cos (θ + v * Complex.I)) θ := by
+      have := (Complex.hasDerivAt_sin ((θ : ℂ) + v * Complex.I)).comp (θ : ℂ)
+        ((hasDerivAt_id (θ : ℂ)).add_const (v * Complex.I))
+      simpa using this.comp_ofReal
+    have hslit : Complex.sin (θ + v * Complex.I) ∈ Complex.slitPlane :=
+      Complex.mem_slitPlane_iff_arg.mpr ⟨(s3c_arg_sin_lt_pi h0 hπ hv).ne, s3c_sin_ne_zero h0 hπ hv⟩
+    have := hs.clog_real hslit
+    rw [Complex.cot_eq_cos_div_sin]
+    exact this.hasDerivWithinAt
+  have hbound : ∀ θ ∈ Icc δ (π - δ), ‖Complex.cot (θ + v * Complex.I)‖ ≤ 1 / Real.sin δ := by
+    intro θ hθ
+    obtain ⟨h0, hπ⟩ := hmem θ hθ
+    have hsθ : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi h0 hπ
+    have hle : Real.sin δ ≤ Real.sin θ := s3c_sin_ge_sin hδ hθ
+    have hsh := sq_nonneg (Real.sinh v)
+    have hne : Real.sin θ ^ 2 + Real.sinh v ^ 2 ≠ 0 := by positivity
+    have hsq := norm_cot_sq θ v hne
+    have hcs := Real.sin_sq_add_cos_sq θ
+    have h1 : ‖Complex.cot (θ + v * Complex.I)‖ ^ 2 ≤ (1 / Real.sin θ) ^ 2 := by
+      rw [hsq, div_pow, one_pow, div_le_div_iff₀ (by positivity) (by positivity)]
+      nlinarith [sq_nonneg (Real.sin θ), sq_nonneg (Real.cos θ),
+        mul_nonneg (sq_nonneg (Real.sin θ)) (sq_nonneg (Real.cos θ))]
+    have h2 : ‖Complex.cot (θ + v * Complex.I)‖ ≤ 1 / Real.sin θ :=
+      (pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).mp h1
+    calc _ ≤ 1 / Real.sin θ := h2
+      _ ≤ 1 / Real.sin δ := one_div_le_one_div_of_le hsδ hle
+  have hmvt := Convex.norm_image_sub_le_of_norm_hasDerivWithin_le hder hbound (convex_Icc _ _) ha hb
+  have him : Complex.arg (Complex.sin (b + v * Complex.I)) - Complex.arg (Complex.sin (a + v * Complex.I)) =
+      (f b - f a).im := by
+    simp [hf, Complex.log_im]
+  rw [him, Real.norm_eq_abs] at *
+  exact (Complex.abs_im_le_norm _).trans hmvt
+
+/-- 恢复移位角的误差：$\theta\mapsto\arg(1-e^{-2v+2i\theta})$ 在 $[\delta,\pi-\delta]$ 上以 $1/\sin\delta+1$
+为 Lipschitz 常数（由 `arg_sin_eq` 化成 $\arg\sin(\theta+iv)$）。 -/
+theorem s3c_arg_one_sub_exp_lip {δ v a b : ℝ} (hδ : 0 < δ) (hv : 0 ≤ v) (ha : a ∈ Icc δ (π - δ))
+    (hb : b ∈ Icc δ (π - δ)) :
+    |Complex.arg (1 - Complex.exp (-2 * v + 2 * b * Complex.I)) -
+        Complex.arg (1 - Complex.exp (-2 * v + 2 * a * Complex.I))| ≤
+      (1 / Real.sin δ + 1) * |b - a| := by
+  have ha' := arg_sin_eq (by linarith [ha.1] : 0 < a) (by linarith [ha.2]) hv
+  have hb' := arg_sin_eq (by linarith [hb.1] : 0 < b) (by linarith [hb.2]) hv
+  have hl := s3c_arg_sin_lip hδ hv ha hb
+  have heq : Complex.arg (1 - Complex.exp (-2 * v + 2 * b * Complex.I)) -
+      Complex.arg (1 - Complex.exp (-2 * v + 2 * a * Complex.I)) =
+      (Complex.arg (Complex.sin (b + v * Complex.I)) - Complex.arg (Complex.sin (a + v * Complex.I))) +
+        (b - a) := by
+    rw [ha', hb']; ring
+  rw [heq, add_mul, one_mul]
+  exact (abs_add_le _ _).trans (add_le_add hl le_rfl)
 
 /-- 「恢复移位角仅引入 $O(h)$ 误差。代入总角 $S=3\pi$，得
 $-\operatorname{Im}F_0(x+iv)=\pi+\sum_\theta\frac{d}{dv}\Lambda_{e^{-2v}}(\theta)+O(h)$」（式 (3.3) 之前），
@@ -1673,7 +1987,50 @@ theorem neg_im_fZero_approx {ε : ℝ} (hε : 0 < ε) :
             (π + ∑ i, Complex.arg (1 - Complex.exp (-2 * v + 2 * segX h c P x i * Complex.I)) +
               ∑ j, Complex.arg (1 - Complex.exp (-2 * v + 2 * segY h c P x j * Complex.I)))| ≤
           C * h := by
-  sorry
+  set K := 1 / Real.sin (ε / 2) + 1 with hK
+  refine ⟨2 + 6 * K, fun h r c P Q hh hhε hrun x hx v hv _ => ?_⟩
+  have hε2 : 0 < ε / 2 := by linarith
+  obtain ⟨hA, hB, hC⟩ := sin_arg_re_mem hε hh hhε hrun hx
+  obtain ⟨hX, hY⟩ := seg_angles_far hε hh hhε hrun hx
+  have hfar : ∀ θ : ℝ, ε - h / 2 ≤ θ → θ ≤ π - (ε - h / 2) → θ ∈ Icc (ε / 2) (π - ε / 2) :=
+    fun θ h1 h2 => ⟨by linarith, by linarith⟩
+  have hpos : ∀ θ ∈ Icc (ε / 2) (π - ε / 2), 0 < θ ∧ θ < π :=
+    fun θ hθ => ⟨by linarith [hθ.1], by linarith [hθ.2]⟩
+  have hXm : ∀ i, segX h c P x i ∈ Icc (ε / 2) (π - ε / 2) := fun i => hfar _ (hX i).1 (hX i).2
+  have hYm : ∀ j, segY h c P x j ∈ Icc (ε / 2) (π - ε / 2) := fun j => hfar _ (hY j).1 (hY j).2
+  -- 八个移位角的辐角（式 (3.3) 前一句的两步）
+  have hsum := neg_im_fZero_eq_sum_arg hε hh hhε hrun hx hv
+  have eA := arg_sin_eq (hpos _ hA).1 (hpos _ hA).2 hv
+  have eB : ∀ j : Fin 3, _ := fun j => arg_sin_eq (hpos _ (hB j)).1 (hpos _ (hB j)).2 hv
+  have eC : ∀ i, _ := fun i => arg_sin_eq (hpos _ (hC i)).1 (hpos _ (hC i)).2 hv
+  have hS := totalAngle_seg hrun x
+  unfold totalAngle at hS
+  -- 恢复移位角的误差
+  have lA := s3c_arg_one_sub_exp_lip hε2 hv (hYm 3) hA
+  have lC : ∀ i, _ := fun i => s3c_arg_one_sub_exp_lip hε2 hv (hXm i) (hC i)
+  have lA' : |Complex.arg (1 - Complex.exp (-2 * v + 2 * ((segY h c P x 3 - 2 * h : ℝ) : ℂ) * Complex.I)) -
+      Complex.arg (1 - Complex.exp (-2 * v + 2 * segY h c P x 3 * Complex.I))| ≤ K * (2 * h) := by
+    have e : segY h c P x 3 - 2 * h - segY h c P x 3 = -(2 * h) := by ring
+    rw [e, abs_neg, abs_of_pos (by positivity : (0 : ℝ) < 2 * h)] at lA; exact lA
+  have lC' : ∀ i, |Complex.arg (1 - Complex.exp (-2 * v + 2 * ((segX h c P x i + h : ℝ) : ℂ) * Complex.I)) -
+      Complex.arg (1 - Complex.exp (-2 * v + 2 * segX h c P x i * Complex.I))| ≤ K * h := by
+    intro i
+    have := lC i
+    have e : segX h c P x i + h - segX h c P x i = h := by ring
+    rw [e, abs_of_pos hh] at this; exact this
+  have hc2 : Fin.castSucc (2 : Fin 3) = (2 : Fin 4) := rfl
+  rw [hsum, eA]
+  simp only [eB, eC, Fin.sum_univ_four, Fin.sum_univ_three, Fin.castSucc_zero, Fin.castSucc_one, hc2]
+    at hS ⊢
+  have l0 := abs_le.mp (lC' 0)
+  have l1 := abs_le.mp (lC' 1)
+  have l2 := abs_le.mp (lC' 2)
+  have l3 := abs_le.mp (lC' 3)
+  have l4 := abs_le.mp lA'
+  rw [abs_le]
+  constructor
+  · linarith
+  · linarith
 
 /-! ### 第 245 至 255 行：式 (3.3) -/
 
