@@ -1320,32 +1320,48 @@ $G_\rho(s,t)-G(s,t)=-\frac{\pi D}{4}+\frac12\int_0^D[3A_x(s)+4A_x(t)]\,dx$。」
 
 /-- 第 482 行：$\log(4/3)<29/100$（约 $0.287682$）。 -/
 theorem log_four_thirds_lt_29 : Real.log (4 / 3) < 29 / 100 := by
-  sorry
+  linarith [s6b2_log_four_thirds_bounds.2]
 
 /-- 第 482 行：$\rho\in[3/4,1]$ 时 $0\le D\le\log(4/3)$。 -/
 theorem neg_log_mem {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) : -Real.log ρ ∈ Icc 0 (Real.log (4 / 3)) := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hρ0 : 0 < ρ := by linarith
+  have hl : Real.log (3 / 4) ≤ Real.log ρ := Real.log_le_log (by norm_num) h0
+  have hlog : Real.log (3 / 4 : ℝ) = -Real.log (4 / 3) := by
+    rw [← Real.log_inv]; norm_num
+  exact ⟨by linarith [Real.log_nonpos hρ0.le h1], by linarith⟩
 
 /-- 第 482 行：$\lambda=-u+D/2<0$。 -/
 theorem highTilt_neg {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) : highTilt ρ < 0 := by
-  sorry
+  have h := (neg_log_mem hρ).2
+  have h29 := log_four_thirds_lt_29
+  unfold highTilt uConst
+  linarith
 
 /-- 第 485 行：第四行角为 $0$、总角 $3\pi$ 时 $E_\rho=\frac1{12}\sum_{i\le3,j\le4}G_\rho(x_i,y_j)$（倾斜项的平均为 $0$）。 -/
 theorem eRho_eq_avg_gRho (ρ : ℝ) {x y : Fin 4 → ℝ} (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) :
     eRho ρ x y = 1 / 12 * ∑ i : Fin 3, ∑ j : Fin 4, gRho ρ (x i.castSucc) (y j) := by
-  sorry
+  have e0 : Fin.castSucc (0 : Fin 3) = (0 : Fin 4) := rfl
+  have e1 : Fin.castSucc (1 : Fin 3) = (1 : Fin 4) := rfl
+  have e2 : Fin.castSucc (2 : Fin 3) = (2 : Fin 4) := rfl
+  rw [eRho_eq_avg_fRho ρ hx3]
+  unfold totalAngle at hS
+  simp only [Fin.sum_univ_four, hx3] at hS
+  unfold gRho
+  simp only [Fin.sum_univ_three, Fin.sum_univ_four, e0, e1, e2]
+  linear_combination (highTilt ρ) * hS
 
 /-- 第 494 行「径向导数恒等式」：$0<w<1$、$0<\theta<\pi$ 时 $2w\,\partial_w\Lambda_w(\theta)=\pi/2-\theta-A_{-\log w}(\theta)$
 （导数见 `hasDerivAt_lobachevskyRho_radial`）。原稿没有给推导。 -/
 theorem two_mul_lobRhoRadial_eq {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 1) (hθ : θ ∈ Ioo 0 π) :
     2 * w * lobRhoRadial w θ = π / 2 - θ - aX (-Real.log w) θ := by
-  sorry
+  exact s6b2_two_mul_lobRhoRadial hw0 hw1 hθ
 
 /-- 第 497 行：$\rho\in[3/4,1]$、$s,t\in(0,\pi)$ 时 $G_\rho(s,t)-G(s,t)=-\pi D/4+\frac12\int_0^D[3A_x(s)+4A_x(t)]\,dx$。 -/
 theorem gRho_sub_GFn {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Ioo 0 π) (ht : t ∈ Ioo 0 π) :
     gRho ρ s t - GFn s t =
       -(π * -Real.log ρ) / 4 + 1 / 2 * ∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t) := by
-  sorry
+  exact s6b2_gRho_sub_GFn (by linarith [hρ.1]) hρ.2 hs ht
 
 /-! ### 第 500 至 504 行：四个区域
 
@@ -1355,103 +1371,411 @@ $s,t\le\pi/4$；$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$；$s\le\pi/12$ �
 /-- 第 500 行：$x\ge0$、$0<\theta<\pi$ 时 $A_x(\theta)\le\min(\pi/2,(\cot\theta)_+x/2)$。 -/
 theorem aX_le {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Ioo 0 π) :
     aX x θ ≤ min (π / 2) (max (Real.cot θ) 0 * x / 2) := by
-  sorry
+  have _ := hθ
+  have hτ0 := s6b2_tanh_half_nonneg hx
+  have hτ1 := s6b2_tanh_half_le hx
+  unfold aX
+  refine le_min (Real.arctan_lt_pi_div_two _).le ?_
+  rcases le_or_gt (Real.cot θ) 0 with hc | hc
+  · rw [max_eq_right hc, zero_mul, zero_div]
+    exact Real.arctan_le_zero.2 (mul_nonpos_of_nonneg_of_nonpos hτ0 hc)
+  · rw [max_eq_left hc.le]
+    calc Real.arctan (Real.tanh (x / 2) * Real.cot θ) ≤ Real.tanh (x / 2) * Real.cot θ :=
+          Real.arctan_le_self (mul_nonneg hτ0 hc.le)
+      _ ≤ Real.cot θ * x / 2 := by nlinarith
+
+/-- 本模块内部：$(\rho,t)\mapsto\Lambda_\rho(t)$ 在 $[0,1]\times\mathbb R$ 上连续（$M$ 判别法，第 $n$ 项受控于 $1/n^2$）。 -/
+private theorem s6b2_continuousOn_lobRho :
+    ContinuousOn (fun p : ℝ × ℝ => lobachevskyRho p.1 p.2) (Icc 0 1 ×ˢ univ) := by
+  have hsum : Summable (fun n : ℕ => 1 / ((n : ℝ) + 1) ^ 2) := by
+    have h := (summable_nat_add_iff 1).2 (Real.summable_one_div_nat_pow.2 one_lt_two)
+    refine h.congr fun n => ?_
+    push_cast
+    ring
+  have hb : ∀ (n : ℕ) (p : ℝ × ℝ), p ∈ Icc (0 : ℝ) 1 ×ˢ (univ : Set ℝ) →
+      ‖p.1 ^ (n + 1) * Real.sin (2 * (n + 1) * p.2) / ((n : ℝ) + 1) ^ 2‖ ≤ 1 / ((n : ℝ) + 1) ^ 2 := by
+    rintro n p ⟨⟨h0, h1⟩, -⟩
+    have hp : |p.1 ^ (n + 1)| ≤ 1 := by
+      rw [abs_of_nonneg (pow_nonneg h0 _)]; exact pow_le_one₀ h0 h1
+    have hs := Real.abs_sin_le_one (2 * (n + 1) * p.2)
+    rw [Real.norm_eq_abs, abs_div, abs_mul, abs_of_pos (by positivity : (0 : ℝ) < ((n : ℝ) + 1) ^ 2)]
+    gcongr
+    nlinarith [abs_nonneg (p.1 ^ (n + 1)), abs_nonneg (Real.sin (2 * (n + 1) * p.2))]
+  have hcn : ∀ n : ℕ, Continuous fun p : ℝ × ℝ =>
+      p.1 ^ (n + 1) * Real.sin (2 * (n + 1) * p.2) / ((n : ℝ) + 1) ^ 2 := fun n =>
+    ((continuous_fst.pow _).mul (Real.continuous_sin.comp (continuous_const.mul continuous_snd))).div_const _
+  have hc := continuousOn_tsum (fun n => (hcn n).continuousOn) hsum hb
+  exact continuousOn_const.mul hc
+
+/-- 本模块内部：$0\le\rho\le1$ 时 $t\mapsto\Lambda_\rho(t)$ 连续。 -/
+private theorem s6b2_continuous_lobRho {ρ : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ ≤ 1) :
+    Continuous (fun t => lobachevskyRho ρ t) :=
+  s6b2_continuousOn_lobRho.comp_continuous (continuous_const.prodMk continuous_id) (fun _ => ⟨⟨h0, h1⟩, mem_univ _⟩)
 
 /-- 第 500 行「端点由连续性覆盖」：$G_\rho$ 对 $(s,t)$ 连续。 -/
 theorem continuous_gRho_pair {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) :
     Continuous (fun p : ℝ × ℝ => gRho ρ p.1 p.2) := by
-  sorry
+  have hL := s6b2_continuous_lobRho (by linarith [hρ.1]) hρ.2
+  have hΛ := continuous_lobachevsky
+  unfold gRho fRho
+  fun_prop
 
 /-- 第 501 行：$s,t\le\pi/4$ 时倾斜项非正（$\lambda<0$、$3s+4t-3\pi<0$）。 -/
 theorem highTilt_term_nonpos {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 4))
     (ht : t ∈ Icc 0 (π / 4)) : -(highTilt ρ * (3 * s + 4 * t - 3 * π)) ≤ 0 := by
-  sorry
+  have hl := highTilt_neg hρ
+  have hp := Real.pi_pos
+  have hneg : 3 * s + 4 * t - 3 * π < 0 := by linarith [hs.2, ht.2]
+  nlinarith
 
 /-- 第 501 行：$s,t\le\pi/4$ 时 $G_\rho\le7U$（$\Lambda(t),\Lambda(s+t)\ge0$，$\Lambda_\rho\le\Lambda_+\le U$）。 -/
 theorem gRho_le_case_low {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 4))
     (ht : t ∈ Icc 0 (π / 4)) : gRho ρ s t ≤ 7 * lobachevsky (π / 6) := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hU := lobachevsky_pi_div_six_pos
+  have hp := Real.pi_pos
+  have hle : ∀ x : ℝ, lobachevskyRho ρ x ≤ lobachevsky (π / 6) := fun x =>
+    (lobachevskyRho_le_lobPlus (by linarith) h1 x).trans
+      (max_le ((le_abs_self _).trans (abs_lobachevsky_le x)) hU.le)
+  have ht0 : 0 ≤ lobachevsky t := lobachevsky_nonneg ht.1 (by linarith [ht.2])
+  have hst : 0 ≤ lobachevsky (s + t) := lobachevsky_nonneg (by linarith [hs.1, ht.1])
+    (by linarith [hs.2, ht.2])
+  have htilt := highTilt_term_nonpos ⟨h0, h1⟩ hs ht
+  unfold gRho fRho
+  linarith [hle s, hle t]
 
 /-- 第 501 行：$7U<4.13$（约 $3.5523$）。 -/
 theorem seven_U_lt : 7 * lobachevsky (π / 6) < 413 / 100 := by
-  sorry
+  linarith [lobachevsky_pi_div_six_lt]
 
 /-- 第 502 行：$\cot(\pi/12)=2+\sqrt3$。 -/
 theorem cot_pi_div_twelve : Real.cot (π / 12) = 2 + Real.sqrt 3 := by
-  sorry
+  set a := π / 12 with ha
+  have hs : 0 < Real.sin a := Real.sin_pos_of_pos_of_lt_pi (by positivity) (by linarith [Real.pi_pos])
+  have hc : 0 < Real.cos a := Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos], by linarith [Real.pi_pos]⟩
+  have h1 : 2 * Real.sin a * Real.cos a = 1 / 2 := by
+    rw [← Real.sin_two_mul, ha, show 2 * (π / 12) = π / 6 by ring, Real.sin_pi_div_six]
+  have h2 : 2 * Real.cos a ^ 2 - 1 = Real.sqrt 3 / 2 := by
+    rw [← Real.cos_two_mul, ha, show 2 * (π / 12) = π / 6 by ring, Real.cos_pi_div_six]
+  rw [Real.cot_eq_cos_div_sin, div_eq_iff hs.ne']
+  refine mul_left_cancel₀ (show 2 * Real.cos a ≠ 0 by positivity) ?_
+  linear_combination h2 - (2 + Real.sqrt 3) * h1
+
+/-- 本模块内部：$\cot\pi=0$（Lean 的约定值，$\sin\pi=0$）。 -/
+private theorem s6b2_cot_pi : Real.cot π = 0 := by
+  rw [Real.cot_eq_cos_div_sin, Real.sin_pi, div_zero]
+
+/-- 本模块内部：$x\ge0$、$0<\theta\le\pi$、$c\ge0$ 且 $\theta<\pi$ 时 $\cot\theta\le c$，则 $A_x(\theta)\le cx/2$（由 `aX_le`；
+$\theta=\pi$ 时 $A_x(\pi)=0$）。 -/
+private theorem s6b2_aX_le_lin {x θ c : ℝ} (hx : 0 ≤ x) (hθ0 : 0 < θ) (hθ1 : θ ≤ π) (hc : 0 ≤ c)
+    (hcot : θ < π → Real.cot θ ≤ c) : aX x θ ≤ c * x / 2 := by
+  rcases hθ1.lt_or_eq with hlt | heq
+  · refine (aX_le hx ⟨hθ0, hlt⟩).trans ((min_le_right _ _).trans ?_)
+    have := mul_le_mul_of_nonneg_right (max_le (hcot hlt) hc) hx
+    linarith
+  · rw [heq]
+    unfold aX
+    rw [s6b2_cot_pi, mul_zero, Real.arctan_zero]
+    positivity
+
+/-- 本模块内部：$\theta\in[\pi/12,\pi]$ 时 $A_x(\theta)\le(2+\sqrt3)x/2$（$\cot$ 递减，$\cot(\pi/12)=2+\sqrt3$）。 -/
+private theorem s6b2_aX_le_twelfth {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Icc (π / 12) π) :
+    aX x θ ≤ (2 + Real.sqrt 3) * x / 2 := by
+  have hp := Real.pi_pos
+  refine s6b2_aX_le_lin hx (by linarith [hθ.1]) hθ.2 (by positivity) fun hlt => ?_
+  rcases hθ.1.lt_or_eq with h | h
+  · exact (s5b_cot_lt_cot (by positivity) h hlt).le.trans_eq cot_pi_div_twelve
+  · rw [← h, cot_pi_div_twelve]
+
+/-- 本模块内部：$\theta\in[\pi/4,\pi]$ 时 $A_x(\theta)\le x/2$（$\cot(\pi/4)=1$）。 -/
+private theorem s6b2_aX_le_quarter {x θ : ℝ} (hx : 0 ≤ x) (hθ : θ ∈ Icc (π / 4) π) :
+    aX x θ ≤ 1 * x / 2 := by
+  have hp := Real.pi_pos
+  have hc : Real.cot (π / 4) = 1 := by
+    rw [Real.cot_eq_cos_div_sin, Real.cos_pi_div_four, Real.sin_pi_div_four, div_self (by positivity)]
+  refine s6b2_aX_le_lin hx (by linarith [hθ.1]) hθ.2 (by norm_num) fun hlt => ?_
+  rcases hθ.1.lt_or_eq with h | h
+  · exact (s5b_cot_lt_cot (by positivity) h hlt).le.trans_eq hc
+  · rw [← h, hc]
+
+/-- 本模块内部：$[0,D]$ 上 $A_x(\theta)\le cx/2$ 时 $\int_0^DA_x(\theta)\,dx\le cD^2/4$。 -/
+private theorem s6b2_integral_aX_le_lin {D c θ : ℝ} (hD : 0 ≤ D) (h : ∀ x ∈ Icc 0 D, aX x θ ≤ c * x / 2) :
+    ∫ x in (0 : ℝ)..D, aX x θ ≤ c * D ^ 2 / 4 := by
+  have hint : IntervalIntegrable (fun x : ℝ => c / 2 * x) MeasureTheory.volume 0 D :=
+    (continuous_const.mul continuous_id).intervalIntegrable 0 D
+  have hm := intervalIntegral.integral_mono_on hD (s6b2_intervalIntegrable_aX θ 0 D) hint
+    (fun x hx => (h x hx).trans_eq (show c * x / 2 = c / 2 * x by ring))
+  rw [intervalIntegral.integral_const_mul, integral_id] at hm
+  linarith
+
+/-- 本模块内部：$\int_0^DA_x(\theta)\,dx\le\pi D/2$（$A_x\le\pi/2$）。 -/
+private theorem s6b2_integral_aX_le_pi {D θ : ℝ} (hD : 0 ≤ D) :
+    ∫ x in (0 : ℝ)..D, aX x θ ≤ π / 2 * D := by
+  have hm := intervalIntegral.integral_mono_on hD (s6b2_intervalIntegrable_aX θ 0 D)
+    (intervalIntegrable_const (c := π / 2)) (fun x _ => (Real.arctan_lt_pi_div_two _).le)
+  rw [intervalIntegral.integral_const, smul_eq_mul, sub_zero] at hm
+  linarith
+
+/-- 本模块内部：$\int_0^D[3A_x(s)+4A_x(t)]\,dx=3\int_0^DA_x(s)\,dx+4\int_0^DA_x(t)\,dx$。 -/
+private theorem s6b2_integral_three_four (D s t : ℝ) :
+    ∫ x in (0 : ℝ)..D, (3 * aX x s + 4 * aX x t) =
+      3 * (∫ x in (0 : ℝ)..D, aX x s) + 4 * ∫ x in (0 : ℝ)..D, aX x t := by
+  rw [intervalIntegral.integral_add ((s6b2_intervalIntegrable_aX s _ _).const_mul 3)
+    ((s6b2_intervalIntegrable_aX t _ _).const_mul 4), intervalIntegral.integral_const_mul,
+    intervalIntegral.integral_const_mul]
 
 /-- 第 502 行：$s,t\ge\pi/12$ 且至少一角不小于 $\pi/4$ 时，积分项除以 $D$ 至多 $[4(2+\sqrt3)+3]D/4$（$D>0$）。 -/
 theorem integral_aX_div_le {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
     (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) :
     (∫ x in (0 : ℝ)..(-Real.log ρ), (3 * aX x s + 4 * aX x t)) / -Real.log ρ ≤
       (4 * (2 + Real.sqrt 3) + 3) * -Real.log ρ / 4 := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hD : 0 < -Real.log ρ := neg_pos.2 (Real.log_neg (by linarith) h1)
+  set D := -Real.log ρ with hDdef
+  have h3 := Real.sqrt_nonneg 3
+  have hpt : ∀ x ∈ Icc (0 : ℝ) D,
+      3 * aX x s + 4 * aX x t ≤ (4 * (2 + Real.sqrt 3) + 3) * x / 2 := by
+    intro x hx
+    rcases hmax with hs4 | ht4
+    · have a1 := s6b2_aX_le_quarter hx.1 ⟨hs4, hs.2⟩
+      have a2 := s6b2_aX_le_twelfth hx.1 ht
+      linarith
+    · have a1 := s6b2_aX_le_twelfth hx.1 hs
+      have a2 := s6b2_aX_le_quarter hx.1 ⟨ht4, ht.2⟩
+      nlinarith [mul_nonneg h3 hx.1, hx.1]
+  have hm := intervalIntegral.integral_mono_on hD.le
+    (((s6b2_intervalIntegrable_aX s 0 D).const_mul 3).add ((s6b2_intervalIntegrable_aX t 0 D).const_mul 4))
+    (show IntervalIntegrable (fun x : ℝ => (4 * (2 + Real.sqrt 3) + 3) / 2 * x) MeasureTheory.volume 0 D from
+      (continuous_const.mul continuous_id).intervalIntegrable 0 D)
+    (fun x hx => (hpt x hx).trans_eq
+      (show (4 * (2 + Real.sqrt 3) + 3) * x / 2 = (4 * (2 + Real.sqrt 3) + 3) / 2 * x by ring))
+  rw [intervalIntegral.integral_const_mul, integral_id] at hm
+  rw [div_le_iff₀ hD]
+  nlinarith
 
 /-- 第 502 行：$D<29/100$ 时 $[4(2+\sqrt3)+3]D/4<\pi/2$（$D=29/100$ 时约 $1.2998$）。 -/
 theorem case_mid_const_lt {D : ℝ} (hD0 : 0 ≤ D) (hD : D < 29 / 100) : (4 * (2 + Real.sqrt 3) + 3) * D / 4 < π / 2 := by
-  sorry
+  have h3 : Real.sqrt 3 < 1733 / 1000 := by
+    rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  have hk : 4 * (2 + Real.sqrt 3) + 3 < 18 := by linarith
+  have hp := Real.pi_gt_three
+  nlinarith [mul_le_mul_of_nonneg_right hk.le hD0]
+
+/-- 本模块内部：从 $(s,t)$ 沿线段走向 $(a,b)$，若 $\varepsilon\in(0,1)$ 处 $F\le B$ 且 $F$ 连续，则 $F(s,t)\le B$
+（第 500 行「端点由连续性覆盖」）。 -/
+private theorem s6b2_le_of_segment {F : ℝ × ℝ → ℝ} (hF : Continuous F) {s t a b B : ℝ}
+    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, F ((1 - ε) * s + ε * a, (1 - ε) * t + ε * b) ≤ B) : F (s, t) ≤ B := by
+  have hg : Continuous (fun ε : ℝ => F ((1 - ε) * s + ε * a, (1 - ε) * t + ε * b)) :=
+    hF.comp (by fun_prop)
+  have hlim := (hg.tendsto 0).mono_left (nhdsWithin_le_nhds (s := Ioi (0 : ℝ)))
+  have hev : ∀ᶠ ε in nhdsWithin (0 : ℝ) (Ioi 0), F ((1 - ε) * s + ε * a, (1 - ε) * t + ε * b) ≤ B := by
+    filter_upwards [Ioo_mem_nhdsGT (zero_lt_one : (0 : ℝ) < 1)] with ε hε
+    exact h ε hε
+  have := le_of_tendsto hlim hev
+  simpa using this
+
+/-- 本模块内部：$G_\rho-G$ 连续。 -/
+private theorem s6b2_continuous_gRho_sub {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) :
+    Continuous (fun p : ℝ × ℝ => gRho ρ p.1 p.2 - GFn p.1 p.2) :=
+  (continuous_gRho_pair hρ).sub s5b_continuous_GFn_pair
+
+/-- 本模块内部：第 502 行的区域内（含端点）$G_\rho-G\le-\pi D/4+[4(2+\sqrt3)+3]D^2/8$，$D>0$。开区间内由积分式与
+`integral_aX_div_le` 得到，端点沿线段走向 $(\pi/2,\pi/2)$ 由连续性覆盖。 -/
+private theorem s6b2_case_mid_bound {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
+    (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) :
+    gRho ρ s t - GFn s t ≤
+      -(π * -Real.log ρ) / 4 + (4 * (2 + Real.sqrt 3) + 3) * (-Real.log ρ) ^ 2 / 8 := by
+  obtain ⟨h0, h1⟩ := hρ
+  have hρI : ρ ∈ Icc (3 / 4 : ℝ) 1 := ⟨h0, h1.le⟩
+  have hD : 0 < -Real.log ρ := neg_pos.2 (Real.log_neg (by linarith) h1)
+  have hp := Real.pi_pos
+  refine s6b2_le_of_segment (F := fun p : ℝ × ℝ => gRho ρ p.1 p.2 - GFn p.1 p.2)
+    (s6b2_continuous_gRho_sub hρI) (a := π / 2) (b := π / 2) fun ε hε => ?_
+  obtain ⟨he0, he1⟩ := hε
+  set s' := (1 - ε) * s + ε * (π / 2) with hs'
+  set t' := (1 - ε) * t + ε * (π / 2) with ht'
+  have hs1 : π / 12 ≤ s' := by nlinarith [hs.1]
+  have hs2 : s' < π := by nlinarith [hs.2]
+  have ht1 : π / 12 ≤ t' := by nlinarith [ht.1]
+  have ht2 : t' < π := by nlinarith [ht.2]
+  have hmax' : π / 4 ≤ s' ∨ π / 4 ≤ t' := by
+    rcases hmax with h | h
+    · left; nlinarith
+    · right; nlinarith
+  have hform := gRho_sub_GFn hρI ⟨by linarith, hs2⟩ ⟨by linarith, ht2⟩
+  have hdiv := integral_aX_div_le ⟨h0, h1⟩ ⟨hs1, hs2.le⟩ ⟨ht1, ht2.le⟩ hmax'
+  rw [div_le_iff₀ hD] at hdiv
+  show gRho ρ s' t' - GFn s' t' ≤ _
+  rw [hform]
+  nlinarith
 
 /-- 第 502 行「故 $G_\rho\le G$」。 -/
 theorem gRho_le_GFn_case_mid {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
     (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) : gRho ρ s t ≤ GFn s t := by
-  sorry
+  have hDm := neg_log_mem hρ
+  have h29 := log_four_thirds_lt_29
+  rcases hρ.2.lt_or_eq with h1 | h1
+  · have hb := s6b2_case_mid_bound ⟨hρ.1, h1⟩ hs ht hmax
+    have hc := case_mid_const_lt hDm.1 (by linarith [hDm.2])
+    nlinarith [mul_le_mul_of_nonneg_left hc.le hDm.1]
+  · rw [h1, gRho_one]
 
 /-- 第 502 行「且 $D>0$ 时严格小于 $G$」。端点上的严格号要用一致的负上界 $-\pi D/4+[4(2+\sqrt3)+3]D^2/8<0$ 取极限，
 单靠连续性只得非严格号。 -/
 theorem gRho_lt_GFn_case_mid {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 12) π)
     (ht : t ∈ Icc (π / 12) π) (hmax : π / 4 ≤ s ∨ π / 4 ≤ t) : gRho ρ s t < GFn s t := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hDm := neg_log_mem ⟨h0, h1.le⟩
+  have h29 := log_four_thirds_lt_29
+  have hD : 0 < -Real.log ρ := neg_pos.2 (Real.log_neg (by linarith) h1)
+  have hb := s6b2_case_mid_bound ⟨h0, h1⟩ hs ht hmax
+  have hc := case_mid_const_lt hDm.1 (by linarith [hDm.2])
+  nlinarith [mul_lt_mul_of_pos_left hc hD]
 
 /-- 第 503 行：$s\le\pi/12$、$t\ge\pi/4$ 时 $G_\rho\le G+\pi D/2+D^2/2$（$A_x(s)\le\pi/2$、$A_x(t)\le x/2$）。 -/
 theorem gRho_le_case_s_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 12))
     (ht : t ∈ Icc (π / 4) π) :
     gRho ρ s t ≤ GFn s t + π * -Real.log ρ / 2 + (-Real.log ρ) ^ 2 / 2 := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hDm := neg_log_mem ⟨h0, h1⟩
+  have hp := Real.pi_pos
+  have hle := s6b2_le_of_segment (F := fun p : ℝ × ℝ => gRho ρ p.1 p.2 - GFn p.1 p.2)
+    (s6b2_continuous_gRho_sub ⟨h0, h1⟩) (s := s) (t := t) (a := π / 24) (b := π / 2)
+    (B := π * -Real.log ρ / 2 + (-Real.log ρ) ^ 2 / 2) fun ε hε => by
+      obtain ⟨he0, he1⟩ := hε
+      set s' := (1 - ε) * s + ε * (π / 24) with hs'
+      set t' := (1 - ε) * t + ε * (π / 2) with ht'
+      have hs1 : 0 < s' := by nlinarith [hs.1]
+      have hs2 : s' < π := by nlinarith [hs.2]
+      have ht1 : π / 4 ≤ t' := by nlinarith [ht.1]
+      have ht2 : t' < π := by nlinarith [ht.2]
+      have hform := gRho_sub_GFn ⟨h0, h1⟩ ⟨hs1, hs2⟩ ⟨by linarith, ht2⟩
+      have hIs := s6b2_integral_aX_le_pi (θ := s') hDm.1
+      have hIt := s6b2_integral_aX_le_lin (θ := t') hDm.1 fun x hx =>
+        s6b2_aX_le_quarter hx.1 ⟨ht1, ht2.le⟩
+      rw [s6b2_integral_three_four] at hform
+      show gRho ρ s' t' - GFn s' t' ≤ _
+      rw [hform]
+      linarith
+  simp only at hle
+  linarith
 
 /-- 第 503 行：$18/5+(22/7)(29/100)/2+(29/100)^2/2<4.11$（约 $4.09776$）。 -/
 theorem case_s_small_num : (18 / 5 : ℝ) + 22 / 7 * (29 / 100) / 2 + (29 / 100) ^ 2 / 2 < 411 / 100 := by
-  sorry
+  norm_num
 
 /-- 第 503 行的结论：$G_\rho<4.11$（用命题 5.1(2)）。 -/
 theorem gRho_lt_case_s_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 (π / 12))
     (ht : t ∈ Icc (π / 4) π) : gRho ρ s t < 411 / 100 := by
-  sorry
+  have h1 := gRho_le_case_s_small hρ hs ht
+  have hp := Real.pi_pos
+  have hpl := Real.pi_lt_d4
+  have hmin : min s t ≤ tauConst := (min_le_left _ _).trans (by unfold tauConst; exact hs.2)
+  have hG := prop51_two ⟨hs.1, by linarith [hs.2]⟩ ⟨by linarith [ht.1], ht.2⟩ hmin
+  have hDm := neg_log_mem hρ
+  have h29 := log_four_thirds_lt_29
+  have hD29 : -Real.log ρ < 29 / 100 := by linarith [hDm.2]
+  have hpD : π * -Real.log ρ ≤ 22 / 7 * (29 / 100) :=
+    mul_le_mul (by linarith [Real.pi_lt_d4]) hD29.le hDm.1 (by norm_num)
+  have hD2 : (-Real.log ρ) ^ 2 ≤ (29 / 100) ^ 2 := pow_le_pow_left₀ hDm.1 hD29.le 2
+  have hnum := case_s_small_num
+  linarith
 
 /-- 第 504 行：$3\Lambda(s)-6\Lambda(s+t)=-3\Lambda(s+t)+3[\Lambda(s)-\Lambda(s+t)]$。 -/
 theorem three_lob_sub_six_lob (s t : ℝ) :
     3 * lobachevsky s - 6 * lobachevsky (s + t) =
       -3 * lobachevsky (s + t) + 3 * (lobachevsky s - lobachevsky (s + t)) := by
-  sorry
+  ring
 
 /-- 第 504 行「由 $\Lambda'\ge-\ell_2$」：$t\ge0$ 时 $\Lambda(s)-\Lambda(s+t)\le\ell_2t$。 -/
 theorem lob_sub_lob_add_le (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     lobachevsky s - lobachevsky (s + t) ≤ Real.log 2 * t := by
-  sorry
+  have h := lobachevsky_sub s (s + t)
+  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hm := intervalIntegral.integral_mono_on (by linarith : s ≤ s + t) (intervalIntegrable_log_abs_two_sin s (s + t))
+    (intervalIntegrable_const (c := Real.log 2)) (fun w _ => by
+      rcases eq_or_ne (|2 * Real.sin w|) 0 with h0 | h0
+      · rw [h0, Real.log_zero]; exact hl2.le
+      · refine Real.log_le_log (lt_of_le_of_ne (abs_nonneg _) (Ne.symm h0)) ?_
+        rw [abs_mul, abs_two]
+        nlinarith [Real.abs_sin_le_one w])
+  rw [intervalIntegral.integral_const, smul_eq_mul, show s + t - s = t by ring] at hm
+  linarith
 
 /-- 第 504 行：$t\le\pi/12$、$s\ge\pi/4$ 时 $G\le5U+(3\ell_2+4u)t$。 -/
 theorem GFn_le_case_t_small {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
     GFn s t ≤ 5 * lobachevsky (π / 6) + (3 * Real.log 2 + 4 * uConst) * t := by
-  sorry
+  have hl := lob_sub_lob_add_le s ht.1
+  have hU1 := abs_le.1 (abs_lobachevsky_le (s + t))
+  have hU2 := abs_le.1 (abs_lobachevsky_le t)
+  have hu : (0 : ℝ) < uConst := by unfold uConst; norm_num
+  have hs3 : uConst * (3 * s - 3 * π) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hu.le (by linarith [hs.2])
+  unfold GFn
+  rw [show 3 * lobachevsky s + 2 * lobachevsky t - 6 * lobachevsky (s + t) =
+    (3 * lobachevsky s - 6 * lobachevsky (s + t)) + 2 * lobachevsky t by ring, three_lob_sub_six_lob]
+  nlinarith
 
 /-- 第 504 行：上式 $<3.31$（$t=\pi/12$ 时约 $3.2985$，用 $U<51/100$、$\ell_2<694/1000$、$\pi<22/7$）。 -/
 theorem GFn_lt_case_t_small {s t : ℝ} (hs : s ∈ Icc (π / 4) π) (ht : t ∈ Icc 0 (π / 12)) :
     GFn s t < 331 / 100 := by
-  sorry
+  have h := GFn_le_case_t_small hs ht
+  have hU := lobachevsky_pi_div_six_lt
+  have hl2 := log_two_bounds_series.2
+  have hl20 : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hpl := Real.pi_lt_d4
+  have ht1 : t ≤ 22 / 7 / 12 := by linarith [ht.2]
+  have hk : 3 * Real.log 2 + 4 * uConst ≤ 3 * (694 / 1000) + 4 * (97 / 500) := by
+    unfold uConst; linarith
+  have hk0 : 0 ≤ 3 * Real.log 2 + 4 * uConst := by unfold uConst; linarith
+  have hprod : (3 * Real.log 2 + 4 * uConst) * t ≤ (3 * (694 / 1000) + 4 * (97 / 500)) * (22 / 7 / 12) :=
+    mul_le_mul hk ht1 ht.1 (by norm_num)
+  linarith
 
 /-- 第 504 行：$G_\rho\le G+3\pi D/4+3D^2/8$（$A_x(s)\le x/2$、$A_x(t)\le\pi/2$）。 -/
 theorem gRho_le_case_t_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 4) π)
     (ht : t ∈ Icc 0 (π / 12)) :
     gRho ρ s t ≤ GFn s t + 3 * π * -Real.log ρ / 4 + 3 * (-Real.log ρ) ^ 2 / 8 := by
-  sorry
+  obtain ⟨h0, h1⟩ := hρ
+  have hDm := neg_log_mem ⟨h0, h1⟩
+  have hp := Real.pi_pos
+  have hle := s6b2_le_of_segment (F := fun p : ℝ × ℝ => gRho ρ p.1 p.2 - GFn p.1 p.2)
+    (s6b2_continuous_gRho_sub ⟨h0, h1⟩) (s := s) (t := t) (a := π / 2) (b := π / 24)
+    (B := 3 * π * -Real.log ρ / 4 + 3 * (-Real.log ρ) ^ 2 / 8) fun ε hε => by
+      obtain ⟨he0, he1⟩ := hε
+      set s' := (1 - ε) * s + ε * (π / 2) with hs'
+      set t' := (1 - ε) * t + ε * (π / 24) with ht'
+      have hs1 : π / 4 ≤ s' := by nlinarith [hs.1]
+      have hs2 : s' < π := by nlinarith [hs.2]
+      have ht1 : 0 < t' := by nlinarith [ht.1]
+      have ht2 : t' < π := by nlinarith [ht.2]
+      have hform := gRho_sub_GFn ⟨h0, h1⟩ ⟨by linarith, hs2⟩ ⟨ht1, ht2⟩
+      have hIs := s6b2_integral_aX_le_lin (θ := s') hDm.1 fun x hx =>
+        s6b2_aX_le_quarter hx.1 ⟨hs1, hs2.le⟩
+      have hIt := s6b2_integral_aX_le_pi (θ := t') hDm.1
+      rw [s6b2_integral_three_four] at hform
+      show gRho ρ s' t' - GFn s' t' ≤ _
+      rw [hform]
+      linarith
+  simp only at hle
+  linarith
 
 /-- 第 504 行：$3.31+3(22/7)(29/100)/4+3(29/100)^2/8<4.03$（约 $4.02511$）。 -/
 theorem case_t_small_num : (331 / 100 : ℝ) + 3 * (22 / 7) * (29 / 100) / 4 + 3 * (29 / 100) ^ 2 / 8 < 403 / 100 := by
-  sorry
+  norm_num
 
 /-- 第 504 行的结论：$G_\rho<4.03$。 -/
 theorem gRho_lt_case_t_small {ρ s t : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) (hs : s ∈ Icc (π / 4) π)
     (ht : t ∈ Icc 0 (π / 12)) : gRho ρ s t < 403 / 100 := by
-  sorry
+  have h1 := gRho_le_case_t_small hρ hs ht
+  have hG := GFn_lt_case_t_small hs ht
+  have hDm := neg_log_mem hρ
+  have h29 := log_four_thirds_lt_29
+  have hD29 : -Real.log ρ < 29 / 100 := by linarith [hDm.2]
+  have hpD : π * -Real.log ρ ≤ 22 / 7 * (29 / 100) :=
+    mul_le_mul (by linarith [Real.pi_lt_d4]) hD29.le hDm.1 (by norm_num)
+  have hD2 : (-Real.log ρ) ^ 2 ≤ (29 / 100) ^ 2 := pow_le_pow_left₀ hDm.1 hD29.le 2
+  have hnum := case_t_small_num
+  linarith
 
 /-! ### 第 506 行：结论
 
