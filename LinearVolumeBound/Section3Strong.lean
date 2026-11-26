@@ -1622,6 +1622,218 @@ theorem fZero_real_bounded {ε : ℝ} (hε : 0 < ε) :
   linarith [key _ h3 (e _), key _ (hj 0) (e _), key _ (hj 1) (e _), key _ (hj 2) (e _),
     key _ (hi 0) (e' _), key _ (hi 1) (e' _), key _ (hi 2) (e' _), key _ (hi 3) (e' _)]
 
+/-- 段区间 $I$ 中两点之间的闭区间仍在 $I$ 中。 -/
+theorem s3d_segI_uIcc {h : ℝ} {P Q : ℕ} {a b : ℝ} (ha : a ∈ segI h P Q) (hb : b ∈ segI h P Q) :
+    Set.uIcc a b ⊆ segI h P Q :=
+  (Set.ordConnected_Icc).uIcc_subset ha hb
+
+/-- 段起点 $hP$ 在 $I$ 中。 -/
+theorem s3d_hP_mem_segI {ε h : ℝ} (hh : 0 < h) {r : ℕ} {c : Fin 6 → ℕ} {P Q : ℕ}
+    (hrun : IsMaxRun ε h r c P Q) : h * P ∈ segI h P Q := by
+  have hPQ : (P : ℝ) ≤ Q := by exact_mod_cast hrun.1
+  constructor <;> nlinarith
+
+/-- 段内格点 $hk$（$P\le k\le Q$）在 $I$ 中。 -/
+theorem s3d_hk_mem_segI {h : ℝ} (hh : 0 < h) {P Q k : ℕ} (hPk : P ≤ k) (hkQ : k ≤ Q) :
+    h * k ∈ segI h P Q := by
+  have h1 : (P : ℝ) ≤ k := by exact_mod_cast hPk
+  have h2 : (k : ℝ) ≤ Q := by exact_mod_cast hkQ
+  constructor <;> nlinarith
+
+/-- $I$ 中每一点到某个段内格点 $hk$ 的距离不超过 $h/2$。 -/
+theorem s3d_exists_near_lattice {h : ℝ} (hh : 0 < h) {P Q : ℕ} (hPQ : P ≤ Q) {x : ℝ}
+    (hx : x ∈ segI h P Q) :
+    ∃ k : ℕ, P ≤ k ∧ k ≤ Q ∧ |x - h * k| ≤ h / 2 := by
+  obtain ⟨h1, h2⟩ := hx
+  by_cases hxP : x ≤ h * P
+  · refine ⟨P, le_rfl, hPQ, ?_⟩
+    rw [abs_of_nonpos (by linarith)]; linarith
+  · replace hxP := not_le.mp hxP
+    set y := x / h with hy
+    have hxy : x = h * y := by rw [hy]; field_simp
+    have hyP : (P : ℝ) < y := by
+      rw [hxy] at hxP; exact lt_of_mul_lt_mul_left hxP hh.le
+    have hyQ : y ≤ Q + 1 / 2 := by
+      rw [hxy] at h2; exact le_of_mul_le_mul_left h2 hh
+    set m := ⌈y - 1 / 2⌉ with hm
+    have hm1 : y - 1 / 2 ≤ m := Int.le_ceil _
+    have hm2 : (m : ℝ) < y + 1 / 2 := by have := Int.ceil_lt_add_one (y - 1 / 2); linarith
+    have hPm : (P : ℤ) ≤ m := by
+      have : (P : ℝ) < m + 1 := by linarith
+      have : (P : ℤ) < m + 1 := by exact_mod_cast this
+      omega
+    have hmQ : m ≤ (Q : ℤ) := by
+      have : (m : ℝ) < Q + 1 := by linarith
+      have : m < (Q : ℤ) + 1 := by exact_mod_cast this
+      omega
+    have hm0 : 0 ≤ m := le_trans (by positivity) hPm
+    have hk : ((m.toNat : ℕ) : ℝ) = (m : ℝ) := by
+      rw [← Int.cast_natCast, Int.toNat_of_nonneg hm0]
+    refine ⟨m.toNat, by omega, by omega, ?_⟩
+    rw [hk, hxy, ← mul_sub, abs_mul, abs_of_pos hh]
+    have : |y - m| ≤ 1 / 2 := abs_le.2 ⟨by linarith, by linarith⟩
+    nlinarith
+
+/-- $w\in[\varepsilon/2,\pi-\varepsilon/2]$ 时 $|\log|2\sin w||\le\log2+|\log(2\sin(\varepsilon/2))|$，即 $\Lambda'$ 在这一区间上有界。 -/
+theorem s3d_abs_log_two_sin_le {ε w : ℝ} (hε : 0 < ε) (hw : w ∈ Icc (ε / 2) (π - ε / 2)) :
+    abs (Real.log |2 * Real.sin w|) ≤ Real.log 2 + |Real.log (2 * Real.sin (ε / 2))| := by
+  obtain ⟨h1, h2⟩ := hw
+  have hπ := Real.pi_pos
+  have hs0 : 0 < Real.sin (ε / 2) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have hsw : Real.sin (ε / 2) ≤ Real.sin w := by
+    rcases le_total w (π / 2) with hw' | hw'
+    · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hw' h1
+    · rw [← Real.sin_pi_sub w]
+      exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith)
+  have hw1 : Real.sin w ≤ 1 := Real.sin_le_one w
+  have hpos : 0 < 2 * Real.sin w := by linarith
+  rw [abs_of_pos hpos, abs_le]
+  constructor
+  · have := Real.log_le_log (by positivity) (by linarith : 2 * Real.sin (ε / 2) ≤ 2 * Real.sin w)
+    have := neg_abs_le (Real.log (2 * Real.sin (ε / 2)))
+    have : 0 ≤ Real.log 2 := Real.log_nonneg (by norm_num)
+    linarith
+  · have := Real.log_le_log hpos (by linarith : 2 * Real.sin w ≤ 2)
+    linarith [abs_nonneg (Real.log (2 * Real.sin (ε / 2)))]
+
+/-- $\Lambda$ 在 $[\varepsilon/2,\pi-\varepsilon/2]$ 上满足 Lipschitz 条件（由 `lobachevsky_sub` 与 `s3d_abs_log_two_sin_le`）。 -/
+theorem s3d_abs_lobachevsky_sub_le {ε a b : ℝ} (hε : 0 < ε) (ha : a ∈ Icc (ε / 2) (π - ε / 2))
+    (hb : b ∈ Icc (ε / 2) (π - ε / 2)) :
+    |lobachevsky a - lobachevsky b| ≤
+      (Real.log 2 + |Real.log (2 * Real.sin (ε / 2))|) * |a - b| := by
+  rw [lobachevsky_sub b a, abs_neg]
+  have hsub : Set.uIcc b a ⊆ Icc (ε / 2) (π - ε / 2) := Set.ordConnected_Icc.uIcc_subset hb ha
+  have := intervalIntegral.norm_integral_le_of_norm_le_const (a := b) (b := a)
+    (f := fun w => Real.log |2 * Real.sin w|)
+    (fun w hw => s3d_abs_log_two_sin_le hε (hsub (Set.uIoc_subset_uIcc hw)))
+  rwa [Real.norm_eq_abs] at this
+
+/-- 「各角远离奇点、交叉角和不变」：沿线性延拓，$\Phi$ 在 $I$ 的两点之间变化不超过 $8L|x-x'|$，$L$ 是 $\Lambda$ 在 $[\varepsilon/2,\pi-\varepsilon/2]$ 上的 Lipschitz 常数。 -/
+theorem s3d_octaPhi_seg_sub_le {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
+    {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {x x' : ℝ} (hx : x ∈ segI h P Q)
+    (hx' : x' ∈ segI h P Q) :
+    |octaPhi (segX h c P x) (segY h c P x) - octaPhi (segX h c P x') (segY h c P x')| ≤
+      8 * (Real.log 2 + |Real.log (2 * Real.sin (ε / 2))|) * |x - x'| := by
+  set L := Real.log 2 + |Real.log (2 * Real.sin (ε / 2))| with hL
+  have hmem : ∀ t ∈ segI h P Q, (∀ i, segX h c P t i ∈ Icc (ε / 2) (π - ε / 2)) ∧
+      (∀ j, segY h c P t j ∈ Icc (ε / 2) (π - ε / 2)) := by
+    intro t ht
+    obtain ⟨hX, hY⟩ := seg_angles_far hε hh hhε hrun ht
+    exact ⟨fun i => ⟨by linarith [(hX i).1], by linarith [(hX i).2]⟩,
+      fun j => ⟨by linarith [(hY j).1], by linarith [(hY j).2]⟩⟩
+  obtain ⟨hX, hY⟩ := hmem x hx
+  obtain ⟨hX', hY'⟩ := hmem x' hx'
+  have hcross : ∀ i j, segX h c P x i + segY h c P x j = segX h c P x' i + segY h c P x' j := by
+    intro i j; unfold segX segY; ring
+  have hdx : ∀ i, |segX h c P x i - segX h c P x' i| = |x - x'| := by
+    intro i; unfold segX; congr 1; ring
+  have hdy : ∀ j, |segY h c P x j - segY h c P x' j| = |x - x'| := by
+    intro j; unfold segY; rw [← abs_neg]; congr 1; ring
+  have e : octaPhi (segX h c P x) (segY h c P x) - octaPhi (segX h c P x') (segY h c P x') =
+      ∑ i, (lobachevsky (segX h c P x i) - lobachevsky (segX h c P x' i)) +
+        ∑ j, (lobachevsky (segY h c P x j) - lobachevsky (segY h c P x' j)) := by
+    unfold octaPhi
+    simp only [hcross, Finset.sum_sub_distrib]
+    ring
+  rw [e]
+  have b1 : |∑ i, (lobachevsky (segX h c P x i) - lobachevsky (segX h c P x' i))| ≤
+      4 * (L * |x - x'|) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ i, |lobachevsky (segX h c P x i) - lobachevsky (segX h c P x' i)|
+        ≤ ∑ _i : Fin 4, L * |x - x'| := Finset.sum_le_sum fun i _ => by
+          rw [← hdx i]; exact s3d_abs_lobachevsky_sub_le hε (hX i) (hX' i)
+      _ = 4 * (L * |x - x'|) := by simp
+  have b2 : |∑ j, (lobachevsky (segY h c P x j) - lobachevsky (segY h c P x' j))| ≤
+      4 * (L * |x - x'|) := by
+    refine (Finset.abs_sum_le_sum_abs _ _).trans ?_
+    calc ∑ j, |lobachevsky (segY h c P x j) - lobachevsky (segY h c P x' j)|
+        ≤ ∑ _j : Fin 4, L * |x - x'| := Finset.sum_le_sum fun j _ => by
+          rw [← hdy j]; exact s3d_abs_lobachevsky_sub_le hε (hY j) (hY' j)
+      _ = 4 * (L * |x - x'|) := by simp
+  calc _ ≤ _ := abs_add_le _ _
+    _ ≤ 4 * (L * |x - x'|) + 4 * (L * |x - x'|) := add_le_add b1 b2
+    _ = 8 * L * |x - x'| := by ring
+
+/-- $t_P\ne0$ 时 $\log|p(z)|=\log|t_P|+\operatorname{Re}H(z)-\operatorname{Re}H(hP)$。 -/
+theorem s3d_log_norm_pFn {h : ℝ} {c : Fin 6 → ℕ} {P : ℕ} (ht : racahTerm h c P ≠ 0) (z : ℂ) :
+    Real.log ‖pFn h c P z‖ = Real.log |racahTerm h c P| +
+      ((hFn (fZero h c P) h (h * P) z).re - (hFn (fZero h c P) h (h * P) (h * P : ℝ)).re) := by
+  unfold pFn
+  rw [norm_mul, Complex.norm_exp, Complex.norm_real, Real.norm_eq_abs, abs_abs,
+    Real.log_mul (abs_ne_zero.2 ht) (Real.exp_pos _).ne', Real.log_exp, Complex.sub_re]
+
+/-- 实轴上 $H$ 的增量：$I$ 中两点 $x,x'$ 处 $h|H(x)-H(x')|\le B|x-x'|+hB+2hM\varepsilon$，$B$ 是 $F_0$ 在实轴上的界，$M$ 是 $F_0'$ 的界（末项经 `hFn_tail_le`）。 -/
+theorem s3d_hFn_real_sub_le {ε h : ℝ} (hh : 0 < h) (hhε : h < ε / 8) {c : Fin 6 → ℕ} {P Q : ℕ}
+    {M B : ℝ} (hM0 : 0 ≤ M)
+    (hder : ∀ z : ℂ, z.re ∈ segI h P Q → ∃ d, HasDerivAt (fZero h c P) d z ∧ ‖d‖ ≤ M)
+    (hB : ∀ t ∈ segI h P Q, ‖fZero h c P (t : ℂ)‖ ≤ B) (hPI : h * P ∈ segI h P Q) {x x' : ℝ}
+    (hx : x ∈ segI h P Q) (hx' : x' ∈ segI h P Q) :
+    h * ‖hFn (fZero h c P) h (h * P) (x : ℂ) - hFn (fZero h c P) h (h * P) (x' : ℂ)‖ ≤
+      B * |x - x'| + h * B + 2 * h * (M * ε) := by
+  have hcont : ContinuousOn (fun t : ℝ => fZero h c P (t : ℂ)) (segI h P Q) := by
+    intro t ht
+    obtain ⟨d, hd, -⟩ := hder t (by simpa using ht)
+    exact (ContinuousAt.comp (g := fZero h c P) hd.continuousAt
+      Complex.continuous_ofReal.continuousAt).continuousWithinAt
+  have hint : ∀ a ∈ segI h P Q, ∀ b ∈ segI h P Q,
+      IntervalIntegrable (fun t : ℝ => fZero h c P (t : ℂ)) volume a b :=
+    fun a ha b hb => (hcont.mono (s3d_segI_uIcc ha hb)).intervalIntegrable
+  have hA : (∫ t in (h * P)..x, fZero h c P t) - ∫ t in (h * P)..x', fZero h c P t =
+      ∫ t in x'..x, fZero h c P t :=
+    intervalIntegral.integral_interval_sub_left (hint _ hPI _ hx) (hint _ hPI _ hx')
+  have hAn : ‖∫ t in x'..x, fZero h c P t‖ ≤ B * |x - x'| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun t ht =>
+      hB t (s3d_segI_uIcc hx' hx (Set.uIoc_subset_uIcc ht))
+  have hder0 : ∀ (t : ℝ), t ∈ segI h P Q →
+      ∀ s : ℝ, ∃ d, HasDerivAt (fZero h c P) d ((t : ℂ) + s * Complex.I) ∧ ‖d‖ ≤ M :=
+    fun t ht s => hder _ (by simpa using ht)
+  have hT := hFn_tail_le hh (hder0 x hx)
+  have hT' := hFn_tail_le hh (hder0 x' hx')
+  have hne : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh.ne'
+  unfold hFn
+  simp only [Complex.ofReal_re, Complex.ofReal_im, intervalIntegral.integral_same, mul_zero,
+    add_zero]
+  set T := Complex.I / h * ∫ w in Ioi (0 : ℝ),
+      (fZero h c P ((x : ℂ) + w * Complex.I) - fZero h c P ((x : ℂ) - w * Complex.I)) /
+        (Real.exp (2 * π * w / h) - 1) with hTdef
+  set T' := Complex.I / h * ∫ w in Ioi (0 : ℝ),
+      (fZero h c P ((x' : ℂ) + w * Complex.I) - fZero h c P ((x' : ℂ) - w * Complex.I)) /
+        (Real.exp (2 * π * w / h) - 1) with hT'def
+  have key : (h : ℂ) * (1 / h * (∫ t in (h * P)..x, fZero h c P t) - fZero h c P x / 2 - T -
+      (1 / h * (∫ t in (h * P)..x', fZero h c P t) - fZero h c P x' / 2 - T')) =
+      (∫ t in x'..x, fZero h c P t) -
+        h * ((fZero h c P x - fZero h c P x') / 2 + (T - T')) := by
+    rw [← hA]; field_simp; ring
+  have hπ2 : 1 ≤ π ^ 2 := by nlinarith [Real.pi_gt_three]
+  have hMh : M * h / π ^ 2 ≤ M * ε := by
+    rw [div_le_iff₀ (by positivity)]
+    have h1 : h ≤ ε * π ^ 2 := by nlinarith
+    calc M * h ≤ M * (ε * π ^ 2) := mul_le_mul_of_nonneg_left h1 hM0
+      _ = M * ε * π ^ 2 := by ring
+  have hF2 : ‖(fZero h c P x - fZero h c P x') / 2‖ ≤ B := by
+    rw [norm_div]
+    have := norm_sub_le (fZero h c P x) (fZero h c P x')
+    have := hB x hx; have := hB x' hx'
+    simp only [Complex.norm_ofNat]; linarith
+  have hTT : ‖T - T'‖ ≤ 2 * (M * ε) := by
+    have := norm_sub_le T T'; linarith
+  have hnorm : ∀ w : ℂ, h * ‖w‖ = ‖(h : ℂ) * w‖ := fun w => by
+    rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hh.le]
+  rw [hnorm, key]
+  calc _ ≤ ‖∫ t in x'..x, fZero h c P t‖ +
+          ‖(h : ℂ) * ((fZero h c P x - fZero h c P x') / 2 + (T - T'))‖ := norm_sub_le _ _
+    _ ≤ B * |x - x'| + h * (B + 2 * (M * ε)) := by
+        refine add_le_add hAn ?_
+        rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hh.le]
+        exact mul_le_mul_of_nonneg_left ((norm_add_le _ _).trans (add_le_add hF2 hTT)) hh.le
+    _ = B * |x - x'| + h * B + 2 * h * (M * ε) := by ring
+
+/-- $r\ge3$ 时 $\log r\ge1$。 -/
+theorem s3d_one_le_log {r : ℕ} (hr3 : 3 ≤ r) : 1 ≤ Real.log r := by
+  have hr : (3 : ℝ) ≤ r := by exact_mod_cast hr3
+  rw [Real.le_log_iff_exp_le (by linarith)]
+  linarith [Real.exp_one_lt_d9]
+
 /-- 「由于 $F_0$ 在实轴上有界且各角远离奇点、交叉角和不变，式 (3.2) 的估计对整个实区间 $I$ 上的 $p(x)$ 均成立」。
 原稿没写中间步骤（见 `docs/证明分析/推断登记.md`）。证明经过 `fZero_real_bounded` 与 `hFn_tail_le`。 -/
 theorem pFn_real_estimate (a : ℕ) (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) :
@@ -1631,7 +1843,90 @@ theorem pFn_real_estimate (a : ℕ) (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) :
           |stepH a r * Real.log ‖pFn (stepH a r) c P x‖ -
               octaPhi (segX (stepH a r) c P x) (segY (stepH a r) c P x)| ≤
             C * stepH a r * Real.log r := by
-  sorry
+  obtain ⟨C32, hC32⟩ := log_racahTerm_estimate_reduced a ha
+  obtain ⟨M, hM0, hM⟩ := fZero_deriv_bounded hε
+  obtain ⟨B, hB⟩ := fZero_real_bounded hε
+  set L := Real.log 2 + |Real.log (2 * Real.sin (ε / 2))| with hL
+  refine ⟨|C32| + 4 * |L| + 2 * |B| + 2 * M * ε, ?_⟩
+  intro r hr hr3 hcop hhε c hc P Q hrun x hx
+  have hh : 0 < stepH a r := s3a_stepH_pos ha hr3
+  set h := stepH a r with hhdef
+  clear_value h
+  obtain ⟨k, hPk, hkQ, hxk⟩ := s3d_exists_near_lattice hh hrun.1 hx
+  have hk0 : kMin c ≤ k := hrun.2.1.trans hPk
+  have hk1 : k ≤ kMax r c := hkQ.trans hrun.2.2.1
+  have hkI := s3d_hk_mem_segI hh hPk hkQ
+  have htP : racahTerm h c P ≠ 0 := by
+    have := racahTerm_ne_zero ha hr hr3 hcop hc hrun.2.1 (hrun.1.trans hrun.2.2.1)
+    rwa [← hhdef] at this
+  have hlogk : Real.log ‖pFn h c P (h * k : ℝ)‖ = Real.log |racahTerm h c k| := by
+    have := pFn_lattice ha hε hr hr3 hcop (hhdef ▸ hhε) hc (hhdef ▸ hrun) hPk hkQ
+    rw [← hhdef] at this
+    rw [this, Complex.norm_real, Real.norm_eq_abs, abs_abs]
+  have e1 := s3d_log_norm_pFn htP (x : ℂ)
+  have e2 := s3d_log_norm_pFn htP ((h * k : ℝ) : ℂ)
+  have h32 : abs (h * Real.log |racahTerm h c k| - octaPhi (foldX h c k) (foldY h c k)) ≤
+      C32 * h * Real.log r := by
+    have := hC32 r hr hr3 hcop c hc k hk0 hk1
+    rw [← hhdef] at this
+    exact this
+  have hseg := seg_lattice hε hh hhε hrun hPk hkQ
+  have hphi := s3d_octaPhi_seg_sub_le hε hh hhε hrun hx hkI
+  rw [hseg.1, hseg.2] at hphi
+  have hH := s3d_hFn_real_sub_le hh hhε hM0 (hM h r c P Q hh hhε hrun) (hB h r c P Q hh hhε hrun)
+    (s3d_hP_mem_segI hh hrun) hx hkI
+  have hre : |(hFn (fZero h c P) h (h * P) (x : ℂ)).re -
+      (hFn (fZero h c P) h (h * P) ((h * k : ℝ) : ℂ)).re| ≤
+      ‖hFn (fZero h c P) h (h * P) (x : ℂ) - hFn (fZero h c P) h (h * P) ((h * k : ℝ) : ℂ)‖ := by
+    rw [← Complex.sub_re]; exact Complex.abs_re_le_norm _
+  have hlog1 : 1 ≤ Real.log r := s3d_one_le_log hr3
+  have hB0 : B * |x - h * k| ≤ |B| * (h / 2) := by
+    have h1 := mul_nonneg (sub_nonneg.2 (le_abs_self B)) (abs_nonneg (x - h * k))
+    have h2 := mul_nonneg (abs_nonneg B) (sub_nonneg.2 hxk)
+    nlinarith
+  have hL0 : 8 * L * |x - h * k| ≤ 4 * |L| * h := by
+    calc 8 * L * |x - h * k| ≤ 8 * |L| * |x - h * k| := by
+          have := le_abs_self L
+          have := abs_nonneg (x - h * k)
+          nlinarith
+      _ ≤ 8 * |L| * (h / 2) := by
+          exact mul_le_mul_of_nonneg_left hxk (by positivity)
+      _ = 4 * |L| * h := by ring
+  have hdecomp : h * Real.log ‖pFn h c P x‖ - octaPhi (segX h c P x) (segY h c P x) =
+      (h * Real.log |racahTerm h c k| - octaPhi (foldX h c k) (foldY h c k)) +
+        (octaPhi (foldX h c k) (foldY h c k) - octaPhi (segX h c P x) (segY h c P x)) +
+        h * ((hFn (fZero h c P) h (h * P) (x : ℂ)).re -
+          (hFn (fZero h c P) h (h * P) ((h * k : ℝ) : ℂ)).re) := by
+    rw [e1, ← hlogk, e2]; ring
+  rw [hdecomp]
+  have hC32' : C32 * h * Real.log r ≤ |C32| * h * Real.log r :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self _) hh.le) (by linarith)
+  have hK0 : 0 ≤ 4 * |L| + 2 * |B| + 2 * M * ε := by
+    have := abs_nonneg L; have := abs_nonneg B
+    have := mul_nonneg (mul_nonneg zero_le_two hM0) hε.le
+    linarith
+  have hrest : h * (4 * |L| + 2 * |B| + 2 * M * ε) ≤
+      h * (4 * |L| + 2 * |B| + 2 * M * ε) * Real.log r :=
+    le_mul_of_one_le_right (mul_nonneg hh.le hK0) hlog1
+  calc _ ≤ abs (h * Real.log |racahTerm h c k| - octaPhi (foldX h c k) (foldY h c k)) +
+          |octaPhi (foldX h c k) (foldY h c k) - octaPhi (segX h c P x) (segY h c P x)| +
+          |h * ((hFn (fZero h c P) h (h * P) (x : ℂ)).re -
+            (hFn (fZero h c P) h (h * P) ((h * k : ℝ) : ℂ)).re)| := abs_add_three _ _ _
+    _ ≤ |C32| * h * Real.log r + 4 * |L| * h + (|B| * (h / 2) + h * B + 2 * h * (M * ε)) := by
+        refine add_le_add (add_le_add (h32.trans hC32') ?_) ?_
+        · rw [abs_sub_comm]; exact hphi.trans hL0
+        · rw [abs_mul, abs_of_pos hh]
+          exact (mul_le_mul_of_nonneg_left hre hh.le).trans (hH.trans (by linarith))
+    _ ≤ (|C32| + 4 * |L| + 2 * |B| + 2 * M * ε) * h * Real.log r := by
+        have := le_abs_self B
+        have hBh : h * B ≤ h * |B| := mul_le_mul_of_nonneg_left (le_abs_self B) hh.le
+        have expand : (|C32| + 4 * |L| + 2 * |B| + 2 * M * ε) * h * Real.log r =
+            |C32| * h * Real.log r + h * (4 * |L| + 2 * |B| + 2 * M * ε) * Real.log r := by ring
+        have expand2 : h * (4 * |L| + 2 * |B| + 2 * M * ε) =
+            4 * |L| * h + 2 * (h * |B|) + 2 * h * (M * ε) := by ring
+        have hB2 : 0 ≤ h * |B| := mul_nonneg hh.le (abs_nonneg B)
+        rw [expand]
+        linarith
 
 /-! ### 第 227 至 243 行：径向正则化与 $-\operatorname{Im}F_0$ -/
 
@@ -2034,12 +2329,113 @@ theorem neg_im_fZero_approx {ε : ℝ} (hε : 0 < ε) :
 
 /-! ### 第 245 至 255 行：式 (3.3) -/
 
+/-- $\operatorname{Re}\sin u=\sin(\operatorname{Re}u)\cosh(\operatorname{Im}u)$。 -/
+theorem s3d_sin_re (u : ℂ) : (Complex.sin u).re = Real.sin u.re * Real.cosh u.im := by
+  rw [Complex.sin_eq]
+  simp [← Complex.ofReal_sin, ← Complex.ofReal_cosh, ← Complex.ofReal_cos, ← Complex.ofReal_sinh]
+
+/-- 自变量实部在 $(0,\pi)$ 内时 $\log\sin\bar u=\overline{\log\sin u}$：此时 $\operatorname{Re}\sin u>0$，主值对数与共轭交换。 -/
+theorem s3d_log_sin_conj {u v : ℂ} (hv : v = (starRingEnd ℂ) u) (h0 : 0 < u.re) (h1 : u.re < π) :
+    Complex.log (Complex.sin v) = (starRingEnd ℂ) (Complex.log (Complex.sin u)) := by
+  rw [hv, Complex.sin_conj, Complex.log_conj]
+  have hre : 0 < (Complex.sin u).re := by
+    rw [s3d_sin_re]
+    exact mul_pos (Real.sin_pos_of_pos_of_lt_pi h0 h1) (Real.cosh_pos _)
+  exact (Complex.arg_lt_pi_iff.mpr (Or.inl hre.le)).ne
+
+/-- $F_0(\bar w)=\overline{F_0(w)}$（$\operatorname{Re}w\in I$）：八个自变量的实部在 $(0,\pi)$ 内（`sin_arg_re_mem`）。 -/
+theorem s3d_fZero_conj {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
+    {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {w : ℂ} (hw : w.re ∈ segI h P Q) :
+    fZero h c P ((starRingEnd ℂ) w) = (starRingEnd ℂ) (fZero h c P w) := by
+  obtain ⟨hY3, hY, hX⟩ := sin_arg_re_mem hε hh hhε hrun hw
+  unfold fZero
+  rw [map_sub, map_add, map_sum, map_sum]
+  refine congrArg₂ (· - ·) (congrArg₂ (· + ·) ?_ (Finset.sum_congr rfl fun j _ => ?_))
+    (Finset.sum_congr rfl fun i _ => ?_)
+  · have := hY3; unfold segY at this
+    refine s3d_log_sin_conj (by simp [map_ofNat]) ?_ ?_ <;> simp <;> linarith [this.1, this.2]
+  · have := hY j; unfold segY at this
+    refine s3d_log_sin_conj (by simp) ?_ ?_ <;> simp <;> linarith [this.1, this.2]
+  · have := hX i; unfold segX at this
+    refine s3d_log_sin_conj (by simp) ?_ ?_ <;> simp <;> linarith [this.1, this.2]
+
 /-- 「下半平面由共轭对称性给出」：$H(\bar z)=\overline{H(z)}$。 -/
 theorem hFn_conj {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
     {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {z : ℂ} (hz : z.re ∈ segI h P Q) :
     hFn (fZero h c P) h (h * P) ((starRingEnd ℂ) z) =
       (starRingEnd ℂ) (hFn (fZero h c P) h (h * P) z) := by
-  sorry
+  have hF : ∀ w : ℂ, w.re ∈ segI h P Q →
+      fZero h c P ((starRingEnd ℂ) w) = (starRingEnd ℂ) (fZero h c P w) :=
+    fun w hw => s3d_fZero_conj hε hh hhε hrun hw
+  have hsub := s3d_segI_uIcc (s3d_hP_mem_segI hh hrun) hz
+  have e1 : ∫ t in (h * P)..z.re, fZero h c P t =
+      (starRingEnd ℂ) (∫ t in (h * P)..z.re, fZero h c P t) := by
+    rw [← intervalIntegral.intervalIntegral_conj]
+    refine intervalIntegral.integral_congr fun t ht => ?_
+    have := hF t (by simpa using hsub ht)
+    simp only [Complex.conj_ofReal] at this
+    exact this
+  have e2 : ∫ s in (0 : ℝ)..-z.im, fZero h c P (z.re + s * Complex.I) =
+      -(starRingEnd ℂ) (∫ s in (0 : ℝ)..z.im, fZero h c P (z.re + s * Complex.I)) := by
+    rw [← intervalIntegral.intervalIntegral_conj]
+    have := intervalIntegral.integral_comp_neg (a := 0) (b := z.im)
+      (fun s : ℝ => fZero h c P (z.re + s * Complex.I))
+    rw [neg_zero] at this
+    rw [intervalIntegral.integral_symm, ← this]
+    refine congrArg Neg.neg (intervalIntegral.integral_congr fun s _ => ?_)
+    have := hF (z.re + s * Complex.I) (by simpa using hz)
+    have q : (z.re : ℂ) + ((-s : ℝ) : ℂ) * Complex.I = (starRingEnd ℂ) (z.re + s * Complex.I) := by
+      simp [Complex.conj_ofReal]
+    rw [q, this]
+  have e3 := hF z hz
+  have e4 : ∫ v in Ioi (0 : ℝ), (fZero h c P ((starRingEnd ℂ) z + v * Complex.I) -
+        fZero h c P ((starRingEnd ℂ) z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1) =
+      -(starRingEnd ℂ) (∫ v in Ioi (0 : ℝ), (fZero h c P (z + v * Complex.I) -
+        fZero h c P (z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1)) := by
+    rw [← integral_conj, ← integral_neg]
+    refine integral_congr_ae (Filter.Eventually.of_forall fun v => ?_)
+    have h1 := hF (z - v * Complex.I) (by simpa using hz)
+    have h2 := hF (z + v * Complex.I) (by simpa using hz)
+    have q1 : (starRingEnd ℂ) z + v * Complex.I = (starRingEnd ℂ) (z - v * Complex.I) := by
+      simp [Complex.conj_ofReal]
+    have q2 : (starRingEnd ℂ) z - v * Complex.I = (starRingEnd ℂ) (z + v * Complex.I) := by
+      simp [Complex.conj_ofReal, sub_eq_add_neg]
+    simp only
+    rw [q1, q2, h1, h2, map_div₀, map_sub, map_sub, map_one, Complex.conj_ofReal]
+    ring
+  unfold hFn
+  rw [Complex.conj_re, Complex.conj_im, e2, e3, e4]
+  nth_rewrite 1 [e1]
+  simp only [map_sub, map_mul, map_add, map_div₀, map_one, Complex.conj_ofReal,
+    Complex.conj_I, map_ofNat]
+  ring
+
+/-- 竖直线上 $F$ 的增量：导数不超过 $M$ 时 $|F(x+iv)-F(x)|\le|v|M$（由 `norm_sub_conj_le`，取中点 $x+iv/2$）。 -/
+theorem s3d_norm_vertical_sub_le {F : ℂ → ℂ} {M x : ℝ}
+    (hF : ∀ s : ℝ, ∃ d, HasDerivAt F d ((x : ℂ) + s * Complex.I) ∧ ‖d‖ ≤ M) (v : ℝ) :
+    ‖F (x + v * Complex.I) - F x‖ ≤ |v| * M := by
+  have hz : ∀ s : ℝ, ∃ d, HasDerivAt F d (((x : ℂ) + (v / 2 : ℝ) * Complex.I) + s * Complex.I) ∧
+      ‖d‖ ≤ M := by
+    intro s
+    obtain ⟨d, hd, hdM⟩ := hF (v / 2 + s)
+    refine ⟨d, ?_, hdM⟩
+    have e : ((x : ℂ) + (v / 2 : ℝ) * Complex.I) + s * Complex.I = x + ((v / 2 + s : ℝ) : ℂ) * Complex.I := by
+      push_cast; ring
+    rw [e]; exact hd
+  rcases le_total 0 v with hv | hv
+  · have h := norm_sub_conj_le hz (v := v / 2) (by linarith)
+    have e1 : ((x : ℂ) + (v / 2 : ℝ) * Complex.I) + (v / 2 : ℝ) * Complex.I = x + v * Complex.I := by
+      push_cast; ring
+    have e2 : ((x : ℂ) + (v / 2 : ℝ) * Complex.I) - (v / 2 : ℝ) * Complex.I = x := by ring
+    rw [e1, e2] at h
+    rw [abs_of_nonneg hv]; linarith
+  · have h := norm_sub_conj_le hz (v := -v / 2) (by linarith)
+    have e1 : ((x : ℂ) + (v / 2 : ℝ) * Complex.I) + (-v / 2 : ℝ) * Complex.I = x := by
+      push_cast; ring
+    have e2 : ((x : ℂ) + (v / 2 : ℝ) * Complex.I) - (-v / 2 : ℝ) * Complex.I = x + v * Complex.I := by
+      push_cast; ring
+    rw [e1, e2, norm_sub_rev] at h
+    rw [abs_of_nonpos hv]; linarith
 
 /-- 原稿第 245 行：「沿竖直线对 $H$ 的首项积分，余下两项在 $|v|\le3$ 上对 $h\log|p|$ 的贡献均为 $O(h)$」。
 首项 $\frac1h\int F$ 沿竖直段 $x\to x+iv$ 的贡献是 $\frac ih\int_0^vF(x+is)\,ds$，乘 $h$ 取实部得 $-\int_0^v\operatorname{Im}F_0(x+is)\,ds$；
@@ -2050,7 +2446,128 @@ theorem hFn_re_vertical_increment {ε : ℝ} (hε : 0 < ε) :
         |h * (hFn (fZero h c P) h (h * P) (x + v * Complex.I)).re -
             h * (hFn (fZero h c P) h (h * P) (x : ℂ)).re -
             ∫ s in (0 : ℝ)..v, -(fZero h c P (x + s * Complex.I)).im| ≤ C * h := by
-  sorry
+  obtain ⟨M, hM0, hM⟩ := fZero_deriv_bounded hε
+  refine ⟨3 * M / 2 + 2 * M * ε, ?_⟩
+  intro h r c P Q hh hhε hrun x hx v hv
+  have hder0 : ∀ s : ℝ, ∃ d, HasDerivAt (fZero h c P) d ((x : ℂ) + s * Complex.I) ∧ ‖d‖ ≤ M :=
+    fun s => hM h r c P Q hh hhε hrun _ (by simpa using hx)
+  have hder1 : ∀ s : ℝ, ∃ d, HasDerivAt (fZero h c P) d (((x : ℂ) + v * Complex.I) + s * Complex.I) ∧
+      ‖d‖ ≤ M :=
+    fun s => hM h r c P Q hh hhε hrun _ (by simpa using hx)
+  have hT0 := hFn_tail_le hh hder0
+  have hT1 := hFn_tail_le hh hder1
+  have hdF := s3d_norm_vertical_sub_le hder0 v
+  have hcont : Continuous (fun s : ℝ => fZero h c P (x + s * Complex.I)) := by
+    refine continuous_iff_continuousAt.2 fun s => ?_
+    obtain ⟨d, hd, -⟩ := hder0 s
+    exact ContinuousAt.comp (g := fZero h c P) hd.continuousAt
+      (by fun_prop : ContinuousAt (fun s : ℝ => (x : ℂ) + s * Complex.I) s)
+  have him : ∫ s in (0 : ℝ)..v, -(fZero h c P (x + s * Complex.I)).im =
+      -(∫ s in (0 : ℝ)..v, fZero h c P (x + s * Complex.I)).im := by
+    rw [intervalIntegral.integral_neg]
+    congr 1
+    exact intervalIntegral.intervalIntegral_im (hcont.intervalIntegrable _ _)
+  have hre1 : ((x : ℂ) + v * Complex.I).re = x := by simp
+  have him1 : ((x : ℂ) + v * Complex.I).im = v := by simp
+  have hne : (h : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr hh.ne'
+  unfold hFn
+  rw [hre1, him1, Complex.ofReal_re, Complex.ofReal_im, intervalIntegral.integral_same, him]
+  set T0 := Complex.I / h * ∫ w in Ioi (0 : ℝ),
+      (fZero h c P ((x : ℂ) + w * Complex.I) - fZero h c P ((x : ℂ) - w * Complex.I)) /
+        (Real.exp (2 * π * w / h) - 1) with hT0def
+  set T1 := Complex.I / h * ∫ w in Ioi (0 : ℝ),
+      (fZero h c P (((x : ℂ) + v * Complex.I) + w * Complex.I) -
+        fZero h c P (((x : ℂ) + v * Complex.I) - w * Complex.I)) /
+        (Real.exp (2 * π * w / h) - 1) with hT1def
+  set J := ∫ s in (0 : ℝ)..v, fZero h c P (x + s * Complex.I) with hJ
+  set A := ∫ t in (h * P)..x, fZero h c P t with hA
+  set F1 := fZero h c P (x + v * Complex.I) with hF1
+  set F0 := fZero h c P x with hF0
+  set W := (F1 - F0) / 2 + (T1 - T0) with hW
+  have key : (h : ℂ) * ((1 / h) * (A + Complex.I * J) - F1 / 2 - T1) -
+      (h : ℂ) * ((1 / h) * (A + Complex.I * 0) - F0 / 2 - T0) = Complex.I * J - h * W := by
+    rw [hW]; field_simp; ring
+  rw [← Complex.re_ofReal_mul, ← Complex.re_ofReal_mul, ← Complex.sub_re, key]
+  have e : (Complex.I * J - h * W).re - -J.im = -((h : ℂ) * W).re := by
+    simp [Complex.mul_re]; ring
+  rw [e, abs_neg]
+  have hWn : ‖W‖ ≤ |v| * M / 2 + 2 * (M * h / π ^ 2) := by
+    rw [hW]
+    calc ‖(F1 - F0) / 2 + (T1 - T0)‖ ≤ ‖F1 - F0‖ / 2 + (‖T1‖ + ‖T0‖) := by
+          refine (norm_add_le _ _).trans (add_le_add ?_ (norm_sub_le _ _))
+          rw [norm_div]; simp
+      _ ≤ |v| * M / 2 + 2 * (M * h / π ^ 2) := by linarith
+  have hπ2 : 1 ≤ π ^ 2 := by nlinarith [Real.pi_gt_three]
+  have hMh : M * h / π ^ 2 ≤ M * ε := by
+    rw [div_le_iff₀ (by positivity)]
+    have h1 : h ≤ ε * π ^ 2 := by nlinarith
+    calc M * h ≤ M * (ε * π ^ 2) := mul_le_mul_of_nonneg_left h1 hM0
+      _ = M * ε * π ^ 2 := by ring
+  have hvM : |v| * M ≤ 3 * M := mul_le_mul_of_nonneg_right hv hM0
+  calc |((h : ℂ) * W).re| ≤ ‖(h : ℂ) * W‖ := Complex.abs_re_le_norm _
+    _ = h * ‖W‖ := by rw [norm_mul, Complex.norm_real, Real.norm_of_nonneg hh.le]
+    _ ≤ h * (3 * M / 2 + 2 * M * ε) := by
+        refine mul_le_mul_of_nonneg_left ?_ hh.le; linarith
+    _ = (3 * M / 2 + 2 * M * ε) * h := by ring
+
+/-- $|p(\bar z)|=|p(z)|$（由 `hFn_conj`）。 -/
+theorem s3d_norm_pFn_conj {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h < ε / 8) {r : ℕ}
+    {c : Fin 6 → ℕ} {P Q : ℕ} (hrun : IsMaxRun ε h r c P Q) {z : ℂ} (hz : z.re ∈ segI h P Q) :
+    ‖pFn h c P ((starRingEnd ℂ) z)‖ = ‖pFn h c P z‖ := by
+  unfold pFn
+  rw [hFn_conj hε hh hhε hrun hz, norm_mul, norm_mul, Complex.norm_exp, Complex.norm_exp,
+    Complex.sub_re, Complex.sub_re, Complex.conj_re]
+
+/-- $s\mapsto\arg(1-e^{-2s+2i\theta})$ 在任何有限区间上可积（可测且有界）。 -/
+theorem s3d_arg_intervalIntegrable (θ a b : ℝ) :
+    IntervalIntegrable (fun s : ℝ => Complex.arg (1 - Complex.exp (-2 * s + 2 * θ * Complex.I)))
+      volume a b := by
+  refine (intervalIntegrable_const (c := π)).mono_fun' ?_ (Filter.Eventually.of_forall fun s => ?_)
+  · exact (Complex.measurable_arg.comp (by fun_prop :
+      Continuous fun s : ℝ => 1 - Complex.exp (-2 * s + 2 * θ * Complex.I)).measurable).aestronglyMeasurable
+  · show ‖_‖ ≤ π; rw [Real.norm_eq_abs]; exact Complex.abs_arg_le_pi _
+
+/-- $0<\theta<\pi$、$w\ge0$ 时 $\int_0^w\arg(1-e^{-2s+2i\theta})\,ds=\Lambda_{e^{-2w}}(\theta)-\Lambda(\theta)$：微积分基本定理，导数取自 `hasDerivAt_lobachevskyRho_exp`，$s=0$ 处的连续性取自 `hasDerivWithinAt_lobachevskyRho_exp_zero`。 -/
+theorem s3d_integral_arg_eq {θ w : ℝ} (h0 : 0 < θ) (h1 : θ < π) (hw : 0 ≤ w) :
+    ∫ s in (0 : ℝ)..w, Complex.arg (1 - Complex.exp (-2 * s + 2 * θ * Complex.I)) =
+      lobachevskyRho (Real.exp (-2 * w)) θ - lobachevsky θ := by
+  have hf0 : lobachevskyRho (Real.exp (-2 * 0)) θ = lobachevsky θ := by
+    rw [mul_zero, Real.exp_zero, lobachevskyRho_one]
+  rw [← hf0]
+  refine intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le
+    (f := fun v => lobachevskyRho (Real.exp (-2 * v)) θ) hw ?_ ?_ (s3d_arg_intervalIntegrable θ 0 w)
+  · intro s hs
+    rcases eq_or_lt_of_le hs.1 with h | h
+    · subst h
+      exact (hasDerivWithinAt_lobachevskyRho_exp_zero h0 h1).continuousWithinAt.mono
+        Icc_subset_Ici_self
+    · exact (hasDerivAt_lobachevskyRho_exp h0 h1 h).continuousAt.continuousWithinAt
+  · intro s hs
+    exact (hasDerivAt_lobachevskyRho_exp h0 h1 hs.1).hasDerivWithinAt
+
+/-- $E_\rho-\Phi=\sum_\theta(\Lambda_\rho(\theta)-\Lambda(\theta))$（交叉项相同）。 -/
+theorem s3d_eRho_sub_octaPhi (ρ : ℝ) (x y : Fin 4 → ℝ) :
+    eRho ρ x y - octaPhi x y = ∑ i, (lobachevskyRho ρ (x i) - lobachevsky (x i)) +
+      ∑ j, (lobachevskyRho ρ (y j) - lobachevsky (y j)) := by
+  unfold eRho octaPhi
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+  ring
+
+/-- 四个辐角之和在有限区间上可积。 -/
+theorem s3d_sum_arg_intervalIntegrable (θ : Fin 4 → ℝ) (a b : ℝ) :
+    IntervalIntegrable (fun s : ℝ => ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * θ i * Complex.I)))
+      volume a b := by
+  have := IntervalIntegrable.sum Finset.univ (fun i _ => s3d_arg_intervalIntegrable (θ i) a b)
+  convert this using 1
+  funext s
+  simp [Finset.sum_apply]
+
+/-- 对四个角逐个用 `s3d_integral_arg_eq`。 -/
+theorem s3d_integral_sum_arg_eq {θ : Fin 4 → ℝ} (hθ : ∀ i, 0 < θ i ∧ θ i < π) {w : ℝ} (hw : 0 ≤ w) :
+    ∫ s in (0 : ℝ)..w, ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * θ i * Complex.I)) =
+      ∑ i, (lobachevskyRho (Real.exp (-2 * w)) (θ i) - lobachevsky (θ i)) := by
+  rw [intervalIntegral.integral_finsetSum fun i _ => s3d_arg_intervalIntegrable (θ i) 0 w]
+  exact Finset.sum_congr rfl fun i _ => s3d_integral_arg_eq (hθ i).1 (hθ i).2 hw
 
 /-- 式 (3.3)：「于是在矩形 $I\times[-3,3]$ 上一致成立
 $h\log|p(x+iv)|-\pi|v|=E_\rho(x)+O_a(h\log r)$，$\rho=e^{-2|v|}$」。
@@ -2062,7 +2579,104 @@ theorem eq_3_3 (a : ℕ) (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) :
           |stepH a r * Real.log ‖pFn (stepH a r) c P (x + v * Complex.I)‖ - π * |v| -
               eRho (Real.exp (-2 * |v|)) (segX (stepH a r) c P x) (segY (stepH a r) c P x)| ≤
             C * stepH a r * Real.log r := by
-  sorry
+  obtain ⟨C1, hC1⟩ := pFn_real_estimate a ha hε
+  obtain ⟨C2, hC2⟩ := hFn_re_vertical_increment hε
+  obtain ⟨C3, hC3⟩ := neg_im_fZero_approx hε
+  obtain ⟨M, hM0, hM⟩ := fZero_deriv_bounded hε
+  refine ⟨|C1| + |C2| + 3 * |C3|, ?_⟩
+  intro r hr hr3 hcop hhε c hc P Q hrun x hx v hv
+  have hh : 0 < stepH a r := s3a_stepH_pos ha hr3
+  have htP := racahTerm_ne_zero ha hr hr3 hcop hc hrun.2.1 (hrun.1.trans hrun.2.2.1)
+  have hreal := hC1 r hr hr3 hcop hhε c hc P Q hrun x hx
+  have hlog1 := s3d_one_le_log hr3
+  set h := stepH a r with hhdef
+  clear_value h
+  set w := |v| with hw
+  have hw0 : 0 ≤ w := abs_nonneg v
+  have hnorm : ‖pFn h c P (x + v * Complex.I)‖ = ‖pFn h c P (x + w * Complex.I)‖ := by
+    rcases le_total 0 v with h0 | h0
+    · rw [hw, abs_of_nonneg h0]
+    · have e : (x : ℂ) + v * Complex.I = (starRingEnd ℂ) (x + w * Complex.I) := by
+        rw [hw, abs_of_nonpos h0]; simp [Complex.conj_ofReal]
+      rw [e, s3d_norm_pFn_conj hε hh hhε hrun (by simpa using hx)]
+  rw [hnorm]
+  have eA := s3d_log_norm_pFn htP ((x : ℂ) + w * Complex.I)
+  have eB := s3d_log_norm_pFn htP (x : ℂ)
+  have hinc := hC2 h r c P Q hh hhε hrun x hx w (by rw [hw, abs_abs]; exact hv)
+  obtain ⟨hXf, hYf⟩ := seg_angles_far hε hh hhε hrun hx
+  have hX : ∀ i, 0 < segX h c P x i ∧ segX h c P x i < π := fun i =>
+    ⟨by linarith [(hXf i).1], by linarith [(hXf i).2]⟩
+  have hY : ∀ j, 0 < segY h c P x j ∧ segY h c P x j < π := fun j =>
+    ⟨by linarith [(hYf j).1], by linarith [(hYf j).2]⟩
+  have hgint : IntervalIntegrable (fun s : ℝ => π +
+      ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * segX h c P x i * Complex.I)) +
+      ∑ j, Complex.arg (1 - Complex.exp (-2 * s + 2 * segY h c P x j * Complex.I))) volume 0 w :=
+    (intervalIntegrable_const.add (s3d_sum_arg_intervalIntegrable _ 0 w)).add
+      (s3d_sum_arg_intervalIntegrable _ 0 w)
+  have hgval : ∫ s in (0 : ℝ)..w, (π +
+      ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * segX h c P x i * Complex.I)) +
+      ∑ j, Complex.arg (1 - Complex.exp (-2 * s + 2 * segY h c P x j * Complex.I))) =
+      π * w + (eRho (Real.exp (-2 * w)) (segX h c P x) (segY h c P x) -
+        octaPhi (segX h c P x) (segY h c P x)) := by
+    rw [intervalIntegral.integral_add (intervalIntegrable_const.add
+        (s3d_sum_arg_intervalIntegrable _ 0 w)) (s3d_sum_arg_intervalIntegrable _ 0 w),
+      intervalIntegral.integral_add intervalIntegrable_const (s3d_sum_arg_intervalIntegrable _ 0 w),
+      intervalIntegral.integral_const, s3d_integral_sum_arg_eq hX hw0,
+      s3d_integral_sum_arg_eq hY hw0, s3d_eRho_sub_octaPhi, smul_eq_mul]
+    ring
+  have hFint : IntervalIntegrable (fun s : ℝ => -(fZero h c P (x + s * Complex.I)).im) volume 0 w := by
+    refine (Continuous.intervalIntegrable ?_ _ _)
+    refine continuous_iff_continuousAt.2 fun s => ?_
+    obtain ⟨d, hd, -⟩ := hM h r c P Q hh hhε hrun ((x : ℂ) + s * Complex.I) (by simpa using hx)
+    have hc : ContinuousAt (fun s : ℝ => fZero h c P ((x : ℂ) + s * Complex.I)) s :=
+      ContinuousAt.comp (g := fZero h c P) (f := fun s : ℝ => (x : ℂ) + s * Complex.I)
+        hd.continuousAt (by fun_prop)
+    exact (Complex.continuous_im.continuousAt.comp hc).neg
+  have happrox : |(∫ s in (0 : ℝ)..w, -(fZero h c P (x + s * Complex.I)).im) -
+      ∫ s in (0 : ℝ)..w, (π +
+        ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * segX h c P x i * Complex.I)) +
+        ∑ j, Complex.arg (1 - Complex.exp (-2 * s + 2 * segY h c P x j * Complex.I)))| ≤
+      C3 * h * w := by
+    rw [← intervalIntegral.integral_sub hFint hgint]
+    have := intervalIntegral.norm_integral_le_of_norm_le_const (a := 0) (b := w) (C := C3 * h)
+      (f := fun s : ℝ => -(fZero h c P (x + s * Complex.I)).im - (π +
+        ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * segX h c P x i * Complex.I)) +
+        ∑ j, Complex.arg (1 - Complex.exp (-2 * s + 2 * segY h c P x j * Complex.I))))
+      (fun s hs => by
+        rw [Set.uIoc_of_le hw0] at hs
+        rw [Real.norm_eq_abs]
+        exact hC3 h r c P Q hh hhε hrun x hx s hs.1.le (hs.2.trans hv))
+    rwa [Real.norm_eq_abs, sub_zero, abs_of_nonneg hw0] at this
+  have hC3w : C3 * h * w ≤ 3 * |C3| * h := by
+    calc C3 * h * w ≤ |C3| * h * w :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self _) hh.le) hw0
+      _ ≤ |C3| * h * 3 := mul_le_mul_of_nonneg_left hv (by positivity)
+      _ = 3 * |C3| * h := by ring
+  have hC1' : C1 * h * Real.log r ≤ |C1| * h * Real.log r :=
+    mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (le_abs_self _) hh.le) (by linarith)
+  have hC2' : C2 * h ≤ |C2| * h * Real.log r := by
+    calc C2 * h ≤ |C2| * h := mul_le_mul_of_nonneg_right (le_abs_self _) hh.le
+      _ ≤ |C2| * h * Real.log r := le_mul_of_one_le_right (by positivity) hlog1
+  have hC3' : 3 * |C3| * h ≤ 3 * |C3| * h * Real.log r :=
+    le_mul_of_one_le_right (by positivity) hlog1
+  have hdecomp : h * Real.log ‖pFn h c P (x + w * Complex.I)‖ - π * w -
+      eRho (Real.exp (-2 * w)) (segX h c P x) (segY h c P x) =
+      (h * Real.log ‖pFn h c P x‖ - octaPhi (segX h c P x) (segY h c P x)) +
+        (h * (hFn (fZero h c P) h (h * P) (x + w * Complex.I)).re -
+          h * (hFn (fZero h c P) h (h * P) (x : ℂ)).re -
+          ∫ s in (0 : ℝ)..w, -(fZero h c P (x + s * Complex.I)).im) +
+        ((∫ s in (0 : ℝ)..w, -(fZero h c P (x + s * Complex.I)).im) -
+          ∫ s in (0 : ℝ)..w, (π +
+            ∑ i, Complex.arg (1 - Complex.exp (-2 * s + 2 * segX h c P x i * Complex.I)) +
+            ∑ j, Complex.arg (1 - Complex.exp (-2 * s + 2 * segY h c P x j * Complex.I)))) := by
+    rw [eA, eB, hgval]; ring
+  rw [hdecomp]
+  calc _ ≤ _ := abs_add_three _ _ _
+    _ ≤ C1 * h * Real.log r + C2 * h + C3 * h * w := add_le_add (add_le_add hreal hinc) happrox
+    _ ≤ (|C1| + |C2| + 3 * |C3|) * h * Real.log r := by
+        have e : (|C1| + |C2| + 3 * |C3|) * h * Real.log r =
+            |C1| * h * Real.log r + |C2| * h * Real.log r + 3 * |C3| * h * Real.log r := by ring
+        rw [e]; linarith
 
 /-! ### 第 257 行：矩形围道 -/
 
@@ -3015,6 +3629,18 @@ theorem hFn_anchor :
   rw [abs_le] at hTre
   constructor <;> linarith [f373.1, f373.2, f374.1, f374.2, f375.1, f375.2]
 
+/-- $p(376h)=|t_{376}|$：由 `pFn_lattice`，段 $[373,379]$ 与着色取自 `isMaxRun_witness`、`admissible_witness`。 -/
+theorem s3d_norm_pFn_376 :
+    ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
+        ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ =
+      |racahTerm (stepH 2 401) ![272, 114, 210, 298, 154, 300] 376| := by
+  have hh : stepH 2 401 < 3 / 10 / 8 := by
+    unfold stepH; push_cast
+    have := Real.pi_lt_d2
+    rw [div_lt_iff₀ (by norm_num)]; linarith
+  rw [pFn_lattice (a := 2) (ε := 3 / 10) (by norm_num) (by norm_num) (by decide) (by norm_num)
+    (by norm_num) hh admissible_witness isMaxRun_witness (by norm_num) (by norm_num),
+    Complex.norm_real, Real.norm_eq_abs, abs_abs]
 
 /-- 锚点：$p(376h)=|t_{376}|$（段内），且 $\in[2.959453\cdot10^{19},\,2.959455\cdot10^{19}]$
 （mpmath 按 Lean 定义实算 $2.95945400753\cdot10^{19}$，与按 Racah 项直接算的值吻合到 12 位）。 -/
@@ -3023,6 +3649,7 @@ theorem pFn_anchor :
         ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
       ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
         ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 2.959455e19 := by
+  rw [s3d_norm_pFn_376]
   sorry
 
 /-- 见证：真实段左端点 $x=h(P-\frac12)$ 处的八个角满足 $h_3$ 的前提：Reduced、$S=3\pi$、`NearEdge (2 * ε)`。 -/
