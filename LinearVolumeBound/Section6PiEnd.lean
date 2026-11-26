@@ -11,7 +11,7 @@ public import LinearVolumeBound.Section7Lemma
 2. 第 449 至 452 行：第四行角为 $\pi$ 时，$E_\rho$ 写成十二项平均，每项不超过 $Q(s,t)$。
 3. 第 455 至 458 行：$Q<41/10$ 的三种情形。
 
-$0$-端角（引理 6.1）在 `Section6Lemma.lean`。证明全部留 `sorry`。
+$0$-端角（引理 6.1）在 `Section6Lemma.lean`。本文件的证明已全部填完，不含 `sorry`。
 
 角的范围：第 6 节的配置是「角精确取到端点」，所以八个角放在闭区间 $[0,\pi]$（`AnglesIcc`），不用第 4 节的
 `Reduced`（$[0,\pi)$）。
@@ -63,59 +63,225 @@ noncomputable def piEndH (w : ℝ) : ℝ := -6 * lobachevsky w - 3 * lamSix * w 
 
 /-! ### 定义的锚点 -/
 
+/-- 本模块内部：$\Lambda\ge0$ 时 $\Lambda_+=\Lambda$。 -/
+private theorem s6a_lobPlus_of_nonneg {t : ℝ} (h : 0 ≤ lobachevsky t) : lobPlus t = lobachevsky t := by
+  unfold lobPlus
+  exact max_eq_left h
+
+/-- 本模块内部：$\Lambda\le0$ 时 $\Lambda_+=0$。 -/
+private theorem s6a_lobPlus_of_nonpos {t : ℝ} (h : lobachevsky t ≤ 0) : lobPlus t = 0 := by
+  unfold lobPlus
+  exact max_eq_right h
+
+/-- 本模块内部：$\Lambda(5\pi/6)=-\Lambda(\pi/6)$。 -/
+private theorem s6a_lob_five_pi_div_six : lobachevsky (5 * π / 6) = -lobachevsky (π / 6) := by
+  rw [show 5 * π / 6 = -(π / 6) + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+
+/-- 本模块内部：$\Lambda(3\pi/4)=-\Lambda(\pi/4)$。 -/
+private theorem s6a_lob_three_pi_div_four : lobachevsky (3 * π / 4) = -lobachevsky (π / 4) := by
+  rw [show 3 * π / 4 = -(π / 4) + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+
+/-- 本模块内部：$\Lambda(\pi)=0$。 -/
+private theorem s6a_lob_pi : lobachevsky π = 0 := by
+  have h := lobachevsky_add_pi 0
+  rw [zero_add] at h
+  rw [h]
+  unfold lobachevsky
+  simp
+
 /-- 锚点：$\Lambda_+(\pi/6)=A\in(1/2,51/100)$。 -/
 theorem lobPlus_pi_div_six : 1 / 2 < lobPlus (π / 6) ∧ lobPlus (π / 6) < 51 / 100 := by
-  sorry
+  rw [s6a_lobPlus_of_nonneg lobachevsky_pi_div_six_pos.le]
+  exact ⟨one_half_lt_lobachevsky_pi_div_six, lobachevsky_pi_div_six_lt⟩
 
 /-- 锚点：$\Lambda_+(5\pi/6)=\max\{-A,0\}=0$（钉住与 $0$ 取大）。 -/
 theorem lobPlus_five_pi_div_six : lobPlus (5 * π / 6) = 0 := by
-  sorry
-
-/-- 锚点：$\partial_\rho\Lambda_\rho(\pi/4)$ 在 $\rho=1/2$ 处为 $\frac12\sum_k(-1)^k\rho^{2k}/(2k+1)=\arctan(1/2)\approx0.463648$。 -/
-theorem lobRhoRadial_half_pi_div_four :
-    46 / 100 < lobRhoRadial (1 / 2) (π / 4) ∧ lobRhoRadial (1 / 2) (π / 4) < 47 / 100 := by
-  sorry
-
-/-- 锚点：$\partial_\rho\Lambda_\rho(3\pi/4)$ 在 $\rho=1/2$ 处为 $-\arctan(1/2)$（$\sin2t<0$，钉住符号）。 -/
-theorem lobRhoRadial_half_three_pi_div_four :
-    -47 / 100 < lobRhoRadial (1 / 2) (3 * π / 4) ∧ lobRhoRadial (1 / 2) (3 * π / 4) < -46 / 100 := by
-  sorry
+  refine s6a_lobPlus_of_nonpos ?_
+  rw [s6a_lob_five_pi_div_six]
+  linarith [lobachevsky_pi_div_six_pos]
 
 /-- 见证：`AnglesIcc` 可满足，且与第 449 行的前提相容：$x=(\pi/2,\pi/2,0,\pi)$、$y=(\pi/2,\pi/2,0,0)$，第四行角为 $\pi$，
 总角 $3\pi$。 -/
 theorem anglesIcc_pi_end_witness :
     AnglesIcc ![π / 2, π / 2, 0, π] ![π / 2, π / 2, 0, 0] ∧ (![π / 2, π / 2, 0, π] : Fin 4 → ℝ) 3 = π ∧
       totalAngle ![π / 2, π / 2, 0, π] ![π / 2, π / 2, 0, 0] = 3 * π := by
-  sorry
+  refine ⟨?_, by simp, ?_⟩
+  · unfold AnglesIcc
+    refine ⟨fun i => ?_, fun j => ?_⟩
+    · fin_cases i <;> simp [Set.mem_Icc] <;> (try constructor) <;> linarith [Real.pi_pos]
+    · fin_cases j <;> simp [Set.mem_Icc] <;> (try constructor) <;> linarith [Real.pi_pos]
+  · unfold totalAngle
+    simp [Fin.sum_univ_four]
+    ring
+
+/-- 本模块内部：$\log3$ 的界。$\log(2/3)$ 由级数（截到十项）夹住，$\log2$ 用 Mathlib 的九位界。 -/
+private theorem s6a_log_three_bounds : 10985 / 10000 < Real.log 3 ∧ Real.log 3 < 10987 / 10000 := by
+  have hy : |1 - (2 / 3 : ℝ)| < 1 := by norm_num [abs_lt]
+  have hU := s5a_log_le_series (y := (2 / 3 : ℝ)) 10 hy
+  have hL := s5a_series_le_log (y := (2 / 3 : ℝ)) 10 hy
+  norm_num [Finset.sum_range_succ, abs_of_pos] at hU hL
+  have hdiv : Real.log (2 / 3) = Real.log 2 - Real.log 3 := Real.log_div (by norm_num) (by norm_num)
+  have h2a := Real.log_two_gt_d9
+  have h2b := Real.log_two_lt_d9
+  constructor <;> linarith
+
+/-- 本模块内部：$\lambda=\log\sqrt3=\log3/2$。 -/
+private theorem s6a_lamSix_eq_half_log_three : lamSix = Real.log 3 / 2 := by
+  rw [lamSix, Real.log_sqrt (by norm_num : (0 : ℝ) ≤ 3)]
 
 /-- 锚点：$1/2<\lambda<3/5$（第 456 行「利用 $1/2<\lambda<3/5$」；$\lambda\approx0.549306$）。 -/
 theorem lamSix_bounds : 1 / 2 < lamSix ∧ lamSix < 3 / 5 := by
-  sorry
+  have h := s6a_log_three_bounds
+  rw [s6a_lamSix_eq_half_log_three]
+  constructor <;> linarith [h.1, h.2]
+
+/-- 本模块内部：$\pi\lambda\in(1.7255,1.726)$，由 $\pi$ 的九位界与 `s6a_log_three_bounds` 夹。 -/
+private theorem s6a_pi_lam_bounds : 17255 / 10000 < π * lamSix ∧ π * lamSix < 17260 / 10000 := by
+  have h := s6a_log_three_bounds
+  have hp1 := s5a_pi_gt
+  have hp2 := s5a_pi_lt
+  rw [s6a_lamSix_eq_half_log_three]
+  constructor <;> nlinarith [h.1, h.2, hp1, hp2]
 
 /-- 锚点：$Q(\pi/4,\pi/4)=3C+2C-\pi\lambda/4-6\cdot0-3\pi\lambda/2+2\pi\lambda\approx2.721338$。 -/
 theorem piEndQ_pi_div_four : 272 / 100 < piEndQ (π / 4) (π / 4) ∧ piEndQ (π / 4) (π / 4) < 273 / 100 := by
-  sorry
+  have hC := lobachevsky_pi_div_four_sharp
+  have hCpos : 0 ≤ lobachevsky (π / 4) := by linarith [hC.1]
+  have hp := s6a_pi_lam_bounds
+  have e : piEndQ (π / 4) (π / 4) = 5 * lobachevsky (π / 4) + π * lamSix / 4 := by
+    unfold piEndQ
+    rw [s6a_lobPlus_of_nonneg hCpos, abs_of_nonneg hCpos, show π / 4 + π / 4 = π / 2 by ring,
+      lobachevsky_pi_div_two]
+    ring
+  rw [e]
+  constructor <;> linarith [hC.1, hC.2, hp.1, hp.2]
 
 /-- 锚点：$Q(\pi/6,\pi/6)\approx1.945551$；$s+t=\pi/3$，$\Lambda(w)$ 的系数由此钉住。 -/
 theorem piEndQ_pi_div_six : 194 / 100 < piEndQ (π / 6) (π / 6) ∧ piEndQ (π / 6) (π / 6) < 195 / 100 := by
-  sorry
+  have hA := lobachevsky_pi_div_six_sharp
+  have hApos : 0 ≤ lobachevsky (π / 6) := by linarith [hA.1]
+  have hp := s6a_pi_lam_bounds
+  have e : piEndQ (π / 6) (π / 6) = lobachevsky (π / 6) + 5 * (π * lamSix) / 6 := by
+    unfold piEndQ
+    rw [s6a_lobPlus_of_nonneg hApos, abs_of_nonneg hApos, show π / 6 + π / 6 = π / 3 by ring,
+      lobachevsky_pi_div_three]
+    ring
+  rw [e]
+  constructor <;> linarith [hA.1, hA.2, hp.1, hp.2]
 
 /-- 锚点：$Q(\pi/6,5\pi/6)\approx-0.626422$（$w=s+t=\pi$）。$\Lambda(5\pi/6)<0$，排除 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。
 $\Lambda(\pi/6)>0$，这一点排除不了 $\Lambda_+(s)$ 写成 $\Lambda(s)$，由下一个锚点排除。 -/
 theorem piEndQ_pi_div_six_five_pi_div_six :
     -7 / 10 < piEndQ (π / 6) (5 * π / 6) ∧ piEndQ (π / 6) (5 * π / 6) < -55 / 100 := by
-  sorry
+  have hA := lobachevsky_pi_div_six_sharp
+  have hApos : 0 ≤ lobachevsky (π / 6) := by linarith [hA.1]
+  have hp := s6a_pi_lam_bounds
+  have e : piEndQ (π / 6) (5 * π / 6) = 5 * lobachevsky (π / 6) - 11 * (π * lamSix) / 6 := by
+    unfold piEndQ
+    rw [s6a_lobPlus_of_nonneg hApos, s6a_lob_five_pi_div_six, abs_neg, abs_of_nonneg hApos,
+      show π / 6 + 5 * π / 6 = π by ring, s6a_lob_pi]
+    ring
+  rw [e]
+  constructor <;> linarith [hA.1, hA.2, hp.1, hp.2]
+
+/-- 本模块内部：$\log(\pi/6)$ 的界。级数截到十二项，两端分别取 $\pi$ 的九位界内的有理点。 -/
+private theorem s6a_log_pi_div_six :
+    -(6475 / 10000) < Real.log (π / 6) ∧ Real.log (π / 6) < -(6465 / 10000) := by
+  have hpi1 := s5a_pi_gt
+  have hpi2 := s5a_pi_lt
+  have hy1 : (52359 / 100000 : ℝ) ≤ π / 6 := by linarith
+  have hy2 : π / 6 ≤ (5236 / 10000 : ℝ) := by linarith
+  have hl1 : Real.log (52359 / 100000) ≤ Real.log (π / 6) := Real.log_le_log (by norm_num) hy1
+  have hl2 : Real.log (π / 6) ≤ Real.log (5236 / 10000) := Real.log_le_log (by positivity) hy2
+  have hA := s5a_series_le_log (y := (52359 / 100000 : ℝ)) 12 (by norm_num [abs_lt])
+  have hB := s5a_log_le_series (y := (5236 / 10000 : ℝ)) 12 (by norm_num [abs_lt])
+  norm_num [Finset.sum_range_succ, abs_of_pos] at hA hB
+  constructor <;> linarith
+
+/-- 本模块内部：$\Lambda(\pi/12)\in(0.43,0.433)$。级数截到三项（`lobPartial 3`），余项由 `lobachevsky_le_lobPartial_add` 给出。 -/
+private theorem s6a_lob_pi_div_twelve :
+    43 / 100 < lobachevsky (π / 12) ∧ lobachevsky (π / 12) < 433 / 1000 := by
+  have hpi1 := s5a_pi_gt
+  have hpi2 := s5a_pi_lt
+  have hθ0 : 0 < π / 12 := by positivity
+  have hlow := lobPartial_le_lobachevsky 3 hθ0 (by linarith [pi_pos])
+  have hup := lobachevsky_le_lobPartial_add 3 hθ0 (by linarith [pi_pos])
+  have hP : lobPartial 3 (π / 12) = π / 12 - π / 12 * Real.log (π / 6) + 1 / 18 * (π / 12) ^ 3 +
+      1 / 900 * (π / 12) ^ 5 + 1 / 19845 * (π / 12) ^ 7 := by
+    unfold lobPartial lobMain
+    rw [s5a_sum_Icc_eq_sum_range]
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, zero_add, Nat.reduceAdd,
+      lobCoeff_one, lobCoeff_two, s5a_lobCoeff_three]
+    rw [show 2 * (π / 12) = π / 6 by ring]
+    ring
+  have hR : 3 * (π / 12) * ((π / 12) / π) ^ (2 * 3 + 2) /
+      ((((3 : ℕ) : ℝ) + 1) * (2 * ((3 : ℕ) : ℝ) + 3)) = π / 12 * (1 / 5159780352) := by
+    rw [show π / 12 / π = 1 / 12 by field_simp]
+    norm_num
+    ring
+  rw [hP] at hlow
+  rw [hP, hR] at hup
+  have hl := s6a_log_pi_div_six
+  have hlo : π / 12 * Real.log (π / 6) < π / 12 * (-(6465 / 10000)) :=
+    mul_lt_mul_of_pos_left hl.2 hθ0
+  have hhi : π / 12 * (-(6475 / 10000)) < π / 12 * Real.log (π / 6) :=
+    mul_lt_mul_of_pos_left hl.1 hθ0
+  have hx : π / 12 ≤ 2619 / 10000 := by linarith
+  have h3 : (π / 12) ^ 3 ≤ (2619 / 10000) ^ 3 := pow_le_pow_left₀ hθ0.le hx 3
+  have h5 : (π / 12) ^ 5 ≤ (2619 / 10000) ^ 5 := pow_le_pow_left₀ hθ0.le hx 5
+  have h7 : (π / 12) ^ 7 ≤ (2619 / 10000) ^ 7 := pow_le_pow_left₀ hθ0.le hx 7
+  have n3 : 0 ≤ (π / 12) ^ 3 := pow_nonneg hθ0.le 3
+  have n5 : 0 ≤ (π / 12) ^ 5 := pow_nonneg hθ0.le 5
+  have n7 : 0 ≤ (π / 12) ^ 7 := pow_nonneg hθ0.le 7
+  constructor <;> linarith
+
+/-- 本模块内部：$\Lambda(5\pi/12)=\Lambda(\pi/12)-\Lambda(\pi/6)/2$（由 `lobachevsky_two_mul` 在 $x=\pi/12$ 处与周期性得出）。 -/
+private theorem s6a_lob_five_pi_div_twelve :
+    lobachevsky (5 * π / 12) = lobachevsky (π / 12) - lobachevsky (π / 6) / 2 := by
+  have h := lobachevsky_two_mul (π / 12)
+  rw [show 2 * (π / 12) = π / 6 by ring, show π / 12 + π / 2 = -(5 * π / 12) + π by ring,
+    lobachevsky_add_pi, lobachevsky_neg] at h
+  linarith
 
 /-- 锚点：$Q(2\pi/3,3\pi/4)\approx-5.331848$。$\Lambda(2\pi/3)<0$ 且 $\Lambda(3\pi/4)<0$，同时排除 $\Lambda_+(s)$ 写成 $\Lambda(s)$
 与 $\lvert\Lambda(t)\rvert$ 写成 $\Lambda(t)$。 -/
 theorem piEndQ_two_pi_div_three_three_pi_div_four :
     -54 / 10 < piEndQ (2 * π / 3) (3 * π / 4) ∧ piEndQ (2 * π / 3) (3 * π / 4) < -525 / 100 := by
-  sorry
+  have hC := lobachevsky_pi_div_four_sharp
+  have hA := lobachevsky_pi_div_six_sharp
+  have hL12 := s6a_lob_pi_div_twelve
+  have hL := s6a_lob_five_pi_div_twelve
+  have hp := s6a_pi_lam_bounds
+  have hpi3 := lobachevsky_pi_div_three
+  have h23 : lobachevsky (2 * π / 3) = -lobachevsky (π / 3) := by
+    rw [show 2 * π / 3 = -(π / 3) + π by ring, lobachevsky_add_pi, lobachevsky_neg]
+  have h17 : lobachevsky (17 * π / 12) = lobachevsky (5 * π / 12) := by
+    rw [show 17 * π / 12 = 5 * π / 12 + π by ring, lobachevsky_add_pi]
+  have hneg : lobachevsky (2 * π / 3) ≤ 0 := by
+    rw [h23, hpi3]
+    linarith [lobachevsky_pi_div_six_pos]
+  have hCpos : (0 : ℝ) < lobachevsky (π / 4) := by linarith [hC.1]
+  have e : piEndQ (2 * π / 3) (3 * π / 4) =
+      2 * lobachevsky (π / 4) - 3 * (π * lamSix) -
+        6 * (lobachevsky (π / 12) - lobachevsky (π / 6) / 2) := by
+    unfold piEndQ
+    rw [s6a_lobPlus_of_nonpos hneg, s6a_lob_three_pi_div_four, abs_neg, abs_of_pos hCpos,
+      show 2 * π / 3 + 3 * π / 4 = 17 * π / 12 by ring, h17, hL]
+    ring
+  rw [e]
+  constructor <;> linarith [hC.1, hC.2, hL12.1, hL12.2, hA.1, hA.2, hp.1, hp.2]
 
 /-- 锚点：$h_1(3\pi/4)=6C-\pi\lambda/4\approx2.316473$。 -/
 theorem piEndH_three_pi_div_four_bounds :
     231 / 100 < piEndH (3 * π / 4) ∧ piEndH (3 * π / 4) < 232 / 100 := by
-  sorry
+  have hC := lobachevsky_pi_div_four_sharp
+  have hp := s6a_pi_lam_bounds
+  have e : piEndH (3 * π / 4) = 6 * lobachevsky (π / 4) - π * lamSix / 4 := by
+    unfold piEndH
+    rw [s6a_lob_three_pi_div_four]
+    ring
+  rw [e]
+  constructor <;> linarith [hC.1, hC.2, hp.1, hp.2]
 
 /-! ### 第 447 行：$\Lambda_\rho\le\Lambda_+$
 
@@ -252,6 +418,86 @@ private theorem s6a_arg_nonpos {w : ℂ} (hre : 0 < w.re) (him : w.im ≤ 0) :
   have hnn : 0 ≤ Complex.arg (starRingEnd ℂ w) :=
     Complex.arg_nonneg_iff.mpr (by rw [Complex.conj_im]; linarith)
   linarith
+
+/-- 本模块内部：$\arg(1-\rho e^{2it})=\arctan(\operatorname{Im}/\operatorname{Re})$，实部为正。 -/
+private theorem s6a_arg_one_sub_eq_arctan {ρ t : ℝ} (hρ : |ρ| < 1) :
+    Complex.arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)) =
+      Real.arctan (-(ρ * Real.sin (2 * t)) / (1 - ρ * Real.cos (2 * t))) := by
+  have hre := s6a_re_one_sub (t := t) hρ
+  have hre' : (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I)).re =
+      1 - ρ * Real.cos (2 * t) := by
+    rw [Complex.sub_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.exp_ofReal_mul_I_re, Complex.exp_ofReal_mul_I_im]
+    ring
+  have hlt := Complex.abs_arg_lt_pi_div_two_iff.mpr (Or.inl hre)
+  have htan := Complex.tan_arg (1 - (ρ : ℂ) * Complex.exp (((2 * t : ℝ) : ℂ) * Complex.I))
+  rw [s6a_im_one_sub ρ t, hre'] at htan
+  rw [← htan, Real.arctan_tan (abs_lt.mp hlt).1 (abs_lt.mp hlt).2]
+
+/-- 本模块内部：$0.46<\arctan(1/2)<0.47$。$\sin\arctan(1/2)=1/\sqrt5$，由 $\sin0.46$ 的上界与 $\sin0.47$ 的下界夹住。 -/
+private theorem s6a_arctan_half_bounds :
+    46 / 100 < Real.arctan (1 / 2) ∧ Real.arctan (1 / 2) < 47 / 100 := by
+  have hpi := s5a_pi_gt
+  have hy2 : Real.sin (Real.arctan (1 / 2)) ^ 2 = 1 / 5 := by
+    rw [Real.sin_arctan, div_pow, Real.sq_sqrt (by positivity)]
+    norm_num
+  have hy0 : 0 < Real.sin (Real.arctan (1 / 2)) := by
+    rw [Real.sin_arctan]
+    positivity
+  have hy_lo : 447 / 1000 < Real.sin (Real.arctan (1 / 2)) := by nlinarith
+  have hy_hi : Real.sin (Real.arctan (1 / 2)) < 448 / 1000 := by nlinarith
+  have hs46 : Real.sin (46 / 100) < 444 / 1000 := by
+    have h := Real.sin_bound (x := 46 / 100) (by norm_num [abs_of_pos])
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 46 / 100)] at h
+    have h' := (abs_le.mp h).2
+    norm_num at h' ⊢
+    linarith
+  have hs47 : 45 / 100 < Real.sin (47 / 100) := by
+    have h := Real.sin_bound (x := 47 / 100) (by norm_num [abs_of_pos])
+    rw [abs_of_pos (by norm_num : (0 : ℝ) < 47 / 100)] at h
+    have h' := (abs_le.mp h).1
+    norm_num at h' ⊢
+    linarith
+  constructor
+  · by_contra hcon
+    rw [not_lt] at hcon
+    have := Real.sin_le_sin_of_le_of_le_pi_div_two (Real.neg_pi_div_two_lt_arctan _).le
+      (by linarith) hcon
+    linarith
+  · by_contra hcon
+    rw [not_lt] at hcon
+    have := Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith)
+      (Real.arctan_lt_pi_div_two _).le hcon
+    linarith
+
+/-- 锚点：$\partial_\rho\Lambda_\rho(\pi/4)$ 在 $\rho=1/2$ 处为 $\frac12\sum_k(-1)^k\rho^{2k}/(2k+1)=\arctan(1/2)\approx0.463648$。 -/
+theorem lobRhoRadial_half_pi_div_four :
+    46 / 100 < lobRhoRadial (1 / 2) (π / 4) ∧ lobRhoRadial (1 / 2) (π / 4) < 47 / 100 := by
+  have hρ : |(1 / 2 : ℝ)| < 1 := by norm_num
+  have hk := s6a_rho_mul_lobRhoRadial (ρ := 1 / 2) (t := π / 4) hρ
+  rw [s6a_arg_one_sub_eq_arctan hρ] at hk
+  have hv : -((1 / 2 : ℝ) * Real.sin (2 * (π / 4))) / (1 - (1 / 2 : ℝ) * Real.cos (2 * (π / 4))) =
+      -(1 / 2) := by
+    rw [show 2 * (π / 4) = π / 2 by ring, Real.sin_pi_div_two, Real.cos_pi_div_two]
+    norm_num
+  rw [hv, Real.arctan_neg] at hk
+  have hb := s6a_arctan_half_bounds
+  constructor <;> linarith [hb.1, hb.2]
+
+/-- 锚点：$\partial_\rho\Lambda_\rho(3\pi/4)$ 在 $\rho=1/2$ 处为 $-\arctan(1/2)$（$\sin2t<0$，钉住符号）。 -/
+theorem lobRhoRadial_half_three_pi_div_four :
+    -47 / 100 < lobRhoRadial (1 / 2) (3 * π / 4) ∧ lobRhoRadial (1 / 2) (3 * π / 4) < -46 / 100 := by
+  have hρ : |(1 / 2 : ℝ)| < 1 := by norm_num
+  have hk := s6a_rho_mul_lobRhoRadial (ρ := 1 / 2) (t := 3 * π / 4) hρ
+  rw [s6a_arg_one_sub_eq_arctan hρ] at hk
+  have hv : -((1 / 2 : ℝ) * Real.sin (2 * (3 * π / 4))) /
+      (1 - (1 / 2 : ℝ) * Real.cos (2 * (3 * π / 4))) = 1 / 2 := by
+    rw [show 2 * (3 * π / 4) = π / 2 + π by ring, Real.sin_add_pi, Real.cos_add_pi,
+      Real.sin_pi_div_two, Real.cos_pi_div_two]
+    norm_num
+  rw [hv] at hk
+  have hb := s6a_arctan_half_bounds
+  constructor <;> linarith [hb.1, hb.2]
 
 /-- 第 447 行「径向导数符号由 $\sin(2t)$ 决定」：$\sin2t\ge0$ 时径向导数非负。原稿没有给做法；
 $2\rho\,\partial_\rho\Lambda_\rho=\arg(1-\rho e^{2it})^{-1}=\arctan\frac{\rho\sin2t}{1-\rho\cos2t}$，见第 494 行的恒等式。 -/
