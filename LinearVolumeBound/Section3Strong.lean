@@ -11,7 +11,7 @@ public import LinearVolumeBound.RectContour
 原稿把 $S=3\pi$ 的分支拆成连续段，在每段上用相邻项比构造全纯插值 $p(z)$（有限区间 Abel–Plana 公式），
 再沿矩形 $I\times[-3,3]$ 对 $(\pi/h)p(z)/\sin(\pi z/h)$ 积分，把交错和的大小归结为三类实函数上界（第 259 至 262 行）。
 
-本文件是陈述草稿：陈述按原稿顺序排列，注释标原稿行号与原文，证明全部留 `sorry`。
+陈述按原稿顺序排列，注释标原稿行号与原文。证明由各轮实现填写，尚未证出的仍留 `sorry`。
 有限区间 Abel–Plana 公式本身已在 `AbelPlana.lean` 证出（`abelPlana_step`、`apPrim_sum`）。
 
 ## 记号
@@ -712,8 +712,9 @@ theorem ratio_eq_folded {h : ℝ} {r : ℕ} {c : Fin 6 → ℕ} (hc : Admissible
       (-v) * (A * (B0 * B1 * B2)) / (u * (C0 * C1 * C2 * C3)) by intros; rw [hu, hv]; ring_nf,
     hvu, mul_div_mul_left _ _ hu0]
 
-/-- 「而移位后的折叠角均在 $(0,\pi)$ 中，故右端为正」，补上 $h\ge0$：没有它时 $y_4-2h$ 可以超过 $\pi$。 -/
-theorem s3a_folded_ratio_pos {h : ℝ} (hh : 0 ≤ h) {c : Fin 6 → ℕ} {k : ℕ}
+/-- 「而移位后的折叠角均在 $(0,\pi)$ 中，故右端为正」。前提 $h\ge0$（原稿 $h=2\pi a/r>0$）：
+没有它时 $y_4-2h$ 可以超过 $\pi$，首个正弦变负。 -/
+theorem folded_ratio_pos {h : ℝ} (hh : 0 ≤ h) {c : Fin 6 → ℕ} {k : ℕ}
     (hx0 : ∀ i, 0 < foldX h c k i + h) (hx : ∀ i, foldX h c k i + h < π)
     (hy0 : ∀ j : Fin 3, 0 < foldY h c k j.castSucc) (hy : 2 * h < foldY h c k 3) :
     0 < Real.sin (foldY h c k 3 - 2 * h) * (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) /
@@ -723,14 +724,6 @@ theorem s3a_folded_ratio_pos {h : ℝ} (hh : 0 ≤ h) {c : Fin 6 → ℕ} {k : �
   · exact Real.sin_pos_of_pos_of_lt_pi (by linarith) (by have := hY 3; unfold foldY; linarith)
   · exact Real.sin_pos_of_pos_of_lt_pi (hy0 j) (hY j.castSucc)
   · exact Real.sin_pos_of_pos_of_lt_pi (hx0 i) (hx i)
-
-/-- 「而移位后的折叠角均在 $(0,\pi)$ 中，故右端为正」。 -/
-theorem folded_ratio_pos {h : ℝ} {c : Fin 6 → ℕ} {k : ℕ}
-    (hx0 : ∀ i, 0 < foldX h c k i + h) (hx : ∀ i, foldX h c k i + h < π)
-    (hy0 : ∀ j : Fin 3, 0 < foldY h c k j.castSucc) (hy : 2 * h < foldY h c k 3) :
-    0 < Real.sin (foldY h c k 3 - 2 * h) * (∏ j : Fin 3, Real.sin (foldY h c k j.castSucc)) /
-        ∏ i, Real.sin (foldX h c k i + h) := by
-  sorry
 
 /-- 「同一连续段内 $t_k$ 仅差交替符号，公共相位可整体提出」。 -/
 theorem racahTerm_run_sign {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r : ℕ} (hr : Odd r)
@@ -742,7 +735,7 @@ theorem racahTerm_run_sign {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r
   set t : ℕ → ℝ := fun k => racahTerm (stepH a r) c k with ht
   have htne : ∀ k, P ≤ k → k ≤ Q → t k ≠ 0 := fun k hPk hkQ =>
     racahTerm_ne_zero ha hr hr3 hcop hc (le_trans hrun.2.1 hPk) (le_trans hkQ hrun.2.2.1)
-  -- 段内相邻项之比为负：相邻项比（`racahTerm_succ_ratio`）等于折叠角的正弦商（`ratio_eq_folded`），后者为正
+  -- 段内相邻项之比为负：相邻项比（`racahTerm_succ_ratio`）等于折叠角的正弦商（`ratio_eq_folded`），后者为正（`folded_ratio_pos`）
   have hstep : ∀ k, P ≤ k → k < Q → 0 < -(t (k + 1) / t k) := by
     intro k hPk hkQ
     have hR := hrun.2.2.2.1 k hPk hkQ.le
@@ -750,7 +743,7 @@ theorem racahTerm_run_sign {a : ℕ} (ha : 1 ≤ a) {ε : ℝ} (hε : 0 < ε) {r
     simp only [ht]
     rw [racahTerm_succ_ratio ha hr hr3 hcop hc (le_trans hrun.2.1 hPk) (le_trans hkQ hrun.2.2.1),
       ratio_eq_folded hc k hR.1 (fun i => by linarith [hX i]) (by linarith [hY 3])]
-    exact s3a_folded_ratio_pos hh.le (fun i => by linarith [(hX i).1])
+    exact folded_ratio_pos hh.le (fun i => by linarith [(hX i).1])
       (fun i => by linarith [(hX i).2]) (fun j => by linarith [(hY j.castSucc).1])
       (by linarith [(hY 3).1])
   -- $s_k=(-1)^kt_k$ 在段内同号

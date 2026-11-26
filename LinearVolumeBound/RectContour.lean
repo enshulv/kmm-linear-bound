@@ -21,7 +21,7 @@ Mathlib `v4.36.0` 只有矩形上的 Cauchy–Goursat 定理（`Complex.integral
    互相抵消。每个小矩形上 $(\pi/h)/\sin(\pi z/h)=\psi_k(z)/(z-hk)$，$\psi_k$ 用 `dslope` 补上可去奇点，
    $\psi_k(hk)=(-1)^k$。
 
-本文件只有陈述，证明留 `sorry`（可行性探查）。
+证明由各轮实现填写，尚未证出的仍留 `sorry`。
 -/
 
 @[expose] public section
