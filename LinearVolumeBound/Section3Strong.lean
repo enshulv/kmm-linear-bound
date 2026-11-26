@@ -16,7 +16,7 @@ public import Mathlib.Analysis.Complex.HasPrimitives
 原稿把 $S=3\pi$ 的分支拆成连续段，在每段上用相邻项比构造全纯插值 $p(z)$（有限区间 Abel–Plana 公式），
 再沿矩形 $I\times[-3,3]$ 对 $(\pi/h)p(z)/\sin(\pi z/h)$ 积分，把交错和的大小归结为三类实函数上界（第 259 至 262 行）。
 
-陈述按原稿顺序排列，注释标原稿行号与原文。证明由各轮实现填写，尚未证出的仍留 `sorry`。
+陈述按原稿顺序排列，注释标原稿行号与原文。全部陈述均已证出，无 `sorry`。
 有限区间 Abel–Plana 公式本身已在 `AbelPlana.lean` 证出（`abelPlana_step`、`apPrim_sum`）。
 
 ## 记号
