@@ -15,7 +15,7 @@ public import Mathlib.Analysis.SpecialFunctions.Complex.Arctan
 5. 第 500 至 504 行：$A_x$ 的上界与四个区域的估计。
 6. 第 506 行：$D>0$、$D=0$ 两种情形与紧性。
 
-证明全部留 `sorry`。
+全部陈述均已证出。
 
 记号：第 460 行的 $U=\Lambda(\pi/6)$ 直接写 `lobachevsky (π / 6)`（与第 7 节的 $U=4\sin^2s$ 不同）；$\ell_2=\log2$ 写
 `Real.log 2`；第 482 行的倾斜系数 $\lambda=-u+D/2$ 叫 `highTilt`，$D=-\log\rho$ 直接写 `-Real.log ρ`。
@@ -1786,53 +1786,178 @@ $E_\rho<C_*$，由紧集上连续函数取最大值即得 $\sup E_\rho<C_*$。�
 /-- 第 506 行：$D>0$（$3/4\le\rho<1$）时 $[0,\pi]^2$ 上 $G_\rho<C_*$（四个区域合起来，用 $C_*>4.13$）。 -/
 theorem gRho_lt_cStar {ρ s t : ℝ} (hρ : ρ ∈ Ico (3 / 4 : ℝ) 1) (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) :
     gRho ρ s t < cStar := by
-  sorry
+  have hC := cStar_gt
+  have hp := Real.pi_pos
+  have hρI : ρ ∈ Icc (3 / 4 : ℝ) 1 := ⟨hρ.1, hρ.2.le⟩
+  by_cases hlow : s ≤ π / 4 ∧ t ≤ π / 4
+  · have h := gRho_le_case_low hρI ⟨hs.1, hlow.1⟩ ⟨ht.1, hlow.2⟩
+    linarith [seven_U_lt]
+  have hbig : π / 4 < s ∨ π / 4 < t := by
+    rcases not_and_or.1 hlow with h | h
+    · exact Or.inl (not_le.1 h)
+    · exact Or.inr (not_le.1 h)
+  by_cases hmid : π / 12 ≤ s ∧ π / 12 ≤ t
+  · have h := gRho_lt_GFn_case_mid hρ ⟨hmid.1, hs.2⟩ ⟨hmid.2, ht.2⟩ (hbig.imp le_of_lt le_of_lt)
+    exact h.trans_le (cStar_eq.2.2.2 s hs t ht)
+  rcases not_and_or.1 hmid with hs12 | ht12
+  · have hs12 := not_le.1 hs12
+    have ht4 : π / 4 < t := hbig.resolve_left (by intro h; linarith)
+    have h := gRho_lt_case_s_small hρI ⟨hs.1, hs12.le⟩ ⟨ht4.le, ht.2⟩
+    linarith
+  · have ht12 := not_le.1 ht12
+    have hs4 : π / 4 < s := hbig.resolve_right (by intro h; linarith)
+    have h := gRho_lt_case_t_small hρI ⟨hs4.le, hs.2⟩ ⟨ht.1, ht12.le⟩
+    linarith
 
 /-- 第 506 行：$D=0$ 时 $G_1=G\le C_*$。 -/
 theorem gRho_one_le_cStar {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) : gRho 1 s t ≤ cStar := by
-  sorry
+  rw [gRho_one]
+  exact cStar_eq.2.2.2 s hs t ht
 
 /-- 第 506 行：$3s_*+4t_*<9.409<3\pi$。 -/
 theorem three_sStar_add_four_tStar_lt : 3 * sStar + 4 * tStar < 9409 / 1000 ∧ (9409 / 1000 : ℝ) < 3 * π := by
-  sorry
+  obtain ⟨hs, ht⟩ := sStar_tStar_mem
+  constructor
+  · linarith [hs.2, ht.2]
+  · linarith [Real.pi_gt_d2]
 
 /-- 第 506 行：$\rho=1$ 时 $E_1<C_*$（等号要求三行角全为 $s_*$、四列角全为 $t_*$，与总角 $3\pi$ 矛盾）。 -/
 theorem eRho_one_lt_cStar {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y) (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) :
     eRho 1 x y < cStar := by
-  sorry
+  have e0 : Fin.castSucc (0 : Fin 3) = (0 : Fin 4) := rfl
+  have e1 : Fin.castSucc (1 : Fin 3) = (1 : Fin 4) := rfl
+  have e2 : Fin.castSucc (2 : Fin 3) = (2 : Fin 4) := rfl
+  rw [eRho_eq_avg_gRho 1 hx3 hS]
+  simp only [gRho_one]
+  have hle : ∀ (i : Fin 3) (j : Fin 4), GFn (x i.castSucc) (y j) ≤ cStar := fun i j =>
+    cStar_eq.2.2.2 _ (hxy.1 _) _ (hxy.2 _)
+  -- 十二项全取到 $C_*$ 时，由唯一性三行角全为 $s_*$、四列角全为 $t_*$，与总角 $3\pi$ 矛盾
+  have hex : ∃ (i : Fin 3) (j : Fin 4), GFn (x i.castSucc) (y j) < cStar := by
+    by_contra hne
+    push Not at hne
+    have heq : ∀ (i : Fin 3) (j : Fin 4), x i.castSucc = sStar ∧ y j = tStar := fun i j =>
+      eq_sStar_tStar_of_GFn_eq (hxy.1 _) (hxy.2 _) (le_antisymm (hle i j) (hne i j))
+    have hx0 := (heq 0 0).1
+    have hx1 := (heq 1 0).1
+    have hx2 := (heq 2 0).1
+    rw [e0] at hx0
+    rw [e1] at hx1
+    rw [e2] at hx2
+    unfold totalAngle at hS
+    simp only [Fin.sum_univ_four, hx0, hx1, hx2, hx3, (heq 0 0).2, (heq 0 1).2, (heq 0 2).2,
+      (heq 0 3).2] at hS
+    have h := three_sStar_add_four_tStar_lt
+    linarith [h.1, h.2]
+  obtain ⟨i0, j0, hlt⟩ := hex
+  have h1 : ∀ i : Fin 3, ∑ j : Fin 4, GFn (x i.castSucc) (y j) ≤ ∑ _j : Fin 4, cStar := fun i =>
+    Finset.sum_le_sum fun j _ => hle i j
+  have h2 : ∑ j : Fin 4, GFn (x i0.castSucc) (y j) < ∑ _j : Fin 4, cStar :=
+    Finset.sum_lt_sum (fun j _ => hle i0 j) ⟨j0, Finset.mem_univ _, hlt⟩
+  have h3 : ∑ i : Fin 3, ∑ j : Fin 4, GFn (x i.castSucc) (y j) < ∑ _i : Fin 3, ∑ _j : Fin 4, cStar :=
+    Finset.sum_lt_sum (fun i _ => h1 i) ⟨i0, Finset.mem_univ _, h2⟩
+  simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h3
+  push_cast at h3
+  linarith
 
 /-- 第 506 行：高径向段 $\rho\in[3/4,1]$ 上 $E_\rho<C_*$。 -/
 theorem eRho_high_lt_cStar {ρ : ℝ} (hρ : ρ ∈ Icc (3 / 4 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
     (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
-  sorry
+  rcases hρ.2.lt_or_eq with h1 | h1
+  · rw [eRho_eq_avg_gRho ρ hx3 hS]
+    have hlt : ∀ (i : Fin 3) (j : Fin 4), gRho ρ (x i.castSucc) (y j) < cStar := fun i j =>
+      gRho_lt_cStar ⟨hρ.1, h1⟩ (hxy.1 _) (hxy.2 _)
+    have h3 : ∑ i : Fin 3, ∑ j : Fin 4, gRho ρ (x i.castSucc) (y j) < ∑ _i : Fin 3, ∑ _j : Fin 4, cStar :=
+      Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun i _ =>
+        Finset.sum_lt_sum_of_nonempty Finset.univ_nonempty fun j _ => hlt i j
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at h3
+    push_cast at h3
+    linarith
+  · rw [h1]
+    exact eRho_one_lt_cStar hxy hx3 hS
 
 /-- 第 506 行「对全体容许参数均有 $E_\rho<C_*$」：第四行角为 $0$ 时，低径向段（`eRho_low_lt` 与 `cStar_gt`）与高径向段合起来。 -/
 theorem eRho_lt_cStar_of_row_zero {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
     (hx3 : x 3 = 0) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
-  sorry
+  rcases le_or_gt ρ (3 / 4) with h | h
+  · exact (eRho_low_lt ⟨hρ.1, h⟩ hxy hx3 hS).trans cStar_gt
+  · exact eRho_high_lt_cStar ⟨h.le, hρ.2⟩ hxy hx3 hS
+
+/-- 本模块内部：第一组角中某个 $x_i=0$ 时，把 $x_i$ 换到第四行（`eRho_perm`）后用 `eRho_lt_cStar_of_row_zero`。 -/
+private theorem s6b2_lt_cStar_of_row_eq_zero {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1) {x y : Fin 4 → ℝ}
+    (hxy : AnglesIcc x y) {i : Fin 4} (hi : x i = 0) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
+  rw [← eRho_perm ρ x y (Equiv.swap i 3) (Equiv.refl _)]
+  refine eRho_lt_cStar_of_row_zero hρ ⟨fun k => hxy.1 _, fun k => hxy.2 _⟩ ?_ ?_
+  · simp [Equiv.swap_apply_right, hi]
+  · unfold totalAngle at hS ⊢
+    simp only [Function.comp_apply, Equiv.coe_refl, id]
+    rw [Equiv.sum_comp (Equiv.swap i 3) x]
+    exact hS
 
 /-- 常规补全：任一角为 $0$ 时由置换与行列互换（`eRho_perm`、`eRho_swap`）归到第四行角为 $0$。 -/
 theorem eRho_lt_cStar_of_zero_end {ρ : ℝ} (hρ : ρ ∈ Icc (0 : ℝ) 1) {x y : Fin 4 → ℝ} (hxy : AnglesIcc x y)
     (hzero : (∃ i, x i = 0) ∨ (∃ j, y j = 0)) (hS : totalAngle x y = 3 * π) : eRho ρ x y < cStar := by
-  sorry
+  rcases hzero with ⟨i, hi⟩ | ⟨j, hj⟩
+  · exact s6b2_lt_cStar_of_row_eq_zero hρ hxy hi hS
+  · rw [← eRho_swap ρ x y]
+    refine s6b2_lt_cStar_of_row_eq_zero hρ ⟨hxy.2, hxy.1⟩ hj ?_
+    unfold totalAngle at hS ⊢
+    linarith
 
 /-- 第 506 行与第 575 行所用的联合连续性：$(\rho,x,y)\mapsto E_\rho(x,y)$ 在 $[0,1]\times\mathbb R^4\times\mathbb R^4$ 上连续
 （第 575 行「因 $\Lambda_\rho$ 的级数一致受控于 $1/(2n^2)$」）。 -/
 theorem continuousOn_eRho :
     ContinuousOn (fun p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) => eRho p.1 p.2.1 p.2.2) (Icc 0 1 ×ˢ univ) := by
-  sorry
+  have hL : ∀ g : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) → ℝ, Continuous g →
+      ContinuousOn (fun p => lobachevskyRho p.1 (g p)) (Icc 0 1 ×ˢ univ) := fun g hg =>
+    s6b2_continuousOn_lobRho.comp (continuous_fst.prodMk hg).continuousOn
+      (fun p hp => ⟨hp.1, mem_univ _⟩)
+  have hΛ : Continuous (fun p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) =>
+      ∑ i, ∑ j, lobachevsky (p.2.1 i + p.2.2 j)) := by
+    have := continuous_lobachevsky
+    fun_prop
+  unfold eRho
+  exact ((continuousOn_finsetSum _ fun i _ => hL _ (by fun_prop)).add
+    (continuousOn_finsetSum _ fun j _ => hL _ (by fun_prop))).sub
+    (continuousOn_const.mul hΛ.continuousOn)
 
 /-- 第 506 行「紧集」：$\rho\in[0,1]$、八角在 $[0,\pi]$ 内、总角 $3\pi$、至少一角为 $0$ 的参数集是紧集。 -/
 theorem isCompact_zero_end_set :
     IsCompact {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | p.1 ∈ Icc 0 1 ∧ AnglesIcc p.2.1 p.2.2 ∧
       totalAngle p.2.1 p.2.2 = 3 * π ∧ ((∃ i, p.2.1 i = 0) ∨ (∃ j, p.2.2 j = 0))} := by
-  sorry
+  have hK0 : IsCompact (Icc (0 : ℝ) 1 ×ˢ ((Set.pi univ fun _ : Fin 4 => Icc (0 : ℝ) π) ×ˢ
+      (Set.pi univ fun _ : Fin 4 => Icc (0 : ℝ) π))) :=
+    isCompact_Icc.prod ((isCompact_univ_pi fun _ => isCompact_Icc).prod
+      (isCompact_univ_pi fun _ => isCompact_Icc))
+  have c1 : IsClosed {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | p.1 ∈ Icc 0 1} :=
+    isClosed_Icc.preimage continuous_fst
+  have c2 : IsClosed {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | AnglesIcc p.2.1 p.2.2} := by
+    unfold AnglesIcc
+    simp only [ofPred_and, ofPred_forall]
+    exact (isClosed_iInter fun i => isClosed_Icc.preimage (by fun_prop)).inter
+      (isClosed_iInter fun j => isClosed_Icc.preimage (by fun_prop))
+  have c3 : IsClosed {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | totalAngle p.2.1 p.2.2 = 3 * π} :=
+    isClosed_eq (by unfold totalAngle; fun_prop) continuous_const
+  have c4 : IsClosed {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | (∃ i, p.2.1 i = 0) ∨ (∃ j, p.2.2 j = 0)} := by
+    simp only [ofPred_or, ofPred_exists]
+    exact (isClosed_iUnion_of_finite fun i => isClosed_eq (by fun_prop) continuous_const).union
+      (isClosed_iUnion_of_finite fun j => isClosed_eq (by fun_prop) continuous_const)
+  refine hK0.of_isClosed_subset (c1.inter (c2.inter (c3.inter c4))) ?_
+  rintro p ⟨h1, h2, -, -⟩
+  exact ⟨h1, fun i _ => h2.1 i, fun j _ => h2.2 j⟩
 
 /-- **引理 6.1**（第 462 行）：在 $S=3\pi$ 且至少一角为 $0$ 的全体配置与 $0\le\rho\le1$ 上，$\sup E_\rho<C_*$。
 写成「存在小于 $C_*$ 的一致上界」。 -/
 theorem lemma_6_1 :
     ∃ c < cStar, ∀ ρ ∈ Icc (0 : ℝ) 1, ∀ x y : Fin 4 → ℝ, AnglesIcc x y → totalAngle x y = 3 * π →
       ((∃ i, x i = 0) ∨ (∃ j, y j = 0)) → eRho ρ x y ≤ c := by
-  sorry
+  obtain ⟨hw1, hw2, hw3⟩ := zero_end_witness
+  have hne : {p : ℝ × (Fin 4 → ℝ) × (Fin 4 → ℝ) | p.1 ∈ Icc 0 1 ∧ AnglesIcc p.2.1 p.2.2 ∧
+      totalAngle p.2.1 p.2.2 = 3 * π ∧ ((∃ i, p.2.1 i = 0) ∨ (∃ j, p.2.2 j = 0))}.Nonempty :=
+    ⟨(0, ![π, π, π, 0], ![0, 0, 0, 0]), ⟨⟨le_rfl, zero_le_one⟩, hw1, hw3, Or.inl ⟨3, hw2⟩⟩⟩
+  obtain ⟨p, hpK, hmax⟩ := isCompact_zero_end_set.exists_isMaxOn hne
+    (continuousOn_eRho.mono fun q hq => ⟨hq.1, mem_univ _⟩)
+  refine ⟨eRho p.1 p.2.1 p.2.2, eRho_lt_cStar_of_zero_end hpK.1 hpK.2.1 hpK.2.2.2 hpK.2.2.1, ?_⟩
+  intro ρ hρ x y hxy hS hz
+  exact isMaxOn_iff.1 hmax (ρ, x, y) ⟨hρ, hxy, hS, hz⟩
 
 end LinearVolumeBound
