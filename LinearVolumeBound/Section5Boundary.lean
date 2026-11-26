@@ -493,7 +493,7 @@ theorem zStar_mem : zStar ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000) ∧ 
 /-- 锚点：$s_*\in(0.829,0.831)$、$t_*\in(1.727,1.729)$（真值约 $0.8299333$、$1.7277907$）。 -/
 theorem sStar_tStar_mem :
     sStar ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) ∧ tStar ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by
-  sorry
+  exact quartic_table_row_two zStar_mem.1
 
 /-- 见证：$(s_*,t_*)$ 满足 `IsInteriorStationaryG`（前提可满足）。 -/
 theorem isInteriorStationaryG_sStar_tStar : IsInteriorStationaryG sStar tStar := by
