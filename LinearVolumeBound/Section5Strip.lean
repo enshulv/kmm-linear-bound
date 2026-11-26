@@ -76,10 +76,101 @@ theorem strip_boundary_lt :
     rw [key]
     linarith
 
+/-- 辅助：$0<\tau<\pi/2$。 -/
+theorem s5b_tau_pos : 0 < tauConst := by unfold tauConst; positivity
+
+theorem s5b_tau_lt_pi_div_two : tauConst < π / 2 := by unfold tauConst; linarith [Real.pi_pos]
+
+theorem s5b_tau_lt_pi : tauConst < π := by linarith [s5b_tau_lt_pi_div_two, Real.pi_pos]
+
+theorem s5b_sin_tau_pos : 0 < Real.sin tauConst :=
+  Real.sin_pos_of_pos_of_lt_pi s5b_tau_pos s5b_tau_lt_pi
+
+theorem s5b_cot_tau_pos : 0 < Real.cot tauConst := by
+  rw [Real.cot_eq_cos_div_sin]
+  exact div_pos (Real.cos_pos_of_mem_Ioo ⟨by linarith [s5b_tau_pos, Real.pi_pos],
+    s5b_tau_lt_pi_div_two⟩) s5b_sin_tau_pos
+
+/-- 辅助：$s\in(0,\pi)$、$s=\arccos c$ 时 $\cos s=c$（$c$ 落在 $[-1,1]$ 外时 $\arccos c\in\{0,\pi\}$）。 -/
+theorem s5b_cos_eq_of_eq_arccos {s c : ℝ} (hs : s ∈ Ioo 0 π) (h : s = Real.arccos c) :
+    Real.cos s = c := by
+  have h1 : -1 ≤ c := by
+    by_contra hc
+    push Not at hc
+    rw [Real.arccos_of_le_neg_one hc.le] at h
+    linarith [hs.2]
+  have h2 : c ≤ 1 := by
+    by_contra hc
+    push Not at hc
+    rw [Real.arccos_of_one_le hc.le] at h
+    linarith [hs.1]
+  rw [h, Real.cos_arccos h1 h2]
+
 /-- 第 394 行：「前文内部驻点中仅较小正根的非补角点落入窄条且显然满足上界」。 -/
 theorem stationary_in_strip {s t : ℝ} (h : IsInteriorStationaryG s t) (hmin : min s t ≤ tauConst) :
     ∃ Z ∈ Ioo (38637 / 100000 : ℝ) (38639 / 100000), quarticZ Z = 0 ∧ s = s0Of Z ∧ t = t0Of Z := by
-  sorry
+  obtain ⟨Z, hZ, hq, hcase⟩ := stationary_eq_s0_t0 h
+  have hs : s ∈ Ioo 0 π := h.1
+  have ht : t ∈ Ioo 0 π := h.2.1
+  -- $\cos\tau>\cos(\pi/6)=\sqrt3/2>17/20$
+  have hcτ : 17 / 20 < Real.cos tauConst := by
+    have h1 : Real.cos (π / 6) < Real.cos tauConst := by
+      unfold tauConst
+      exact Real.cos_lt_cos_of_nonneg_of_le_pi (by positivity) (by linarith [Real.pi_pos])
+        (by linarith [Real.pi_pos])
+    have h2 : (17 / 10 : ℝ) < Real.sqrt 3 := by
+      rw [Real.lt_sqrt (by norm_num)]
+      norm_num
+    rw [Real.cos_pi_div_six] at h1
+    linarith
+  have hτ0 := s5b_tau_pos
+  have hτπ := s5b_tau_lt_pi
+  -- $\cos x<24/25<\cos\tau$ 推出 $x>\tau$
+  have big : ∀ x ∈ Ioo 0 π, Real.cos x < 17 / 20 → tauConst < x := by
+    intro x hx hc
+    by_contra hle
+    push Not at hle
+    have := Real.cos_le_cos_of_nonneg_of_le_pi hx.1.le hτπ.le hle
+    linarith
+  have hnot : ¬ (tauConst < s ∧ tauConst < t) := fun ⟨h1, h2⟩ => by
+    have := lt_min h1 h2
+    linarith
+  have hsqrt : 0 < Real.sqrt Z := Real.sqrt_pos.mpr hZ
+  have hc1 : 0 < (Z ^ 2 + 1 - Z) / (2 * Z) := div_pos (by nlinarith [sq_nonneg (Z - 1)]) (by positivity)
+  -- 补角情形：$\cos s=-\cos s_0$、$\cos t=-\cos t_0$
+  have hpi_sub : ∀ x c : ℝ, x ∈ Ioo 0 π → x = π - Real.arccos c → Real.cos x = -c := by
+    intro x c hx hxc
+    have hmem : π - x ∈ Ioo 0 π := ⟨by linarith [hx.2], by linarith [hx.1]⟩
+    have := s5b_cos_eq_of_eq_arccos hmem (by linarith)
+    rw [Real.cos_pi_sub] at this
+    linarith
+  rcases quarticZ_pos_root_mem hZ hq with hZ1 | hZ2
+  · have hc2 : 0 < (Z + 1 - Z ^ 2) / (2 * Real.sqrt Z) :=
+      div_pos (by nlinarith [hZ1.1, hZ1.2]) (by positivity)
+    rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+    · exact ⟨Z, hZ1, hq, h1, h2⟩
+    · exfalso
+      apply hnot
+      exact ⟨big s hs (by rw [hpi_sub s _ hs h1]; linarith),
+        big t ht (by rw [hpi_sub t _ ht h2]; linarith)⟩
+  · have hc1' : (Z ^ 2 + 1 - Z) / (2 * Z) < 17 / 20 := by
+      rw [div_lt_iff₀ (by positivity)]
+      nlinarith [hZ2.1, hZ2.2]
+    have hc2 : (Z + 1 - Z ^ 2) / (2 * Real.sqrt Z) < 0 :=
+      div_neg_of_neg_of_pos (by nlinarith [hZ2.1, hZ2.2]) (by positivity)
+    have hsq1 : 1 ≤ Real.sqrt Z := by
+      rw [show (1 : ℝ) = Real.sqrt 1 from Real.sqrt_one.symm]
+      exact Real.sqrt_le_sqrt (by linarith [hZ2.1])
+    have hc2' : -(17 / 20) < (Z + 1 - Z ^ 2) / (2 * Real.sqrt Z) := by
+      rw [lt_div_iff₀ (by positivity)]
+      nlinarith [hZ2.1, hZ2.2]
+    exfalso
+    apply hnot
+    rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+    · exact ⟨big s hs (by rw [s5b_cos_eq_of_eq_arccos hs h1]; linarith),
+        big t ht (by rw [s5b_cos_eq_of_eq_arccos ht h2]; linarith)⟩
+    · exact ⟨big s hs (by rw [hpi_sub s _ hs h1]; linarith),
+        big t ht (by rw [hpi_sub t _ ht h2]; linarith)⟩
 
 /-- 命题 5.1(2) 证明的存在部分：截口 $\{\min(s,t)\le\tau\}\cap[0,\pi]^2$ 是紧集，$G$ 在其上取到最大值（常规补全，与 `exists_isMaxOn_GFn` 同理）。 -/
 theorem exists_isMaxOn_GFn_strip :
@@ -175,31 +266,105 @@ theorem edgeRatio_two_zero : 93 / 100 < edgeRatio 2 0 ∧ edgeRatio 2 0 < 94 / 1
 theorem edgeRatio_two_one : 106 / 100 < edgeRatio 2 1 ∧ edgeRatio 2 1 < 1061 / 1000 := by
   sorry
 
+/-- 辅助：$\sin v>0$ 时 $2a\cdot\mathrm{edgeRatio}_2(\cot v)=2a\sin^2(v+\tau)/\sin v$。 -/
+theorem s5b_edgeRatio_two_cot {v : ℝ} (hv : 0 < Real.sin v) :
+    2 * aConst * edgeRatio 2 (Real.cot v) =
+      2 * aConst * Real.sin (v + tauConst) ^ 2 / Real.sin v := by
+  unfold edgeRatio
+  rw [s5b_sqrt_one_add_cot_sq hv, mul_comm (Real.sin tauConst) (Real.cot v),
+    s5b_cos_add_cot_mul_sin hv.ne', sq_abs]
+  norm_num
+  field_simp
+
+/-- 辅助：$\sin v>0$ 时 $4a^2\cdot\mathrm{edgeRatio}_3(\cot v)=4a^2\lvert\sin(\tau+v)\rvert^3/\sin v$。 -/
+theorem s5b_edgeRatio_three_cot {v : ℝ} (hv : 0 < Real.sin v) :
+    4 * aConst ^ 2 * edgeRatio 3 (Real.cot v) =
+      4 * aConst ^ 2 * |Real.sin (tauConst + v)| ^ 3 / Real.sin v := by
+  unfold edgeRatio
+  rw [s5b_sqrt_one_add_cot_sq hv, mul_comm (Real.sin tauConst) (Real.cot v),
+    s5b_cos_add_cot_mul_sin hv.ne', abs_div, abs_of_pos hv, add_comm v tauConst]
+  norm_num
+  field_simp
+
+/-- 辅助：$\log\frac{4a^2\lvert\sin w\rvert^3}{\sin v}=-\log\lvert2\sin v\rvert+3\log\lvert2\sin w\rvert+2u$，前提 $\sin v>0$、$\sin w\ne0$。 -/
+theorem s5b_log_edge_s_form {v w : ℝ} (hv : 0 < Real.sin v) (hw : Real.sin w ≠ 0) :
+    Real.log (4 * aConst ^ 2 * |Real.sin w| ^ 3 / Real.sin v) =
+      -Real.log |2 * Real.sin v| + 3 * Real.log |2 * Real.sin w| + 2 * uConst := by
+  have ha0 := s5b_aConst_pos
+  have hA : Real.log aConst = uConst := Real.log_exp _
+  have hw' : 0 < |Real.sin w| := abs_pos.mpr hw
+  rw [Real.log_div (by positivity) hv.ne', Real.log_mul (by positivity) (by positivity),
+    Real.log_mul (by norm_num) (by positivity), Real.log_pow, Real.log_pow, hA,
+    abs_mul, abs_mul, abs_two, abs_of_pos hv, Real.log_mul two_ne_zero hv.ne',
+    Real.log_mul two_ne_zero hw'.ne', show (4 : ℝ) = 2 ^ 2 by norm_num, Real.log_pow]
+  push_cast
+  ring
+
 /-- 第 396 至 400 行，$t=\tau$ 的新边：「沿 $v$ 的导数符号与 $A\frac{\lvert c+dy\rvert^m}{(1+y^2)^{(m-1)/2}}-1$ 相同」，
 $(m,A)=(2,2a)$、$y=\cot v$。写成导数等于 $3\log(2a\cdot\mathrm{edgeRatio}_2(\cot v))$。 -/
 theorem hasDerivAt_GFn_edge_t {v : ℝ} (hv : v ∈ Ioo 0 π) (hvt : v + tauConst ≠ π) :
     HasDerivAt (fun v' => GFn v' tauConst)
       (3 * Real.log (2 * aConst * edgeRatio 2 (Real.cot v))) v := by
-  sorry
+  have hs : 0 < Real.sin v := Real.sin_pos_of_pos_of_lt_pi hv.1 hv.2
+  have hst : Real.sin (v + tauConst) ≠ 0 :=
+    s5b_sin_add_ne_zero hv.1 hv.2 s5b_tau_pos s5b_tau_lt_pi hvt
+  refine (hasDerivAt_GFn_fst hs.ne' hst).congr_deriv ?_
+  rw [s5b_edgeRatio_two_cot hs, s5b_log_bFn_form hs hst]
+  ring
 
 /-- 同上，$s=\tau$ 的新边：$(m,A)=(3,4a^2)$，导数等于 $2\log(4a^2\cdot\mathrm{edgeRatio}_3(\cot v))$。 -/
 theorem hasDerivAt_GFn_edge_s {v : ℝ} (hv : v ∈ Ioo 0 π) (hvt : tauConst + v ≠ π) :
     HasDerivAt (fun v' => GFn tauConst v')
       (2 * Real.log (4 * aConst ^ 2 * edgeRatio 3 (Real.cot v))) v := by
-  sorry
+  have hs : 0 < Real.sin v := Real.sin_pos_of_pos_of_lt_pi hv.1 hv.2
+  have hst : Real.sin (tauConst + v) ≠ 0 :=
+    s5b_sin_add_ne_zero s5b_tau_pos s5b_tau_lt_pi hv.1 hv.2 hvt
+  refine (hasDerivAt_GFn_snd hs.ne' hst).congr_deriv ?_
+  rw [s5b_edgeRatio_three_cot hs, s5b_log_edge_s_form hs hst]
+  ring
 
+/-- 辅助：$y\ne-\cot\tau$ 时 $\cos\tau+\sin\tau\cdot y\ne0$。 -/
+theorem s5b_edge_ne_zero {y : ℝ} (hy : y ≠ -Real.cot tauConst) :
+    Real.cos tauConst + Real.sin tauConst * y ≠ 0 := by
+  intro h
+  apply hy
+  rw [Real.cot_eq_cos_div_sin]
+  field_simp [s5b_sin_tau_pos.ne']
+  linarith
+
+/-- 辅助：$y<0$ 时分子二次式 $y^2-(m-1)Xy+m$ 为正（$X=\cot\tau>0$，$m\ge1$）。 -/
+theorem s5b_edge_num_pos {m : ℕ} (hm : 1 ≤ m) {y : ℝ} (hy : y < 0) :
+    0 < y ^ 2 - ((m : ℝ) - 1) * Real.cot tauConst * y + m := by
+  have hm' : (1 : ℝ) ≤ m := by exact_mod_cast hm
+  have h1 : 0 ≤ ((m : ℝ) - 1) * Real.cot tauConst * (-y) :=
+    mul_nonneg (mul_nonneg (by linarith) s5b_cot_tau_pos.le) (by linarith)
+  nlinarith [sq_nonneg y]
 /-- 第 402 行：「除去零点 $y=-X$，该分式的对数导数为 $[y^2-(m-1)Xy+m]/[(X+y)(1+y^2)]$」，$X=\cot\tau$。 -/
 theorem hasDerivAt_log_edgeRatio {m : ℕ} (hm : 1 ≤ m) {y : ℝ} (hy : y ≠ -Real.cot tauConst) :
     HasDerivAt (fun y' => Real.log (edgeRatio m y'))
       ((y ^ 2 - ((m : ℝ) - 1) * Real.cot tauConst * y + m) /
         ((Real.cot tauConst + y) * (1 + y ^ 2))) y := by
-  sorry
+  have hX : Real.cot tauConst = Real.cos tauConst / Real.sin tauConst := Real.cot_eq_cos_div_sin _
+  rw [hX]
+  exact s5b_hasDerivAt_log_ratio s5b_sin_tau_pos hm (s5b_edge_ne_zero hy)
 
 /-- 第 402 行：「故分式在 $y<-X$ 上递减、在 $-X<y<0$ 上递增」。 -/
 theorem edgeRatio_mono {m : ℕ} (hm : 1 ≤ m) :
     StrictAntiOn (edgeRatio m) (Iio (-Real.cot tauConst)) ∧
       StrictMonoOn (edgeRatio m) (Ioo (-Real.cot tauConst) 0) := by
-  sorry
+  have hX : Real.cot tauConst = Real.cos tauConst / Real.sin tauConst := Real.cot_eq_cos_div_sin _
+  constructor
+  · intro y1 hy1 y2 hy2 h12
+    have hy2' : y2 < -Real.cot tauConst := hy2
+    exact s5b_ratio_lt_left s5b_sin_tau_pos hm h12 (by rw [← hX]; exact hy2')
+      (fun y hy => by
+        rw [← hX]
+        exact s5b_edge_num_pos hm (by linarith [hy.2, s5b_cot_tau_pos]))
+  · intro y1 hy1 y2 hy2 h12
+    exact s5b_ratio_lt_right s5b_sin_tau_pos hm h12 (by rw [← hX]; exact hy1.1)
+      (fun y hy => by
+        rw [← hX]
+        exact s5b_edge_num_pos hm (by linarith [hy.2, hy2.2]))
 
 /-- 第 402 行的数值：$c>24/25$、$d>1/4$、$a>1$。 -/
 theorem cos_sin_tau_a_bounds : 24 / 25 < Real.cos tauConst ∧ 1 / 4 < Real.sin tauConst ∧ 1 < aConst := by
@@ -217,17 +382,119 @@ theorem one_lt_edgeRatio_of_nonneg {y : ℝ} (hy : 0 ≤ y) :
     1 < 2 * aConst * edgeRatio 2 y ∧ 1 < 4 * aConst ^ 2 * edgeRatio 3 y := by
   sorry
 
+/-- 辅助（第 400 至 404 行，两条新边共用）：$f$ 沿新边的导数为 $k\log(A\cdot\mathrm{edgeRatio}_m(\cot v))$（$k>0$），
+直线 $v+\tau=\pi$ 上的点不是局部极大点，且 $y\ge0$ 时 $A\cdot\mathrm{edgeRatio}_m(y)>1$。则 $(0,\pi)$ 内的局部极大点满足
+$-X<\cot v<0$ 与驻点方程 $A\cdot\mathrm{edgeRatio}_m(\cot v)=1$。 -/
+theorem s5b_edge_localMax {m : ℕ} (hm : 1 ≤ m) {A k : ℝ} (hA : 0 < A) (hk : 0 < k) {f : ℝ → ℝ}
+    (hf : Continuous f)
+    (hder : ∀ v ∈ Ioo 0 π, v + tauConst ≠ π →
+      HasDerivAt f (k * Real.log (A * edgeRatio m (Real.cot v))) v)
+    (hline : ∀ v ∈ Ioo 0 π, v + tauConst = π → ¬ IsLocalMax f v)
+    (hge : ∀ y : ℝ, 0 ≤ y → 1 < A * edgeRatio m y)
+    {v : ℝ} (hv : v ∈ Ioo 0 π) (hmv : IsLocalMax f v) :
+    -Real.cot tauConst < Real.cot v ∧ Real.cot v < 0 ∧ A * edgeRatio m (Real.cot v) = 1 := by
+  have hτ0 := s5b_tau_pos
+  have hτπ := s5b_tau_lt_pi
+  have hX : Real.cot tauConst = Real.cos tauConst / Real.sin tauConst := Real.cot_eq_cos_div_sin _
+  have hvt : v + tauConst ≠ π := fun h => hline v hv h hmv
+  have hz := hmv.hasDerivAt_eq_zero (hder v hv hvt)
+  have hlog : Real.log (A * edgeRatio m (Real.cot v)) = 0 :=
+    (mul_eq_zero.mp hz).resolve_left hk.ne'
+  have hXeq : -Real.cot tauConst = Real.cot (π - tauConst) := (s5b_cot_pi_sub _).symm
+  -- $\cot v=-X$ 即 $v=\pi-\tau$，已被排除
+  have hne : Real.cot v ≠ -Real.cot tauConst := by
+    intro h
+    rw [hXeq] at h
+    apply hvt
+    rcases lt_trichotomy v (π - tauConst) with hl | he | hg
+    · exact absurd h (s5b_cot_lt_cot hv.1 hl (by linarith)).ne'
+    · linarith
+    · exact absurd h (s5b_cot_lt_cot (by linarith) hg hv.2).ne
+  have hpos : 0 < A * edgeRatio m (Real.cot v) := mul_pos hA (s5b_ratio_pos (s5b_edge_ne_zero hne))
+  have h1 : A * edgeRatio m (Real.cot v) = 1 := Real.eq_one_of_pos_of_log_eq_zero hpos hlog
+  have hneg : Real.cot v < 0 := by
+    by_contra h
+    push Not at h
+    linarith [hge _ h]
+  refine ⟨?_, hneg, h1⟩
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · -- $\cot v<-X$：右侧导数为正，与局部极大矛盾
+    exfalso
+    have hvπτ : π - tauConst < v := by
+      by_contra hle
+      push Not at hle
+      rcases hle.lt_or_eq with hl | he
+      · have := s5b_cot_lt_cot hv.1 hl (by linarith)
+        linarith
+      · rw [he] at hlt
+        linarith
+    refine s5b_not_isLocalMax_of_lt_right hv.2 (fun v' hv' => ?_) hmv
+    refine s5b_lt_of_hasDerivAt_pos hv'.1 hf.continuousOn
+      (fun x hx => hder x ⟨by linarith [hv.1, hx.1], by linarith [hx.2, hv'.2]⟩
+        (by linarith [hx.1])) (fun x hx => ?_)
+    have hx0 : 0 < x := by linarith [hv.1, hx.1]
+    have hxπ : x < π := by linarith [hx.2, hv'.2]
+    have hcx : Real.cot x < Real.cot v := s5b_cot_lt_cot hv.1 hx.1 hxπ
+    have hlt' : edgeRatio m (Real.cot v) < edgeRatio m (Real.cot x) :=
+      (edgeRatio_mono hm).1 (show Real.cot x < -Real.cot tauConst by linarith) hlt hcx
+    have hgt1 : 1 < A * edgeRatio m (Real.cot x) := by
+      rw [← h1]
+      exact mul_lt_mul_of_pos_left hlt' hA
+    exact mul_pos hk (Real.log_pos hgt1)
+  · exact hgt
+
+/-- 辅助（第 404 行「至多有一个」）：$-X<\cot v,\cot w<0$ 且两者都满足驻点方程 $A\cdot\mathrm{edgeRatio}_m=1$ 时 $v=w$
+（分式在 $(-X,0)$ 上严格递增，余切在 $(0,\pi)$ 上严格递减）。 -/
+theorem s5b_edge_unique {m : ℕ} (hm : 1 ≤ m) {A : ℝ} {v w : ℝ} (hv : v ∈ Ioo 0 π) (hw : w ∈ Ioo 0 π)
+    (hcv : Real.cot v ∈ Ioo (-Real.cot tauConst) 0) (hcw : Real.cot w ∈ Ioo (-Real.cot tauConst) 0)
+    (hv1 : A * edgeRatio m (Real.cot v) = 1) (hw1 : A * edgeRatio m (Real.cot w) = 1) : v = w := by
+  have hmono := (edgeRatio_mono hm).2
+  have hA : A ≠ 0 := by
+    rintro rfl
+    rw [zero_mul] at hv1
+    exact zero_ne_one hv1
+  have hcot : Real.cot v = Real.cot w := by
+    have hr : edgeRatio m (Real.cot v) = edgeRatio m (Real.cot w) :=
+      mul_left_cancel₀ hA (hv1.trans hw1.symm)
+    rcases lt_trichotomy (Real.cot v) (Real.cot w) with h | h | h
+    · exact absurd hr (hmono hcv hcw h).ne
+    · exact h
+    · exact absurd hr (hmono hcw hcv h).ne'
+  rcases lt_trichotomy v w with h | h | h
+  · exact absurd hcot (s5b_cot_lt_cot hv.1 h hw.2).ne'
+  · exact h
+  · exact absurd hcot (s5b_cot_lt_cot hw.1 h hv.2).ne
+
 /-- 第 404 行：「每条新边至多有一个内部极大点且落于 $-X<y<0$」，$t=\tau$ 的新边。 -/
 theorem edge_t_localMax {v w : ℝ} (hv : v ∈ Ioo 0 π) (hw : w ∈ Ioo 0 π)
     (hmv : IsLocalMax (fun v' => GFn v' tauConst) v) (hmw : IsLocalMax (fun v' => GFn v' tauConst) w) :
     -Real.cot tauConst < Real.cot v ∧ Real.cot v < 0 ∧ v = w := by
-  sorry
+  have hgen : ∀ x ∈ Ioo 0 π, IsLocalMax (fun v' => GFn v' tauConst) x →
+      -Real.cot tauConst < Real.cot x ∧ Real.cot x < 0 ∧ 2 * aConst * edgeRatio 2 (Real.cot x) = 1 :=
+    fun x hx hmx => s5b_edge_localMax (m := 2) (by norm_num) (by positivity [s5b_aConst_pos])
+      (show (0 : ℝ) < 3 by norm_num) (s5b_continuous_GFn_fst tauConst)
+      (fun y hy hyt => hasDerivAt_GFn_edge_t hy hyt)
+      (fun y hy hyt => not_isLocalMax_GFn_fst hy.1 s5b_tau_pos hyt)
+      (fun y hy => (one_lt_edgeRatio_of_nonneg hy).1) hx hmx
+  obtain ⟨hv1, hv2, hv3⟩ := hgen v hv hmv
+  obtain ⟨hw1, hw2, hw3⟩ := hgen w hw hmw
+  exact ⟨hv1, hv2, s5b_edge_unique (by norm_num) hv hw ⟨hv1, hv2⟩ ⟨hw1, hw2⟩ hv3 hw3⟩
 
 /-- 同上，$s=\tau$ 的新边。 -/
 theorem edge_s_localMax {v w : ℝ} (hv : v ∈ Ioo 0 π) (hw : w ∈ Ioo 0 π)
     (hmv : IsLocalMax (fun v' => GFn tauConst v') v) (hmw : IsLocalMax (fun v' => GFn tauConst v') w) :
     -Real.cot tauConst < Real.cot v ∧ Real.cot v < 0 ∧ v = w := by
-  sorry
+  have hgen : ∀ x ∈ Ioo 0 π, IsLocalMax (fun v' => GFn tauConst v') x →
+      -Real.cot tauConst < Real.cot x ∧ Real.cot x < 0 ∧
+        4 * aConst ^ 2 * edgeRatio 3 (Real.cot x) = 1 :=
+    fun x hx hmx => s5b_edge_localMax (m := 3) (by norm_num) (by positivity [s5b_aConst_pos])
+      (show (0 : ℝ) < 2 by norm_num) (s5b_continuous_GFn_snd tauConst)
+      (fun y hy hyt => hasDerivAt_GFn_edge_s hy (by rw [add_comm]; exact hyt))
+      (fun y hy hyt => not_isLocalMax_GFn_snd s5b_tau_pos hy.1 (by linarith))
+      (fun y hy => (one_lt_edgeRatio_of_nonneg hy).2) hx hmx
+  obtain ⟨hv1, hv2, hv3⟩ := hgen v hv hmv
+  obtain ⟨hw1, hw2, hw3⟩ := hgen w hw hmw
+  exact ⟨hv1, hv2, s5b_edge_unique (by norm_num) hv hw ⟨hv1, hv2⟩ ⟨hw1, hw2⟩ hv3 hw3⟩
 
 /-- 第 404 至 409 行表第一行：「代入驻点方程定位」，$t=\tau$ 时内部极大点 $v\in(2.289,2.290)$（真值约 $2.289258$）。 -/
 theorem edge_t_stationary_mem {v : ℝ} (hv : v ∈ Ioo 0 π) (hX : -Real.cot tauConst < Real.cot v)

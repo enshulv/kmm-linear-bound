@@ -473,4 +473,201 @@ theorem stationary_eq_s0_t0 {s t : ℝ} (h : IsInteriorStationaryG s t) :
         exact Real.arccos_cos (by linarith) (by linarith)
       linarith
 
+/-! ### 辅助：一元函数的单调比较、余切与第 402 行的分式（供 Boundary、Strip、Band 共用） -/
+
+/-- 辅助：闭区间上连续、开区间内导数非负，则 $f(a)\le f(b)$（中值定理）。 -/
+theorem s5b_le_of_hasDerivAt_nonneg {f f' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (h : ∀ x ∈ Ioo a b, 0 ≤ f' x) : f a ≤ f b := by
+  rcases hab.eq_or_lt with rfl | hlt
+  · exact le_rfl
+  obtain ⟨c, hc', hceq⟩ := exists_hasDerivAt_eq_slope f f' hlt hc hd
+  have h1 := h c hc'
+  rw [hceq, le_div_iff₀ (by linarith), zero_mul] at h1
+  linarith
+
+/-- 辅助：闭区间上连续、开区间内导数非正，则 $f(b)\le f(a)$。 -/
+theorem s5b_le_of_hasDerivAt_nonpos {f f' : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (h : ∀ x ∈ Ioo a b, f' x ≤ 0) : f b ≤ f a := by
+  have := s5b_le_of_hasDerivAt_nonneg (f := fun x => -f x) (f' := fun x => -f' x) hab hc.neg
+    (fun x hx => (hd x hx).neg) (fun x hx => by linarith [h x hx])
+  linarith
+
+/-- 辅助：同 `s5b_le_of_hasDerivAt_nonpos`，但允许开区间内一点 $p$ 处不可导（$f$ 在 $p$ 处仍连续）。 -/
+theorem s5b_le_of_hasDerivAt_nonpos_off {f f' : ℝ → ℝ} {a b p : ℝ} (hab : a ≤ b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, x ≠ p → HasDerivAt f (f' x) x)
+    (h : ∀ x ∈ Ioo a b, x ≠ p → f' x ≤ 0) : f b ≤ f a := by
+  by_cases hp : p ∈ Ioo a b
+  · have h1 : f p ≤ f a :=
+      s5b_le_of_hasDerivAt_nonpos hp.1.le (hc.mono (Icc_subset_Icc le_rfl hp.2.le))
+        (fun x hx => hd x ⟨hx.1, hx.2.trans hp.2⟩ hx.2.ne)
+        (fun x hx => h x ⟨hx.1, hx.2.trans hp.2⟩ hx.2.ne)
+    have h2 : f b ≤ f p :=
+      s5b_le_of_hasDerivAt_nonpos hp.2.le (hc.mono (Icc_subset_Icc hp.1.le le_rfl))
+        (fun x hx => hd x ⟨hp.1.trans hx.1, hx.2⟩ hx.1.ne')
+        (fun x hx => h x ⟨hp.1.trans hx.1, hx.2⟩ hx.1.ne')
+    linarith
+  · exact s5b_le_of_hasDerivAt_nonpos hab hc (fun x hx => hd x hx (fun e => hp (e ▸ hx)))
+      (fun x hx => h x hx (fun e => hp (e ▸ hx)))
+
+/-- 辅助：闭区间上连续、开区间内导数为正，则 $f(a)<f(b)$。 -/
+theorem s5b_lt_of_hasDerivAt_pos {f f' : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (h : ∀ x ∈ Ioo a b, 0 < f' x) : f a < f b := by
+  obtain ⟨c, hc', hceq⟩ := exists_hasDerivAt_eq_slope f f' hab hc hd
+  have h1 := h c hc'
+  rw [hceq, lt_div_iff₀ (by linarith), zero_mul] at h1
+  linarith
+
+/-- 辅助：闭区间上连续、开区间内导数为负，则 $f(b)<f(a)$。 -/
+theorem s5b_lt_of_hasDerivAt_neg {f f' : ℝ → ℝ} {a b : ℝ} (hab : a < b)
+    (hc : ContinuousOn f (Icc a b)) (hd : ∀ x ∈ Ioo a b, HasDerivAt f (f' x) x)
+    (h : ∀ x ∈ Ioo a b, f' x < 0) : f b < f a := by
+  have := s5b_lt_of_hasDerivAt_pos (f := fun x => -f x) (f' := fun x => -f' x) hab hc.neg
+    (fun x hx => (hd x hx).neg) (fun x hx => by linarith [h x hx])
+  linarith
+
+/-- 辅助：右侧 $(v,b)$ 内处处 $f(v)<f(v')$ 时，$v$ 不是 $f$ 的局部极大点。 -/
+theorem s5b_not_isLocalMax_of_lt_right {f : ℝ → ℝ} {v b : ℝ} (hvb : v < b)
+    (h : ∀ v' ∈ Ioo v b, f v < f v') : ¬ IsLocalMax f v := by
+  intro hmax
+  have hmax' : ∀ᶠ y in nhds v, f y ≤ f v := hmax
+  obtain ⟨ε, hε, hball⟩ := Metric.eventually_nhds_iff.mp hmax'
+  have hη : 0 < min ε (b - v) / 2 := half_pos (lt_min hε (by linarith))
+  have hdist : dist (v + min ε (b - v) / 2) v < ε := by
+    rw [Real.dist_eq, show v + min ε (b - v) / 2 - v = min ε (b - v) / 2 by ring, abs_of_pos hη]
+    linarith [min_le_left ε (b - v)]
+  have h1 := hball hdist
+  have h2 := h (v + min ε (b - v) / 2) ⟨by linarith, by linarith [min_le_right ε (b - v)]⟩
+  linarith
+
+/-- 辅助：$\sin v>0$ 时 $\sqrt{1+\cot^2v}=1/\sin v$。 -/
+theorem s5b_sqrt_one_add_cot_sq {v : ℝ} (hv : 0 < Real.sin v) :
+    Real.sqrt (1 + Real.cot v ^ 2) = (Real.sin v)⁻¹ := by
+  have h : 1 + Real.cot v ^ 2 = ((Real.sin v)⁻¹) ^ 2 := by
+    rw [Real.cot_eq_cos_div_sin]
+    field_simp
+    exact Real.sin_sq_add_cos_sq v
+  rw [h, Real.sqrt_sq (inv_nonneg.mpr hv.le)]
+
+/-- 辅助：$\sin v\ne0$ 时 $\cos t+\cot v\sin t=\sin(v+t)/\sin v$。 -/
+theorem s5b_cos_add_cot_mul_sin {v t : ℝ} (hv : Real.sin v ≠ 0) :
+    Real.cos t + Real.cot v * Real.sin t = Real.sin (v + t) / Real.sin v := by
+  rw [Real.cot_eq_cos_div_sin, Real.sin_add]
+  field_simp
+
+/-- 辅助：余切在 $(0,\pi)$ 上严格递减。 -/
+theorem s5b_cot_lt_cot {x y : ℝ} (hx : 0 < x) (hxy : x < y) (hy : y < π) :
+    Real.cot y < Real.cot x := by
+  have sx : 0 < Real.sin x := Real.sin_pos_of_pos_of_lt_pi hx (by linarith)
+  have sy : 0 < Real.sin y := Real.sin_pos_of_pos_of_lt_pi (by linarith) hy
+  have key : Real.cot x - Real.cot y = Real.sin (y - x) / (Real.sin x * Real.sin y) := by
+    rw [Real.cot_eq_cos_div_sin, Real.cot_eq_cos_div_sin, Real.sin_sub]
+    field_simp
+  have h1 : 0 < Real.sin (y - x) := Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith)
+  have h2 : 0 < Real.sin (y - x) / (Real.sin x * Real.sin y) := div_pos h1 (mul_pos sx sy)
+  linarith
+
+/-- 辅助：$\cot(\pi-t)=-\cot t$。 -/
+theorem s5b_cot_pi_sub (t : ℝ) : Real.cot (π - t) = -Real.cot t := by
+  rw [Real.cot_eq_cos_div_sin, Real.cot_eq_cos_div_sin, Real.cos_pi_sub, Real.sin_pi_sub, neg_div]
+
+/-- 辅助：$\log\frac{2a\sin^2(s+t)}{\sin s}=-\log\lvert2\sin s\rvert+2\log\lvert2\sin(s+t)\rvert+u$，前提 $\sin s>0$、$\sin(s+t)\ne0$。 -/
+theorem s5b_log_bFn_form {s t : ℝ} (hs : 0 < Real.sin s) (hst : Real.sin (s + t) ≠ 0) :
+    Real.log (2 * aConst * Real.sin (s + t) ^ 2 / Real.sin s) =
+      -Real.log |2 * Real.sin s| + 2 * Real.log |2 * Real.sin (s + t)| + uConst := by
+  have ha0 := s5b_aConst_pos
+  have hA : Real.log aConst = uConst := Real.log_exp _
+  have hsq : Real.sin (s + t) ^ 2 ≠ 0 := pow_ne_zero 2 hst
+  rw [Real.log_div (mul_ne_zero (mul_ne_zero two_ne_zero ha0.ne') hsq) hs.ne',
+    Real.log_mul (mul_ne_zero two_ne_zero ha0.ne') hsq, Real.log_mul two_ne_zero ha0.ne', hA,
+    Real.log_pow, Real.log_abs, Real.log_abs, Real.log_mul two_ne_zero hs.ne',
+    Real.log_mul two_ne_zero hst]
+  push_cast
+  ring
+
+/-- 辅助：第 402 行分式 $\lvert c+dy\rvert^m/\sqrt{1+y^2}^{\,m-1}$ 恒非负，$c+dy\ne0$ 时为正。 -/
+theorem s5b_ratio_pos {c d : ℝ} {m : ℕ} {y : ℝ} (hy : c + d * y ≠ 0) :
+    0 < |c + d * y| ^ m / Real.sqrt (1 + y ^ 2) ^ (m - 1) := by
+  have h1 : 0 < Real.sqrt (1 + y ^ 2) := Real.sqrt_pos.mpr (by positivity)
+  exact div_pos (pow_pos (abs_pos.mpr hy) m) (pow_pos h1 _)
+
+/-- 辅助：第 402 行，分式 $\lvert c+dy\rvert^m/\sqrt{1+y^2}^{\,m-1}$（$d>0$，$X=c/d$）在 $c+dy\ne0$ 处的对数导数为
+$[y^2-(m-1)Xy+m]/[(X+y)(1+y^2)]$。 -/
+theorem s5b_hasDerivAt_log_ratio {c d : ℝ} (hd : 0 < d) {m : ℕ} (hm : 1 ≤ m) {y : ℝ}
+    (hy : c + d * y ≠ 0) :
+    HasDerivAt (fun y' => Real.log (|c + d * y'| ^ m / Real.sqrt (1 + y' ^ 2) ^ (m - 1)))
+      ((y ^ 2 - ((m : ℝ) - 1) * (c / d) * y + m) / ((c / d + y) * (1 + y ^ 2))) y := by
+  have hcont : Continuous (fun y' : ℝ => c + d * y') := by fun_prop
+  have hev : (fun y' => Real.log (|c + d * y'| ^ m / Real.sqrt (1 + y' ^ 2) ^ (m - 1))) =ᶠ[nhds y]
+      (fun y' => (m : ℝ) * Real.log (c + d * y') - ((m : ℝ) - 1) / 2 * Real.log (1 + y' ^ 2)) := by
+    filter_upwards [hcont.continuousAt.eventually_ne hy] with y' hy'
+    have h1 : 0 < 1 + y' ^ 2 := by positivity
+    have hsq : 0 < Real.sqrt (1 + y' ^ 2) := Real.sqrt_pos.mpr h1
+    rw [Real.log_div (pow_ne_zero _ (abs_ne_zero.mpr hy')) (pow_ne_zero _ hsq.ne'),
+      Real.log_pow, Real.log_pow, Real.log_abs, Real.log_sqrt h1.le, Nat.cast_sub hm, Nat.cast_one]
+    ring
+  have hA : HasDerivAt (fun y' => c + d * y') d y := by
+    simpa using ((hasDerivAt_id y).const_mul d).const_add c
+  have hB : HasDerivAt (fun y' => 1 + y' ^ 2) (2 * y) y := by
+    simpa using (hasDerivAt_pow 2 y).const_add 1
+  have h1 : 0 < 1 + y ^ 2 := by positivity
+  have hD := ((hA.log hy).const_mul (m : ℝ)).sub ((hB.log h1.ne').const_mul (((m : ℝ) - 1) / 2))
+  refine (hD.congr_of_eventuallyEq hev).congr_deriv ?_
+  have hX : c / d + y = (c + d * y) / d := by field_simp
+  rw [hX]
+  field_simp
+  ring
+
+/-- 辅助：$y_1<y_2$ 都在 $-X$ 右侧（$X=c/d$）、分子二次式在 $[y_1,y_2]$ 上为正时，分式严格递增。 -/
+theorem s5b_ratio_lt_right {c d : ℝ} (hd : 0 < d) {m : ℕ} (hm : 1 ≤ m) {y1 y2 : ℝ} (h12 : y1 < y2)
+    (hX : -(c / d) < y1)
+    (hnum : ∀ y ∈ Icc y1 y2, 0 < y ^ 2 - ((m : ℝ) - 1) * (c / d) * y + m) :
+    |c + d * y1| ^ m / Real.sqrt (1 + y1 ^ 2) ^ (m - 1) <
+      |c + d * y2| ^ m / Real.sqrt (1 + y2 ^ 2) ^ (m - 1) := by
+  have hne : ∀ y, -(c / d) < y → c + d * y ≠ 0 := by
+    intro y hy
+    have h0 : 0 < c / d + y := by linarith
+    have he : c + d * y = d * (c / d + y) := by field_simp
+    rw [he]
+    exact (mul_pos hd h0).ne'
+  have hder : ∀ y ∈ Icc y1 y2, HasDerivAt
+      (fun y' => Real.log (|c + d * y'| ^ m / Real.sqrt (1 + y' ^ 2) ^ (m - 1)))
+      ((y ^ 2 - ((m : ℝ) - 1) * (c / d) * y + m) / ((c / d + y) * (1 + y ^ 2))) y :=
+    fun y hy => s5b_hasDerivAt_log_ratio hd hm (hne y (by linarith [hy.1]))
+  have hlog := s5b_lt_of_hasDerivAt_pos h12
+    (fun y hy => (hder y hy).continuousAt.continuousWithinAt)
+    (fun y hy => hder y (Ioo_subset_Icc_self hy))
+    (fun y hy => by
+      have h1 := hnum y (Ioo_subset_Icc_self hy)
+      have h2 : 0 < c / d + y := by linarith [hy.1]
+      exact div_pos h1 (mul_pos h2 (by positivity)))
+  exact (Real.log_lt_log_iff (s5b_ratio_pos (hne _ hX)) (s5b_ratio_pos (hne _ (by linarith)))).mp hlog
+
+/-- 辅助：$y_1<y_2$ 都在 $-X$ 左侧、分子二次式在 $[y_1,y_2]$ 上为正时，分式严格递减。 -/
+theorem s5b_ratio_lt_left {c d : ℝ} (hd : 0 < d) {m : ℕ} (hm : 1 ≤ m) {y1 y2 : ℝ} (h12 : y1 < y2)
+    (hX : y2 < -(c / d))
+    (hnum : ∀ y ∈ Icc y1 y2, 0 < y ^ 2 - ((m : ℝ) - 1) * (c / d) * y + m) :
+    |c + d * y2| ^ m / Real.sqrt (1 + y2 ^ 2) ^ (m - 1) <
+      |c + d * y1| ^ m / Real.sqrt (1 + y1 ^ 2) ^ (m - 1) := by
+  have hne : ∀ y, y < -(c / d) → c + d * y ≠ 0 := by
+    intro y hy
+    have h0 : c / d + y < 0 := by linarith
+    have he : c + d * y = d * (c / d + y) := by field_simp
+    rw [he]
+    exact (mul_neg_of_pos_of_neg hd h0).ne
+  have hder : ∀ y ∈ Icc y1 y2, HasDerivAt
+      (fun y' => Real.log (|c + d * y'| ^ m / Real.sqrt (1 + y' ^ 2) ^ (m - 1)))
+      ((y ^ 2 - ((m : ℝ) - 1) * (c / d) * y + m) / ((c / d + y) * (1 + y ^ 2))) y :=
+    fun y hy => s5b_hasDerivAt_log_ratio hd hm (hne y (by linarith [hy.2]))
+  have hlog := s5b_lt_of_hasDerivAt_neg h12
+    (fun y hy => (hder y hy).continuousAt.continuousWithinAt)
+    (fun y hy => hder y (Ioo_subset_Icc_self hy))
+    (fun y hy => by
+      have h1 := hnum y (Ioo_subset_Icc_self hy)
+      have h2 : c / d + y < 0 := by linarith [hy.2]
+      exact div_neg_of_pos_of_neg h1 (mul_neg_of_neg_of_pos h2 (by positivity)))
+  exact (Real.log_lt_log_iff (s5b_ratio_pos (hne _ hX)) (s5b_ratio_pos (hne _ (by linarith)))).mp hlog
+
 end LinearVolumeBound

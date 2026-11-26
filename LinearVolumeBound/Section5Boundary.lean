@@ -71,11 +71,104 @@ theorem hasDerivAt_JFn {t : ℝ} (h0 : 0 < t) (h1 : t < π) :
   have hL := (hasDerivAt_id t).const_mul uConst
   exact (hA.add hL).congr_deriv (by rw [abs_of_pos h2]; ring)
 
+/-- 辅助：$a>1$（$u>0$）。 -/
+theorem s5b_one_lt_aConst : 1 < aConst :=
+  Real.one_lt_exp_iff.mpr (by unfold uConst; norm_num)
+
+/-- 辅助：$J$ 连续。 -/
+theorem s5b_continuous_JFn : Continuous JFn := by
+  have := continuous_lobachevsky
+  unfold JFn
+  fun_prop
+
+/-- 辅助：$\sin t>0$ 时 $\log(2\sin t)+u=\log(2a\sin t)$。 -/
+theorem s5b_log_two_sin_add_u {t : ℝ} (hs : 0 < Real.sin t) :
+    Real.log (2 * Real.sin t) + uConst = Real.log (2 * aConst * Real.sin t) := by
+  have hA : Real.log aConst = uConst := Real.log_exp _
+  rw [show 2 * aConst * Real.sin t = (2 * Real.sin t) * aConst by ring,
+    Real.log_mul (by positivity) s5b_aConst_pos.ne', hA]
+
+/-- 辅助：$0\le\beta\le\pi/2$、$x\in[\beta,\pi-\beta]$ 时 $\sin\beta\le\sin x$。 -/
+theorem s5b_sin_le_of_mem {β x : ℝ} (hβ0 : 0 ≤ β) (hβ2 : β ≤ π / 2) (hx : x ∈ Icc β (π - β)) :
+    Real.sin β ≤ Real.sin x := by
+  rcases le_total x (π / 2) with h | h
+  · exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) h hx.1
+  · rw [← Real.sin_pi_sub x]
+    exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (by linarith [hx.2])
+
 /-- 第 385 行：「$\max_{[0,\pi]}J=M:=J(\pi-\beta)=\Lambda(\beta)+u(\pi-\beta)\ge\pi u$」。 -/
 theorem JFn_le_MConst :
     (∀ t ∈ Icc 0 π, JFn t ≤ MConst) ∧
       MConst = lobachevsky betaConst + uConst * (π - betaConst) ∧ π * uConst ≤ MConst := by
-  sorry
+  have ha1 := s5b_one_lt_aConst
+  have ha0 := s5b_aConst_pos
+  have hπ := Real.pi_pos
+  have hq0 : 0 < 1 / (2 * aConst) := by positivity
+  have hq1 : 1 / (2 * aConst) < 1 := by rw [div_lt_one (by positivity)]; linarith
+  have hqa : 2 * aConst * (1 / (2 * aConst)) = 1 := by field_simp
+  have hβ0 : 0 < betaConst := Real.arcsin_pos.mpr hq0
+  have hβ2 : betaConst < π / 2 := Real.arcsin_lt_pi_div_two.mpr hq1
+  have hsβ : Real.sin betaConst = 1 / (2 * aConst) := Real.sin_arcsin (by linarith) hq1.le
+  have hder : ∀ t ∈ Ioo 0 π, HasDerivAt JFn (Real.log (2 * aConst * Real.sin t)) t := by
+    intro t ht
+    have hs := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
+    exact (hasDerivAt_JFn ht.1 ht.2).congr_deriv (s5b_log_two_sin_add_u hs)
+  have hcont := s5b_continuous_JFn.continuousOn (s := Icc (0 : ℝ) π)
+  -- $J'$ 的符号由 $\sin t$ 与 $\sin\beta=1/(2a)$ 的大小决定
+  have key_pos : ∀ t, Real.sin betaConst ≤ Real.sin t → 0 ≤ Real.log (2 * aConst * Real.sin t) := by
+    intro t ht
+    apply Real.log_nonneg
+    rw [hsβ] at ht
+    nlinarith
+  have key_neg : ∀ t, 0 < Real.sin t → Real.sin t ≤ Real.sin betaConst →
+      Real.log (2 * aConst * Real.sin t) ≤ 0 := by
+    intro t h0 ht
+    apply Real.log_nonpos (by positivity)
+    rw [hsβ] at ht
+    nlinarith
+  have hsub : ∀ {a b : ℝ}, 0 ≤ a → b ≤ π → Icc a b ⊆ Icc 0 π := fun ha hb =>
+    Icc_subset_Icc ha hb
+  -- $[0,\beta]$ 上递减
+  have reg1 : ∀ t ∈ Icc 0 betaConst, JFn t ≤ JFn 0 := by
+    intro t ht
+    refine s5b_le_of_hasDerivAt_nonpos ht.1 (hcont.mono (hsub le_rfl (by linarith [ht.2])))
+      (fun x hx => hder x ⟨hx.1, by linarith [hx.2, ht.2]⟩) (fun x hx => ?_)
+    have hx0 : 0 < x := hx.1
+    have hxβ : x ≤ betaConst := by linarith [hx.2, ht.2]
+    exact key_neg x (Real.sin_pos_of_pos_of_lt_pi hx0 (by linarith))
+      (Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hβ2.le hxβ)
+  -- $[\beta,\pi-\beta]$ 上递增
+  have reg2 : ∀ t ∈ Icc betaConst (π - betaConst), JFn t ≤ JFn (π - betaConst) := by
+    intro t ht
+    refine s5b_le_of_hasDerivAt_nonneg ht.2 (hcont.mono (hsub (by linarith [ht.1]) (by linarith)))
+      (fun x hx => hder x ⟨by linarith [hx.1, ht.1], by linarith [hx.2]⟩) (fun x hx => ?_)
+    exact key_pos x (s5b_sin_le_of_mem hβ0.le hβ2.le ⟨by linarith [hx.1, ht.1], hx.2.le⟩)
+  -- $[\pi-\beta,\pi]$ 上递减
+  have reg3 : ∀ t ∈ Icc (π - betaConst) π, JFn t ≤ JFn (π - betaConst) := by
+    intro t ht
+    refine s5b_le_of_hasDerivAt_nonpos ht.1 (hcont.mono (hsub (by linarith) ht.2))
+      (fun x hx => hder x ⟨by linarith [hx.1], by linarith [hx.2, ht.2]⟩) (fun x hx => ?_)
+    have hx1 : π - betaConst < x := hx.1
+    have hx2 : x < π := by linarith [hx.2, ht.2]
+    refine key_neg x (Real.sin_pos_of_pos_of_lt_pi (by linarith) hx2) ?_
+    rw [← Real.sin_pi_sub x]
+    exact Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) hβ2.le (by linarith)
+  have hJ0 : JFn 0 = 0 := by unfold JFn; rw [lobachevsky_zero]; ring
+  have hJπ : JFn π = π * uConst := by unfold JFn; rw [lobachevsky_pi]; ring
+  have hpu : π * uConst ≤ MConst := by
+    rw [← hJπ]
+    exact reg3 π ⟨by linarith, le_rfl⟩
+  have hpu0 : 0 ≤ π * uConst := by unfold uConst; positivity
+  refine ⟨fun t ht => ?_, ?_, hpu⟩
+  · rcases le_total t betaConst with h1 | h1
+    · have := reg1 t ⟨ht.1, h1⟩
+      linarith
+    rcases le_total t (π - betaConst) with h2 | h2
+    · exact reg2 t ⟨h1, h2⟩
+    · exact reg3 t ⟨h2, ht.2⟩
+  · unfold MConst JFn
+    rw [lobachevsky_pi_sub_neg]
+    ring
 
 /-- 第 385 行：四边表达式 $G(\pi,t)=4J(t)$、$G(0,t)=4J(t)-3\pi u$、$G(s,\pi)=3J(s)+\pi u$、$G(s,0)=3J(s)-3\pi u$。 -/
 theorem GFn_edges (s t : ℝ) :
@@ -126,12 +219,98 @@ theorem quartic_table_row_two {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) 
     s0Of Z ∈ Ioo (829 / 1000 : ℝ) (831 / 1000) ∧ t0Of Z ∈ Ioo (1727 / 1000 : ℝ) (1729 / 1000) := by
   sorry
 
+/-- 辅助：四次方程的任一正根 $Z$ 给出的 $(s_0(Z),t_0(Z))$ 是 $G$ 的内部驻点。
+记 $B=\sqrt Z$、$\kappa=B/(2a)$：四次方程给出 $1-\cos^2s_0=(Z/(2a))^2$、$1-\cos^2t_0=(B^3/(2a))^2$，
+于是 $\sin s_0=B\kappa$、$\sin t_0=Z\kappa$、$\sin(s_0+t_0)=\kappa$，两条驻点方程成立。 -/
+theorem s5b_root_isInteriorStationaryG {Z : ℝ} (hZ : 0 < Z) (hq : quarticZ Z = 0) :
+    IsInteriorStationaryG (s0Of Z) (t0Of Z) := by
+  have ha := s5b_aConst_pos
+  obtain ⟨B, hB, rfl⟩ : ∃ B, 0 < B ∧ Z = B ^ 2 :=
+    ⟨Real.sqrt Z, Real.sqrt_pos.mpr hZ, (Real.sq_sqrt hZ.le).symm⟩
+  have hsqrt : Real.sqrt (B ^ 2) = B := Real.sqrt_sq hB.le
+  have hq2 : B ^ 8 = aConst ^ 2 * (-B ^ 8 + 2 * B ^ 6 + B ^ 4 + 2 * B ^ 2 - 1) := by
+    unfold quarticZ at hq
+    field_simp at hq
+    linear_combination hq
+  set c1 := ((B ^ 2) ^ 2 + 1 - B ^ 2) / (2 * B ^ 2) with hc1
+  set c2 := (B ^ 2 + 1 - (B ^ 2) ^ 2) / (2 * B) with hc2
+  have e1 : 1 - c1 ^ 2 = (B ^ 2 / (2 * aConst)) ^ 2 := by
+    rw [hc1]
+    field_simp
+    linear_combination (-1 : ℝ) * hq2
+  have e2 : 1 - c2 ^ 2 = (B ^ 3 / (2 * aConst)) ^ 2 := by
+    rw [hc2]
+    field_simp
+    linear_combination (-1 : ℝ) * hq2
+  have hc1b : -1 ≤ c1 ∧ c1 ≤ 1 := by
+    have : c1 ^ 2 ≤ 1 := by nlinarith [sq_nonneg (B ^ 2 / (2 * aConst))]
+    constructor <;> nlinarith
+  have hc2b : -1 ≤ c2 ∧ c2 ≤ 1 := by
+    have : c2 ^ 2 ≤ 1 := by nlinarith [sq_nonneg (B ^ 3 / (2 * aConst))]
+    constructor <;> nlinarith
+  have hs0 : s0Of (B ^ 2) = Real.arccos c1 := rfl
+  have ht0 : t0Of (B ^ 2) = Real.arccos c2 := by unfold t0Of; rw [hsqrt]
+  have cos_s0 : Real.cos (s0Of (B ^ 2)) = c1 := by rw [hs0]; exact Real.cos_arccos hc1b.1 hc1b.2
+  have cos_t0 : Real.cos (t0Of (B ^ 2)) = c2 := by rw [ht0]; exact Real.cos_arccos hc2b.1 hc2b.2
+  have sin_s0 : Real.sin (s0Of (B ^ 2)) = B ^ 2 / (2 * aConst) := by
+    rw [hs0, Real.sin_arccos, e1, Real.sqrt_sq (by positivity)]
+  have sin_t0 : Real.sin (t0Of (B ^ 2)) = B ^ 3 / (2 * aConst) := by
+    rw [ht0, Real.sin_arccos, e2, Real.sqrt_sq (by positivity)]
+  have sin_sum : Real.sin (s0Of (B ^ 2) + t0Of (B ^ 2)) = B / (2 * aConst) := by
+    rw [Real.sin_add, sin_s0, sin_t0, cos_s0, cos_t0, hc1, hc2]
+    field_simp
+    ring
+  have hκ : 0 < B / (2 * aConst) := by positivity
+  -- $\sin>0$ 排除 $0$ 与 $\pi$
+  have hmem : ∀ x : ℝ, Real.arccos x ≠ 0 → Real.arccos x ≠ π → Real.arccos x ∈ Ioo 0 π :=
+    fun x h0 hπ => ⟨lt_of_le_of_ne (Real.arccos_nonneg x) (Ne.symm h0),
+      lt_of_le_of_ne (Real.arccos_le_pi x) hπ⟩
+  have hs_mem : s0Of (B ^ 2) ∈ Ioo 0 π := by
+    have hpos : 0 < Real.sin (s0Of (B ^ 2)) := by rw [sin_s0]; positivity
+    rw [hs0] at hpos ⊢
+    exact hmem c1 (fun h => by rw [h, Real.sin_zero] at hpos; exact lt_irrefl _ hpos)
+      (fun h => by rw [h, Real.sin_pi] at hpos; exact lt_irrefl _ hpos)
+  have ht_mem : t0Of (B ^ 2) ∈ Ioo 0 π := by
+    have hpos : 0 < Real.sin (t0Of (B ^ 2)) := by rw [sin_t0]; positivity
+    rw [ht0] at hpos ⊢
+    exact hmem c2 (fun h => by rw [h, Real.sin_zero] at hpos; exact lt_irrefl _ hpos)
+      (fun h => by rw [h, Real.sin_pi] at hpos; exact lt_irrefl _ hpos)
+  have hne : s0Of (B ^ 2) + t0Of (B ^ 2) ≠ π := by
+    intro h
+    rw [h, Real.sin_pi] at sin_sum
+    exact hκ.ne sin_sum
+  have hlogA : Real.log aConst = uConst := Real.log_exp _
+  have A1 : |2 * Real.sin (s0Of (B ^ 2))| = B ^ 2 / aConst := by
+    rw [sin_s0, abs_of_pos (by positivity)]
+    field_simp
+  have A2 : |2 * Real.sin (t0Of (B ^ 2))| = B ^ 3 / aConst := by
+    rw [sin_t0, abs_of_pos (by positivity)]
+    field_simp
+  have A3 : |2 * Real.sin (s0Of (B ^ 2) + t0Of (B ^ 2))| = B / aConst := by
+    rw [sin_sum, abs_of_pos (by positivity)]
+    field_simp
+  have L1 : Real.log (B ^ 2 / aConst) = 2 * Real.log B - uConst := by
+    rw [Real.log_div (by positivity) ha.ne', Real.log_pow, hlogA]
+    push_cast
+    ring
+  have L2 : Real.log (B ^ 3 / aConst) = 3 * Real.log B - uConst := by
+    rw [Real.log_div (by positivity) ha.ne', Real.log_pow, hlogA]
+    push_cast
+    ring
+  have L3 : Real.log (B / aConst) = Real.log B - uConst := by
+    rw [Real.log_div hB.ne' ha.ne', hlogA]
+  refine ⟨hs_mem, ht_mem, hne, ?_, ?_⟩
+  · rw [A1, A3, L1, L3]
+    ring
+  · rw [A2, A3, L2, L3]
+    ring
+
 /-- 见证：表第二行的根给出的点满足驻点谓词，说明本节驻点前提可满足。
 区间 $(1.79172,1.79174)$ 里的四次式根 $Z$ 给出 $(s_0(Z),t_0(Z))$。 -/
 theorem root_isInteriorStationaryG {Z : ℝ} (hZ : Z ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000))
     (hq : quarticZ Z = 0) :
     IsInteriorStationaryG (s0Of Z) (t0Of Z) := by
-  sorry
+  exact s5b_root_isInteriorStationaryG (lt_trans (by norm_num) hZ.1) hq
 
 /-- 表第二行的函数值：$4<G(0.830,1.728)<4.13060$（真值约 $4.1305707$）。 -/
 theorem GFn_rational_point_bounds :
@@ -300,7 +479,16 @@ noncomputable def tStar : ℝ := t0Of zStar
 
 /-- 锚点：$Z_*\in(1.79172,1.79174)$，且是根（真值约 $1.7917302$）。 -/
 theorem zStar_mem : zStar ∈ Ioo (179172 / 100000 : ℝ) (179174 / 100000) ∧ quarticZ zStar = 0 := by
-  sorry
+  obtain ⟨-, ⟨r2, ⟨hr2, hq2⟩, hu2⟩⟩ := quarticZ_root_unique
+  have hgreat : IsGreatest {Z : ℝ | 0 < Z ∧ quarticZ Z = 0} r2 := by
+    refine ⟨⟨lt_trans (by norm_num) hr2.1, hq2⟩, ?_⟩
+    rintro Z ⟨hZ, hqZ⟩
+    rcases quarticZ_pos_root_mem hZ hqZ with h | h
+    · linarith [h.2, hr2.1]
+    · exact (hu2 Z ⟨h, hqZ⟩).le
+  have hz : zStar = r2 := hgreat.csSup_eq
+  rw [hz]
+  exact ⟨hr2, hq2⟩
 
 /-- 锚点：$s_*\in(0.829,0.831)$、$t_*\in(1.727,1.729)$（真值约 $0.8299333$、$1.7277907$）。 -/
 theorem sStar_tStar_mem :
@@ -309,30 +497,110 @@ theorem sStar_tStar_mem :
 
 /-- 见证：$(s_*,t_*)$ 满足 `IsInteriorStationaryG`（前提可满足）。 -/
 theorem isInteriorStationaryG_sStar_tStar : IsInteriorStationaryG sStar tStar := by
-  sorry
+  exact root_isInteriorStationaryG zStar_mem.1 zStar_mem.2
 
 /-- 第 392 行「结合后文 $C_*>4.13$」与第 460、577 行所用的 $C_*>4.13$（真值约 $4.130571$）。
 原稿没有给出这条的推导：第 392 行引「后文」，第 577 行称「第 5 节已证」，第 5 节的表只给 $G(0.830,1.728)>4$。补法见 `GFn_rational_point_gt_413` 与 `cStar_gt_of_GFn_rational_point`。 -/
-theorem cStar_gt : 413 / 100 < cStar :=
-  cStar_gt_of_GFn_rational_point GFn_rational_point_gt_413 s5b_GFn_le_cStar
+theorem cStar_gt : 413 / 100 < cStar := by
+  exact cStar_gt_of_GFn_rational_point GFn_rational_point_gt_413 s5b_GFn_le_cStar
+
+/-- 辅助：$G$ 在 $[0,\pi]^2$ 上的最大点处的值不小于 $C_*$。 -/
+theorem s5b_cStar_le_of_isMax {s t : ℝ}
+    (hmax : ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, GFn s' t' ≤ GFn s t) : cStar ≤ GFn s t := by
+  unfold cStar
+  apply csSup_le
+  · exact ⟨GFn 0 0, Set.mem_image2_of_mem ⟨le_rfl, Real.pi_pos.le⟩ ⟨le_rfl, Real.pi_pos.le⟩⟩
+  · rintro _ ⟨s', hs', t', ht', rfl⟩
+    exact hmax s' hs' t' ht'
+
+/-- 辅助（第 385 至 392 行，命题 5.1(1) 的证明）：$G$ 在 $[0,\pi]^2$ 上任一最大点处的值小于 $g_*$。
+候选只有：四条边（受控于 $4M<g_*$）；内部驻点，即表第一行的 $(s_0,t_0)$ 与补角点（`row_one_and_edges_lt`）、
+表第二行的 $(s_0,t_0)$ 与补角点（`GFn_row_two_lt`）。 -/
+theorem s5b_isMax_GFn_lt_gStar {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
+    (hmax : ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, GFn s' t' ≤ GFn s t) : GFn s t < gStar := by
+  obtain ⟨⟨r1, ⟨hr1, hq1⟩, -⟩, -⟩ := quarticZ_root_unique
+  have hM : 4 * MConst < gStar := (row_one_and_edges_lt hr1 hq1).2.2.2
+  obtain ⟨e1, e2, e3, e4⟩ := GFn_edges_le hs ht
+  rcases isMaxOn_GFn_cases hs ht hmax with h | h | h | h | h
+  · rw [h]; linarith
+  · rw [h]; linarith
+  · rw [h]; linarith
+  · rw [h]; linarith
+  · obtain ⟨Z, hZ, hq, hcase⟩ := stationary_eq_s0_t0 h
+    rcases quarticZ_pos_root_mem hZ hq with hZ1 | hZ2
+    · obtain ⟨hA, hB, -, -⟩ := row_one_and_edges_lt hZ1 hq
+      rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+      · rw [h1, h2]; exact hA
+      · rw [h1, h2, GFn_pi_sub_pi_sub]; exact hB
+    · obtain ⟨hs0, ht0⟩ := quartic_table_row_two hZ2
+      obtain ⟨hA, hg, hB⟩ := GFn_row_two_lt hs0 ht0 (root_isInteriorStationaryG hZ2 hq)
+      rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+      · rw [h1, h2]; linarith
+      · rw [h1, h2, GFn_pi_sub_pi_sub]; exact hB
+
+/-- 辅助（第 392 行「结合后文 $C_*>4.13$，可见较大正根对应 $G$ 在 $[0,\pi]^2$ 上的唯一全局最大点」）：
+任一最大点处 $G\ge C_*>4.13$；四边（$\le4M<4.108$）、表第一行两候选（$<-2.6$ 与 $<\pi u+2.8$）、
+表第二行补角点（$<\pi u-4+29\cdot10^{-6}$）都低于 $4.13$，只剩表第二行的 $(s_0,t_0)$，即 $(s_*,t_*)$。 -/
+theorem s5b_isMax_GFn_eq {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
+    (hmax : ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, GFn s' t' ≤ GFn s t) : s = sStar ∧ t = tStar := by
+  have hC : 413 / 100 < GFn s t := lt_of_lt_of_le cStar_gt (s5b_cStar_le_of_isMax hmax)
+  have hpi : π < 315 / 100 := lt_of_lt_of_eq Real.pi_lt_d2 (by norm_num)
+  have hu : uConst = 97 / 500 := rfl
+  have hpu : π * uConst < 62 / 100 := by rw [hu]; linarith
+  have hpu0 : 0 < π * uConst := by rw [hu]; linarith [Real.pi_pos]
+  obtain ⟨⟨r1, ⟨hr1, hq1⟩, -⟩, ⟨r2, ⟨hr2, hq2⟩, hu2⟩⟩ := quarticZ_root_unique
+  have hM : MConst < 1027 / 1000 := (row_one_and_edges_lt hr1 hq1).2.2.1
+  obtain ⟨e1, e2, e3, e4⟩ := GFn_edges_le hs ht
+  rcases isMaxOn_GFn_cases hs ht hmax with h | h | h | h | h
+  · exfalso; rw [h] at hC; linarith
+  · exfalso; rw [h] at hC; linarith
+  · exfalso; rw [h] at hC; linarith
+  · exfalso; rw [h] at hC; linarith
+  · obtain ⟨Z, hZ, hq, hcase⟩ := stationary_eq_s0_t0 h
+    rcases quarticZ_pos_root_mem hZ hq with hZ1 | hZ2
+    · exfalso
+      obtain ⟨-, -, hrow⟩ := quartic_table_row_one hZ1
+      obtain ⟨hG1, hG2⟩ := hrow hq
+      rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+      · rw [h1, h2] at hC; linarith
+      · rw [h1, h2, GFn_pi_sub_pi_sub] at hC; linarith
+    · obtain ⟨hs0, ht0⟩ := quartic_table_row_two hZ2
+      rcases hcase with ⟨-, h1, h2⟩ | ⟨-, h1, h2⟩
+      · have hZz : Z = zStar := (hu2 Z ⟨hZ2, hq⟩).trans (hu2 zStar zStar_mem).symm
+        exact ⟨h1.trans (by rw [hZz]; rfl), h2.trans (by rw [hZz]; rfl)⟩
+      · exfalso
+        have hT := GFn_taylor_row_two hs0 ht0 (root_isInteriorStationaryG hZ2 hq)
+        obtain ⟨hP1, -⟩ := GFn_rational_point_bounds
+        rw [abs_le] at hT
+        rw [h1, h2, GFn_pi_sub_pi_sub] at hC
+        linarith [hT.2]
 
 /-- 第 392 行：「可见较大正根对应 $G$ 在 $[0,\pi]^2$ 上的唯一全局最大点」；第 577 行：「第 5 节已证 $C_*=G(s_*,t_*)$」。 -/
 theorem cStar_eq :
     sStar ∈ Icc 0 π ∧ tStar ∈ Icc 0 π ∧ cStar = GFn sStar tStar ∧
       ∀ s ∈ Icc 0 π, ∀ t ∈ Icc 0 π, GFn s t ≤ cStar := by
-  sorry
+  obtain ⟨s, hs, t, ht, hmax⟩ := exists_isMaxOn_GFn
+  obtain ⟨h1, h2⟩ := s5b_isMax_GFn_eq hs ht hmax
+  subst h1 h2
+  exact ⟨hs, ht, le_antisymm (s5b_cStar_le_of_isMax hmax) (s5b_GFn_le_cStar _ hs _ ht),
+    s5b_GFn_le_cStar⟩
 
 /-- 第 392 行的「唯一」：取到 $C_*$ 的点只有 $(s_*,t_*)$。 -/
 theorem eq_sStar_tStar_of_GFn_eq {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
     (h : GFn s t = cStar) : s = sStar ∧ t = tStar := by
-  sorry
+  exact s5b_isMax_GFn_eq hs ht fun s' hs' t' ht' => h ▸ s5b_GFn_le_cStar s' hs' t' ht'
 
 /-- 第 577 行：「$4.13<C_*<4.130682$」的上界；由 `GFn_row_two_lt` 的 $4.130629$ 可得。 -/
 theorem cStar_lt : cStar < 4130682 / 1000000 := by
-  sorry
+  obtain ⟨-, -, heq, -⟩ := cStar_eq
+  obtain ⟨hs, ht⟩ := sStar_tStar_mem
+  have h := (GFn_row_two_lt hs ht isInteriorStationaryG_sStar_tStar).1
+  rw [heq]
+  linarith
 
 /-- 第 435 行用到的 $C_*<g_*$。 -/
 theorem cStar_lt_gStar : cStar < gStar := by
-  sorry
+  obtain ⟨s, hs, t, ht, hmax⟩ := exists_isMaxOn_GFn
+  exact lt_of_le_of_lt (s5b_cStar_le_of_isMax hmax) (s5b_isMax_GFn_lt_gStar hs ht hmax)
 
 end LinearVolumeBound

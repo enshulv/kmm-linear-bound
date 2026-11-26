@@ -10,7 +10,7 @@ public import LinearVolumeBound.Proposition41
 $$G(s,t)=3\Lambda(s)+2\Lambda(t)-6\Lambda(s+t)+u(3s+4t-3\pi),\qquad u=\frac{97}{500},\qquad
 C_*=\max_{0\le s,t\le\pi}G(s,t);$$
 第 5 节另记 $a=e^u$ 与 $b(s,t)=\Lambda(s)+\Lambda(t)-2\Lambda(s+t)+u(s+t)$，证命题 5.1 的三条，再在第 439 行
-完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节只写陈述，证明全留 `sorry`，次序照原稿推导。本节拆成五个文件，导入关系为：`Section5Interior` 导入本文件（`Section5Defs`，定义、锚点与命题 5.1 的陈述）；`Section5Boundary` 与 `Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`：
+完成命题 4.1 留下的 $S=4\pi$ 含大角分支。本节只写陈述，证明全留 `sorry`，次序照原稿推导。本节拆成六个文件，导入关系为：`Section5Interior` 导入本文件（`Section5Defs`，定义与锚点）；`Section5Boundary` 与 `Section5Strip` 导入 `Section5Interior`；`Section5Band` 导入 `Section5Boundary`；`Section5Prop`（命题 5.1 的三条结论）导入 `Section5Band` 与 `Section5Strip`：
 
 1. 第 362 行：直线 $s+t=\pi$ 内部不是极大点。
 2. 第 364 至 392 行：命题 5.1(1)，内部驻点化成四次方程、两个正根的区间、四条边界、二阶 Taylor 余项，
@@ -399,21 +399,5 @@ theorem not_isLocalMax_bFn {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = 
   have hg : ContinuousAt (fun s' : ℝ => (s', t)) s :=
     (continuous_id.prodMk continuous_const).continuousAt
   exact not_isLocalMax_bFn_fst hs ht hst (h.comp_continuous (g := fun s' : ℝ => (s', t)) (b := s) hg)
-
-/-! ### 命题 5.1 的陈述（第 364 至 367 行） -/
-
-/-- 命题 5.1(1)：在 $[0,\pi]^2$ 上 $G(s,t)<g_*$。 -/
-theorem prop51_one {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) : GFn s t < gStar := by
-  sorry
-
-/-- 命题 5.1(2)：$\min(s,t)\le\tau$ 时 $G(s,t)<18/5$。 -/
-theorem prop51_two {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) (hmin : min s t ≤ tauConst) :
-    GFn s t < 18 / 5 := by
-  sorry
-
-/-- 命题 5.1(3)：$z_0\le z\le\pi$ 时 $3b(s,t)+b(z,t)-4\pi u<g_*$。 -/
-theorem prop51_three {s t z : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) (hz : z ∈ Icc zConst π) :
-    3 * bFn s t + bFn z t - 4 * π * uConst < gStar := by
-  sorry
 
 end LinearVolumeBound
