@@ -15,7 +15,11 @@ public import LinearVolumeBound.Section7Poly
 6. 引理 7.1 的组装：最大点在边界上，或是内部驻点。
 
 表的每一行照第 5 节的写法拆成「定位」（驻点前提推出驻角所在的区间）与「求值」（区间内 $F$ 的界）两步，另配见证引理
-说明驻点前提可满足。证明全部留 `sorry`。
+说明驻点前提可满足。
+
+求值方法：$S_8$ 的正弦先减去 $\pi/2$ 的整数倍，再用九次 Taylor 多项式（`s7a_sin_approx`）；$\Lambda$ 用
+`LobachevskyEval.lean` 的展开式的部分和与余项界。定位时先由 $R(w)=0$ 与根的唯一性把 $w$ 夹窄（第一行用
+`rFn_bracket_row_one`，第二行夹到 $(1.3234,1.3235)$），再对余弦定理的化简式做区间运算。
 
 ## Lean 的约定值
 
@@ -203,31 +207,236 @@ theorem cos_eq_law_of_cosines {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t
   · rw [eq_div_iff (by positivity)]
     linear_combination 4 * s5b_law_cos_t s t
 
+/-- `bPlus`、`bMinus` 里的 $\sqrt{w^2-4\rho\delta/w}$ 在 $w\in(w_l,w_h)$ 时的区间（被开方数随 $w$ 递增）。 -/
+theorem s7b_sqrt_disc_mem {w wl wh Sl Sh : ℝ} (hl : 0 < wl) (h1 : wl < w) (h2 : w < wh) (hSl : 0 ≤ Sl)
+    (hSh : 0 < Sh) (e1 : Sl ^ 2 ≤ wl ^ 2 - 4 * (3 / 4) * (1 / 16) / wl)
+    (e2 : wh ^ 2 - 4 * (3 / 4) * (1 / 16) / wh ≤ Sh ^ 2) :
+    Sl < Real.sqrt (w ^ 2 - 4 * (3 / 4) * (1 / 16) / w) ∧ Real.sqrt (w ^ 2 - 4 * (3 / 4) * (1 / 16) / w) < Sh := by
+  have hw : 0 < w := by linarith
+  have q1 : wl ^ 2 < w ^ 2 := by nlinarith
+  have q2 : w ^ 2 < wh ^ 2 := by nlinarith
+  have q3 : 4 * (3 / 4) * (1 / 16) / w < 4 * (3 / 4) * (1 / 16) / wl := div_lt_div_of_pos_left (by norm_num) hl h1
+  have q4 : 4 * (3 / 4) * (1 / 16) / wh < 4 * (3 / 4) * (1 / 16) / w := div_lt_div_of_pos_left (by norm_num) hw h2
+  exact s7b_sqrt_mem hSl hSh (by linarith) (by linarith)
+
+/-- `bPlus` 写成乘法形式。 -/
+theorem s7b_bPlus_eq (w : ℝ) : bPlus w = 2 / 3 * (w + Real.sqrt (w ^ 2 - 4 * (3 / 4) * (1 / 16) / w)) := by
+  unfold bPlus
+  ring
+
+/-- `bMinus` 写成乘法形式。 -/
+theorem s7b_bMinus_eq (w : ℝ) : bMinus w = 2 / 3 * (w - Real.sqrt (w ^ 2 - 4 * (3 / 4) * (1 / 16) / w)) := by
+  unfold bMinus
+  ring
+
+/-- $w>0.9$ 时 $w^3\ge3/16$。 -/
+theorem s7b_cube_ge {w : ℝ} (hw : 9 / 10 < w) : 3 / 16 ≤ w ^ 3 := by
+  have : (9 / 10 : ℝ) ^ 3 ≤ w ^ 3 := pow_le_pow_left₀ (by norm_num) hw.le 3
+  linarith [show (3 / 16 : ℝ) ≤ (9 / 10) ^ 3 by norm_num]
+
 /-- 表第一行「剔除分支的 $P$ 值区间 $(2,3)$」：$w\in(0.923,0.924)$ 时把 $b_+$ 代回 $P$ 得 $2<P<3$（真值约 $2.133$ 至
 $2.139$）。 -/
 theorem heronP_bPlus_row_one {w : ℝ} (hw : w ∈ Ioo (923 / 1000 : ℝ) (924 / 1000)) :
     heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * bPlus w ^ 2) w ∈ Ioo (2 : ℝ) 3 := by
-  sorry
+  obtain ⟨hw1, hw2⟩ := hw
+  have hw0 : 0 < w := by linarith
+  have hQ : quadQ w (bPlus w) = 0 := (quadQ_eq_zero_iff hw0 (s7b_cube_ge (by linarith))).2 (Or.inl rfl)
+  rw [heronP_reduce, hQ, mul_zero, zero_add]
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 805473 / 1000000) (Sh := 201689 / 250000) (by norm_num) hw1 hw2
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hb := s7b_bPlus_eq w
+  have hb1 : 11523 / 10000 < bPlus w := by linarith
+  have hb2 : bPlus w < 11539 / 10000 := by linarith
+  have h3 : (923 / 1000 : ℝ) ^ 3 < w ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h3' : w ^ 3 < (924 / 1000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h4 : (923 / 1000 : ℝ) ^ 4 < w ^ 4 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h4' : w ^ 4 < (924 / 1000 : ℝ) ^ 4 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h5 : (923 / 1000 : ℝ) ^ 5 < w ^ 5 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h5' : w ^ 5 < (924 / 1000 : ℝ) ^ 5 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h2 : (923 / 1000 : ℝ) ^ 2 < w ^ 2 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h2' : w ^ 2 < (924 / 1000 : ℝ) ^ 2 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have hp1 : 197 / 100 < p1Fn w ∧ p1Fn w < 201 / 100 := by
+    unfold p1Fn
+    norm_num at h3 h3' h4 h4' h5 h5'
+    constructor <;> linarith
+  have hp0 : -164 / 1000 < p0Fn w ∧ p0Fn w < -148 / 1000 := by
+    unfold p0Fn
+    norm_num at h2 h2' h3 h3' h4 h4'
+    constructor <;> linarith
+  obtain ⟨hp1l, hp1h⟩ := hp1
+  obtain ⟨hp0l, hp0h⟩ := hp0
+  constructor <;> nlinarith [mul_lt_mul'' hp1l hb1 (by norm_num) (by norm_num),
+    mul_lt_mul'' hp1h hb2 (by linarith) (by linarith)]
 
 /-- 表第二行「剔除分支的 $P$ 值区间 $(-1,-0.7)$」：$w\in(1.323,1.324)$ 时把 $b_-$ 代回 $P$（真值约 $-0.858$ 至 $-0.852$）。 -/
 theorem heronP_bMinus_row_two {w : ℝ} (hw : w ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000)) :
     heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * bMinus w ^ 2) w ∈ Ioo (-1 : ℝ) (-7 / 10) := by
-  sorry
+  obtain ⟨hw1, hw2⟩ := hw
+  have hw0 : 0 < w := by linarith
+  have hQ : quadQ w (bMinus w) = 0 := (quadQ_eq_zero_iff hw0 (s7b_cube_ge (by linarith))).2 (Or.inr rfl)
+  rw [heronP_reduce, hQ, mul_zero, zero_add]
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 317077 / 250000) (Sh := 634697 / 500000) (by norm_num) hw1 hw2
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hb := s7b_bMinus_eq w
+  have hb1 : 357 / 10000 < bMinus w := by linarith
+  have hb2 : bMinus w < 372 / 10000 := by linarith
+  have h3 : (1323 / 1000 : ℝ) ^ 3 < w ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h3' : w ^ 3 < (1324 / 1000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h4 : (1323 / 1000 : ℝ) ^ 4 < w ^ 4 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h4' : w ^ 4 < (1324 / 1000 : ℝ) ^ 4 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h5 : (1323 / 1000 : ℝ) ^ 5 < w ^ 5 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h5' : w ^ 5 < (1324 / 1000 : ℝ) ^ 5 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have h2 : (1323 / 1000 : ℝ) ^ 2 < w ^ 2 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have h2' : w ^ 2 < (1324 / 1000 : ℝ) ^ 2 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have hp1 : 44 / 100 < p1Fn w ∧ p1Fn w < 57 / 100 := by
+    unfold p1Fn
+    norm_num at h3 h3' h4 h4' h5 h5'
+    constructor <;> linarith
+  have hp0 : -90 / 100 < p0Fn w ∧ p0Fn w < -85 / 100 := by
+    unfold p0Fn
+    norm_num at h2 h2' h3 h3' h4 h4'
+    constructor <;> linarith
+  obtain ⟨hp1l, hp1h⟩ := hp1
+  obtain ⟨hp0l, hp0h⟩ := hp0
+  constructor <;> nlinarith [mul_lt_mul'' hp1l hb1 (by norm_num) (by norm_num),
+    mul_lt_mul'' hp1h hb2 (by linarith) (by linarith)]
 
 /-- 表第一行「保留分支 $b_-$」：$s+t<\pi$ 的驻点若 $w\in(0.923,0.924)$，则 $b=b_-(w)$。 -/
 theorem stationary_row_one_branch {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (923 / 1000 : ℝ) (924 / 1000)) : bSt s t = bMinus (wSt s t) := by
-  sorry
+  have hsin := s7a_sin_add_ne_zero h
+  have hU := stationary_U_eq h
+  have hQ := stationary_quadQ h
+  have hV := four_sin_sq_eq_wSt_mul_bSt_sq hsin
+  have hw0 : 0 < wSt s t := by linarith [hw.1]
+  rcases (quadQ_eq_zero_iff hw0 (s7b_cube_ge (by linarith [hw.1]))).1 hQ with hb | hb
+  · -- 增根 $b_+$：代回 $P$ 得 $P\in(2,3)$，与 Heron 式 $P=0$ 矛盾
+    obtain ⟨hs, ht, -, -, -⟩ := h
+    have hP := heronP_sin_eq_zero hs.1 ht.1 hlt
+    rw [hU, hV, hb] at hP
+    have hbad := heronP_bPlus_row_one hw
+    rw [hP] at hbad
+    norm_num at hbad
+  · exact hb
 
 /-- 表第二行「保留分支 $b_+$」。 -/
 theorem stationary_row_two_branch {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000)) : bSt s t = bPlus (wSt s t) := by
-  sorry
+  have hsin := s7a_sin_add_ne_zero h
+  have hU := stationary_U_eq h
+  have hQ := stationary_quadQ h
+  have hV := four_sin_sq_eq_wSt_mul_bSt_sq hsin
+  have hw0 : 0 < wSt s t := by linarith [hw.1]
+  rcases (quadQ_eq_zero_iff hw0 (s7b_cube_ge (by linarith [hw.1]))).1 hQ with hb | hb
+  · exact hb
+  · -- 增根 $b_-$：代回 $P$ 得 $P\in(-1,-0.7)$，与 Heron 式 $P=0$ 矛盾
+    obtain ⟨hs, ht, -, -, -⟩ := h
+    have hP := heronP_sin_eq_zero hs.1 ht.1 hlt
+    rw [hU, hV, hb] at hP
+    have hbad := heronP_bMinus_row_two hw
+    rw [hP] at hbad
+    norm_num at hbad
 
 /-- 第 552 行表第一行「把根夹窄」所需的数值：$R(0.92314)>0>R(0.92316)$，$R$ 在两端点之间有根。原稿没有写这一步的计算过程。 -/
 theorem rFn_bracket_row_one : 0 < rFn (92314 / 100000) ∧ rFn (92316 / 100000) < 0 := by
   simp only [s7a_rFn_eq]
   norm_num
+
+/-- 第 545 行余弦定理在驻点处的化简：代入 $U=(w^2-\delta)/\rho$、$V=wb^2$、$Q=0$ 后
+$2b\cos s=\frac43w(b-1)+1$，$2\sqrt{Uw}\cos t=w(\frac43w(1-b)+1)$。 -/
+theorem s7b_cos_identities {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π) :
+    Real.cos s * (2 * bSt s t) = 4 / 3 * wSt s t * (bSt s t - 1) + 1 ∧
+      Real.cos t * (2 * Real.sqrt ((wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t)) =
+        wSt s t * (4 / 3 * wSt s t * (1 - bSt s t) + 1) := by
+  have hsin := s7a_sin_add_ne_zero h
+  have hU := stationary_U_eq h
+  have hQ := stationary_quadQ h
+  have hV := four_sin_sq_eq_wSt_mul_bSt_sq hsin
+  obtain ⟨hs, ht, -, -, -⟩ := h
+  have hss : 0 < Real.sin s := Real.sin_pos_of_pos_of_lt_pi hs.1 hs.2
+  have hst : 0 < Real.sin t := Real.sin_pos_of_pos_of_lt_pi ht.1 ht.2
+  have hw : 0 < wSt s t := by
+    unfold wSt
+    positivity
+  have hb : 0 < bSt s t := by
+    unfold bSt
+    exact div_pos (by positivity) (Real.sqrt_pos.2 hw)
+  have hUpos : 0 < (wSt s t ^ 2 - 1 / 16) / (3 / 4) := by
+    rw [← hU]
+    positivity
+  obtain ⟨hc1, hc2⟩ := cos_eq_law_of_cosines hs.1 ht.1 hlt
+  rw [hU, hV] at hc1 hc2
+  unfold quadQ at hQ
+  have hsq : Real.sqrt (wSt s t * bSt s t ^ 2 * wSt s t) = wSt s t * bSt s t := by
+    rw [show wSt s t * bSt s t ^ 2 * wSt s t = (wSt s t * bSt s t) ^ 2 by ring]
+    exact Real.sqrt_sq (by positivity)
+  rw [hsq] at hc1
+  have hr : 0 < Real.sqrt ((wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t) := Real.sqrt_pos.2 (by positivity)
+  constructor
+  · have e : Real.cos s * (2 * (wSt s t * bSt s t)) =
+        wSt s t * bSt s t ^ 2 + wSt s t - (wSt s t ^ 2 - 1 / 16) / (3 / 4) := by
+      rw [hc1, div_mul_cancel₀ _ (by positivity)]
+    refine mul_left_cancel₀ hw.ne' ?_
+    linear_combination e + (4 / 3) * hQ
+  · have e : Real.cos t * (2 * Real.sqrt ((wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t)) =
+        (wSt s t ^ 2 - 1 / 16) / (3 / 4) + wSt s t - wSt s t * bSt s t ^ 2 := by
+      rw [hc2, div_mul_cancel₀ _ (by positivity)]
+    linear_combination e - (4 / 3) * hQ
+
+/-- 由 $\cos$ 在 $[0,\pi]$ 上严格递减，从余弦值的大小比较角的大小。 -/
+theorem s7b_lt_of_cos_lt {x a : ℝ} (hx : x ∈ Icc 0 π) (ha : a ∈ Icc 0 π) (h : Real.cos x < Real.cos a) :
+    a < x := by
+  by_contra hle
+  exact absurd h (not_lt.2 (Real.cos_le_cos_of_nonneg_of_le_pi hx.1 ha.2 (not_lt.1 hle)))
+
+/-- 表第一行定位用到的四个余弦值：$\cos2.600>-0.856895$、$\cos2.606<-0.85996$、$\cos0.035>0.999387$、
+$\cos0.041<0.99916$。 -/
+theorem s7b_cos_row_one :
+    -856895 / 1000000 < Real.cos (2600 / 1000) ∧ Real.cos (2606 / 1000) < -85996 / 100000 ∧
+      999387 / 1000000 < Real.cos (35 / 1000) ∧ Real.cos (41 / 1000) < 99916 / 100000 := by
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have c1 := s7a_sin_approx (a := 2600 / 1000 + π / 2) (u0 := (-108318531 / 200000000 : ℝ))
+    (d := (1 / 100000000 : ℝ)) 3 (by rw [abs_le]; norm_num)
+    (by rw [abs_le]; constructor <;> push_cast <;> linarith)
+  have c2 := s7a_sin_approx (a := 2606 / 1000 + π / 2) (u0 := (-107118531 / 200000000 : ℝ))
+    (d := (1 / 100000000 : ℝ)) 3 (by rw [abs_le]; norm_num)
+    (by rw [abs_le]; constructor <;> push_cast <;> linarith)
+  have c3 := (s7a_sin_cos_taylor (q := 35 / 1000) (by rw [abs_le]; norm_num)).2
+  have c4 := (s7a_sin_cos_taylor (q := 41 / 1000) (by rw [abs_le]; norm_num)).2
+  rw [Real.sin_add_pi_div_two] at c1 c2
+  norm_num at c1 c2 c3 c4 ⊢
+  rw [abs_le] at c1 c2 c3 c4
+  refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- 表第一行的区间运算：$w\in(0.92314,0.92316)$、$b\in(0.078307,0.078339)$、$r\in(0.985894,0.98593)$ 时，满足
+$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(-0.85996,-0.856895)$、$(0.99916,0.999387)$ 内。 -/
+theorem s7b_row_one_interval {w b r X Y : ℝ} (hw1 : 92314 / 100000 < w) (hw2 : w < 92316 / 100000)
+    (hb1 : 78307 / 1000000 < b) (hb2 : b < 78339 / 1000000) (hr1 : 985894 / 1000000 < r) (hr2 : r < 985930 / 1000000)
+    (hX : X * (2 * b) = 4 / 3 * w * (b - 1) + 1) (hY : Y * (2 * r) = w * (4 / 3 * w * (1 - b) + 1)) :
+    X < -856895 / 1000000 ∧ -85996 / 100000 < X ∧ Y < 999387 / 1000000 ∧ 99916 / 100000 < Y := by
+  have hw0 : 0 < w := by linarith
+  have q2 : (92314 / 100000 : ℝ) ^ 2 < w ^ 2 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have q2' : w ^ 2 < (92316 / 100000 : ℝ) ^ 2 := pow_lt_pow_left₀ hw2 hw0.le (by norm_num)
+  have m1 : 92314 / 100000 * (1 - 78339 / 1000000) < w * (1 - b) :=
+    mul_lt_mul'' hw1 (by linarith) (by norm_num) (by norm_num)
+  have m2 : w * (1 - b) < 92316 / 100000 * (1 - 78307 / 1000000) :=
+    mul_lt_mul'' hw2 (by linarith) hw0.le (by linarith)
+  have m3 : (92314 / 100000) ^ 2 * (1 - 78339 / 1000000) < w ^ 2 * (1 - b) :=
+    mul_lt_mul'' q2 (by linarith) (by norm_num) (by norm_num)
+  have m4 : w ^ 2 * (1 - b) < (92316 / 100000) ^ 2 * (1 - 78307 / 1000000) :=
+    mul_lt_mul'' q2' (by linarith) (by positivity) (by linarith)
+  have hX' : X * (2 * b) = 1 - 4 / 3 * (w * (1 - b)) := by rw [hX]; ring
+  have hY' : Y * (2 * r) = w + 4 / 3 * (w ^ 2 * (1 - b)) := by rw [hY]; ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have key : X * (2 * b) < -856895 / 1000000 * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : -85996 / 100000 * (2 * b) < X * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : Y * (2 * r) < 999387 / 1000000 * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : 99916 / 100000 * (2 * r) < Y * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
 
 /-- 表第一行的定位：驻角与有理中心 $(2.603,0.038)$ 在各坐标上相差不到 $3/1000$（第 552 行）。真驻角约
 $(2.602843,0.037636)$。
@@ -237,23 +446,389 @@ $(2.602843,0.037636)$。
 theorem stationary_row_one_loc {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (923 / 1000 : ℝ) (924 / 1000)) :
     |s - 2603 / 1000| < 3 / 1000 ∧ |t - 38 / 1000| < 3 / 1000 := by
-  sorry
+  have ha := s5a_pi_gt
+  -- 根 $w$ 由 `rFn_bracket_row_one` 夹到 $(0.92314,0.92316)$
+  obtain ⟨w0, hw0, hr0⟩ : (0 : ℝ) ∈ rFn '' Ioo (92314 / 100000) (92316 / 100000) :=
+    intermediate_value_Ioo' (by norm_num) s7a_continuous_rFn.continuousOn
+      ⟨rFn_bracket_row_one.2, rFn_bracket_row_one.1⟩
+  have hweq := rFn_root_unique_low.unique
+    ⟨⟨by linarith [hw.1], by linarith [hw.2]⟩, stationary_rFn_eq_zero h hlt⟩
+    ⟨⟨by linarith [hw0.1], by linarith [hw0.2]⟩, hr0⟩
+  have hw1 : 92314 / 100000 < wSt s t := by rw [hweq]; exact hw0.1
+  have hw2 : wSt s t < 92316 / 100000 := by rw [hweq]; exact hw0.2
+  -- 保留分支 $b_-$
+  have hbr := stationary_row_one_branch h hlt hw
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 40282637 / 50000000) (Sh := 80567839 / 100000000)
+    (by norm_num) hw1 hw2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hbe := s7b_bMinus_eq (wSt s t)
+  have hb1 : 78307 / 1000000 < bSt s t := by rw [hbr]; linarith
+  have hb2 : bSt s t < 78339 / 1000000 := by rw [hbr]; linarith
+  obtain ⟨hcs, hct⟩ := s7b_cos_identities h hlt
+  -- $\sqrt{Uw}$ 的区间，$Uw=\frac43(w^3-w/16)$
+  have q3 : (92314 / 100000 : ℝ) ^ 3 < wSt s t ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have q3' : wSt s t ^ 3 < (92316 / 100000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have hUw : (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t = 4 / 3 * (wSt s t ^ 3 - wSt s t / 16) := by ring
+  obtain ⟨hr1, hr2⟩ := s7b_sqrt_mem (x := (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t) (lo := 985894 / 1000000)
+    (hi := 985930 / 1000000) (by norm_num) (by norm_num) (by rw [hUw]; norm_num at q3 ⊢; linarith)
+    (by rw [hUw]; norm_num at q3' ⊢; linarith)
+  obtain ⟨x1, x2, y1, y2⟩ := s7b_row_one_interval hw1 hw2 hb1 hb2 hr1 hr2 hcs hct
+  obtain ⟨c1, c2, c3, c4⟩ := s7b_cos_row_one
+  obtain ⟨hs, ht, -, -, -⟩ := h
+  have hpi : ∀ x : ℝ, 0 ≤ x → x ≤ 3 → x ∈ Icc 0 π := fun x h0 h1 => ⟨h0, by linarith⟩
+  have hs1 := s7b_lt_of_cos_lt ⟨hs.1.le, hs.2.le⟩ (hpi (2600 / 1000) (by norm_num) (by norm_num)) (by linarith)
+  have hs2 := s7b_lt_of_cos_lt (hpi (2606 / 1000) (by norm_num) (by norm_num)) ⟨hs.1.le, hs.2.le⟩ (by linarith)
+  have ht1 := s7b_lt_of_cos_lt ⟨ht.1.le, ht.2.le⟩ (hpi (35 / 1000) (by norm_num) (by norm_num)) (by linarith)
+  have ht2 := s7b_lt_of_cos_lt (hpi (41 / 1000) (by norm_num) (by norm_num)) ⟨ht.1.le, ht.2.le⟩ (by linarith)
+  rw [abs_lt, abs_lt]
+  refine ⟨⟨by linarith, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+
+/-- 表第二行定位用到的四个余弦值：$\cos0.848>0.66148$、$\cos0.850<0.65999$、$\cos1.678>-0.107$、
+$\cos1.683<-0.11196$。 -/
+theorem s7b_cos_row_two :
+    66148 / 100000 < Real.cos (848 / 1000) ∧ Real.cos (850 / 1000) < 65999 / 100000 ∧
+      -107 / 1000 < Real.cos (1678 / 1000) ∧ Real.cos (1683 / 1000) < -11196 / 100000 := by
+  have ha := s5a_pi_gt
+  have hb := s5a_pi_lt
+  have c1 := (s7a_sin_cos_taylor (q := 848 / 1000) (by rw [abs_le]; norm_num)).2
+  have c2 := (s7a_sin_cos_taylor (q := 850 / 1000) (by rw [abs_le]; norm_num)).2
+  have c3 := s7a_sin_approx (a := 1678 / 1000 - π / 2) (u0 := (42881469 / 400000000 : ℝ))
+    (d := (1 / 400000000 : ℝ)) 0 (by rw [abs_le]; norm_num)
+    (by rw [abs_le]; constructor <;> push_cast <;> linarith)
+  have c4 := s7a_sin_approx (a := 1683 / 1000 - π / 2) (u0 := (44881469 / 400000000 : ℝ))
+    (d := (1 / 400000000 : ℝ)) 0 (by rw [abs_le]; norm_num)
+    (by rw [abs_le]; constructor <;> push_cast <;> linarith)
+  rw [Real.sin_sub_pi_div_two] at c3 c4
+  norm_num at c1 c2 c3 c4 ⊢
+  rw [abs_le] at c1 c2 c3 c4
+  refine ⟨by linarith, by linarith, by linarith, by linarith⟩
+
+/-- 表第二行的区间运算：$w\in(1.3234,1.3235)$、$b\in(1.728,1.7283)$、$r\in(1.72629,1.7265)$ 时，满足
+$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。 -/
+theorem s7b_row_two_interval {w b r X Y : ℝ} (hw1 : 13234 / 10000 < w) (hw2 : w < 13235 / 10000)
+    (hb1 : 17280 / 10000 < b) (hb2 : b < 17283 / 10000) (hr1 : 172629 / 100000 < r) (hr2 : r < 172650 / 100000)
+    (hX : X * (2 * b) = 4 / 3 * w * (b - 1) + 1) (hY : Y * (2 * r) = w * (4 / 3 * w * (1 - b) + 1)) :
+    X < 66148 / 100000 ∧ 65999 / 100000 < X ∧ Y < -107 / 1000 ∧ -11196 / 100000 < Y := by
+  have hw0 : 0 < w := by linarith
+  have q2 : (13234 / 10000 : ℝ) ^ 2 < w ^ 2 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have q2' : w ^ 2 < (13235 / 10000 : ℝ) ^ 2 := pow_lt_pow_left₀ hw2 hw0.le (by norm_num)
+  have m1 : 13234 / 10000 * (17280 / 10000 - 1) < w * (b - 1) :=
+    mul_lt_mul'' hw1 (by linarith) (by norm_num) (by norm_num)
+  have m2 : w * (b - 1) < 13235 / 10000 * (17283 / 10000 - 1) :=
+    mul_lt_mul'' hw2 (by linarith) hw0.le (by linarith)
+  have m3 : (13234 / 10000) ^ 2 * (17280 / 10000 - 1) < w ^ 2 * (b - 1) :=
+    mul_lt_mul'' q2 (by linarith) (by norm_num) (by norm_num)
+  have m4 : w ^ 2 * (b - 1) < (13235 / 10000) ^ 2 * (17283 / 10000 - 1) :=
+    mul_lt_mul'' q2' (by linarith) (by positivity) (by linarith)
+  have hX' : X * (2 * b) = 4 / 3 * (w * (b - 1)) + 1 := by rw [hX]; ring
+  have hY' : Y * (2 * r) = w - 4 / 3 * (w ^ 2 * (b - 1)) := by rw [hY]; ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have key : X * (2 * b) < 66148 / 100000 * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : 65999 / 100000 * (2 * b) < X * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : Y * (2 * r) < -107 / 1000 * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : -11196 / 100000 * (2 * r) < Y * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
 
 /-- 表第二行的定位：「第二行满足 $0.848<s<0.850$、$1.678<t<1.683$」（第 552 行）。真驻角约 $(0.848551,1.680192)$。 -/
 theorem stationary_row_two_loc {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000)) :
     s ∈ Ioo (848 / 1000 : ℝ) (850 / 1000) ∧ t ∈ Ioo (1678 / 1000 : ℝ) (1683 / 1000) := by
-  sorry
+  have ha := s5a_pi_gt
+  -- 根 $w$ 夹到 $(1.3234,1.3235)$
+  obtain ⟨w0, hw0, hr0⟩ : (0 : ℝ) ∈ rFn '' Ioo (13234 / 10000) (13235 / 10000) := by
+    refine intermediate_value_Ioo (by norm_num) s7a_continuous_rFn.continuousOn ?_
+    simp only [s7a_rFn_eq]
+    norm_num
+  have hweq := rFn_root_unique_high.unique
+    ⟨⟨by linarith [hw.1], by linarith [hw.2]⟩, stationary_rFn_eq_zero h hlt⟩
+    ⟨⟨by linarith [hw0.1], by linarith [hw0.2]⟩, hr0⟩
+  have hw1 : 13234 / 10000 < wSt s t := by rw [hweq]; exact hw0.1
+  have hw2 : wSt s t < 13235 / 10000 := by rw [hweq]; exact hw0.2
+  -- 保留分支 $b_+$
+  have hbr := stationary_row_two_branch h hlt hw
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 12687423 / 10000000) (Sh := 31721271 / 25000000)
+    (by norm_num) hw1 hw2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hbe := s7b_bPlus_eq (wSt s t)
+  have hb1 : 17280 / 10000 < bSt s t := by rw [hbr]; linarith
+  have hb2 : bSt s t < 17283 / 10000 := by rw [hbr]; linarith
+  obtain ⟨hcs, hct⟩ := s7b_cos_identities h hlt
+  -- $\sqrt{Uw}$ 的区间，$Uw=\frac43(w^3-w/16)$
+  have q3 : (13234 / 10000 : ℝ) ^ 3 < wSt s t ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have q3' : wSt s t ^ 3 < (13235 / 10000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have hUw : (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t = 4 / 3 * (wSt s t ^ 3 - wSt s t / 16) := by ring
+  obtain ⟨hr1, hr2⟩ := s7b_sqrt_mem (x := (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t) (lo := 172629 / 100000)
+    (hi := 172650 / 100000) (by norm_num) (by norm_num) (by rw [hUw]; norm_num at q3 ⊢; linarith)
+    (by rw [hUw]; norm_num at q3' ⊢; linarith)
+  obtain ⟨x1, x2, y1, y2⟩ := s7b_row_two_interval hw1 hw2 hb1 hb2 hr1 hr2 hcs hct
+  obtain ⟨c1, c2, c3, c4⟩ := s7b_cos_row_two
+  obtain ⟨hs, ht, -, -, -⟩ := h
+  have hpi : ∀ x : ℝ, 0 ≤ x → x ≤ 2 → x ∈ Icc 0 π := fun x h0 h1 => ⟨h0, by linarith⟩
+  refine ⟨⟨s7b_lt_of_cos_lt ⟨hs.1.le, hs.2.le⟩ (hpi _ (by norm_num) (by norm_num)) (by linarith),
+    s7b_lt_of_cos_lt (hpi _ (by norm_num) (by norm_num)) ⟨hs.1.le, hs.2.le⟩ (by linarith)⟩,
+    ⟨s7b_lt_of_cos_lt ⟨ht.1.le, ht.2.le⟩ (hpi _ (by norm_num) (by norm_num)) (by linarith),
+    s7b_lt_of_cos_lt (hpi _ (by norm_num) (by norm_num)) ⟨ht.1.le, ht.2.le⟩ (by linarith)⟩⟩
+
+/-- 驻点条件的逆向验证：$s,t\in(0,\pi)$、$s+t<\pi$，且 $4\sin^2s=(w^2-\delta)/\rho$、$2\sin(s+t)=\sqrt w$、
+$2\sin t=\sqrt w\,b$、$Q(w,b)=0$ 时，$(s,t)$ 是内部驻点。 -/
+theorem s7b_isInteriorStationaryF_of {s t w b : ℝ} (hs : s ∈ Ioo 0 π) (ht : t ∈ Ioo 0 π) (hst : s + t < π)
+    (hw : 0 < w) (hb : 0 < b) (hQ : quadQ w b = 0) (h1 : 4 * Real.sin s ^ 2 = (w ^ 2 - 1 / 16) / (3 / 4))
+    (h2 : 2 * Real.sin (s + t) = Real.sqrt w) (h3 : 2 * Real.sin t = Real.sqrt w * b) :
+    IsInteriorStationaryF s t := by
+  unfold quadQ at hQ
+  have hsq : Real.sqrt w ^ 2 = w := Real.sq_sqrt hw.le
+  have hsw : 0 < Real.sqrt w := Real.sqrt_pos.2 hw
+  have hlogsqrt : Real.log (Real.sqrt w) = Real.log w / 2 := by
+    rw [Real.log_sqrt hw.le]
+  have e1 : (1 - 3 / 4 : ℝ) ^ 2 + 4 * (3 / 4) * Real.sin s ^ 2 = w ^ 2 := by
+    linear_combination (3 / 4) * h1
+  have e2 : (1 - 3 / 4 : ℝ) ^ 2 + 4 * (3 / 4) * Real.sin t ^ 2 = w ^ 2 * b := by
+    have : 4 * Real.sin t ^ 2 = w * b ^ 2 := by
+      rw [show 4 * Real.sin t ^ 2 = (2 * Real.sin t) ^ 2 by ring, h3, mul_pow, hsq]
+    linear_combination (3 / 4) * this + hQ
+  refine ⟨hs, ht, by linarith, ?_, ?_⟩
+  · rw [e1, h2, abs_of_pos hsw, Real.log_pow, hlogsqrt]
+    push_cast
+    ring
+  · rw [e2, h2, h3, abs_of_pos hsw, abs_of_pos (by positivity), Real.log_mul (by positivity) hb.ne',
+      Real.log_mul hsw.ne' hb.ne', Real.log_pow, hlogsqrt]
+    push_cast
+    ring
+
+/-- $0<x<4$ 时 $\alpha=\arcsin(\sqrt x/2)\in(0,\pi/2)$，$2\sin\alpha=\sqrt x$。 -/
+theorem s7b_arcsin_half_sqrt {x : ℝ} (h0 : 0 < x) (h4 : x < 4) :
+    ∃ α, 0 < α ∧ α < π / 2 ∧ 2 * Real.sin α = Real.sqrt x := by
+  have hs0 : 0 < Real.sqrt x / 2 := by positivity
+  have hs1 : Real.sqrt x / 2 < 1 := by
+    have : Real.sqrt x < 2 := (Real.sqrt_lt' (by norm_num)).2 (by linarith)
+    linarith
+  refine ⟨Real.arcsin (Real.sqrt x / 2), Real.arcsin_pos.2 hs0, Real.arcsin_lt_pi_div_two.2 hs1, ?_⟩
+  rw [Real.sin_arcsin (by linarith) hs1.le]
+  ring
+
+/-- `heronP` 对第一、第三个变量对称。 -/
+theorem s7b_heronP_swap (a b c : ℝ) : heronP a b c = heronP c b a := by
+  unfold heronP
+  ring
+
+/-- Heron 式的两个根：$\alpha,\tau\in(0,\pi/2)$、$4\sin^2\alpha=w$、$4\sin^2\tau=V$ 时，$P(U,V,w)=0$ 的 $U$ 是
+$4\sin^2(\alpha+\tau)$ 或 $4\sin^2(\alpha-\tau)$，前者不小于后者，两者之和为 $2V+2w-Vw$。 -/
+theorem s7b_heron_roots {α τ U : ℝ} (hα0 : 0 < α) (hα2 : α < π / 2) (hτ0 : 0 < τ) (hτ2 : τ < π / 2)
+    (hP : heronP U (4 * Real.sin τ ^ 2) (4 * Real.sin α ^ 2) = 0) :
+    (U = 4 * Real.sin (α + τ) ^ 2 ∨ U = 4 * Real.sin (α - τ) ^ 2) ∧
+      4 * Real.sin (α - τ) ^ 2 ≤ 4 * Real.sin (α + τ) ^ 2 ∧
+      4 * Real.sin (α + τ) ^ 2 + 4 * Real.sin (α - τ) ^ 2 =
+        2 * (4 * Real.sin τ ^ 2) + 2 * (4 * Real.sin α ^ 2) - 4 * Real.sin τ ^ 2 * (4 * Real.sin α ^ 2) := by
+  set V := 4 * Real.sin τ ^ 2 with hV
+  set w := 4 * Real.sin α ^ 2 with hw
+  set X := 4 * Real.sin (α + τ) ^ 2 with hX
+  set Y := 4 * Real.sin (α - τ) ^ 2 with hY
+  have ca := Real.sin_sq_add_cos_sq α
+  have ct := Real.sin_sq_add_cos_sq τ
+  have hsum : X + Y = 2 * V + 2 * w - V * w := by
+    rw [hX, hY, hV, hw, Real.sin_add, Real.sin_sub]
+    linear_combination (8 * Real.sin α ^ 2) * ct + (8 * Real.sin τ ^ 2) * ca
+  have hdiff : X - Y = 4 * (Real.sin (2 * α) * Real.sin (2 * τ)) := by
+    rw [hX, hY, Real.sin_add, Real.sin_sub, Real.sin_two_mul, Real.sin_two_mul]
+    ring
+  have h2α : 0 ≤ Real.sin (2 * α) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
+  have h2τ : 0 ≤ Real.sin (2 * τ) := Real.sin_nonneg_of_nonneg_of_le_pi (by linarith) (by linarith)
+  have hPX : heronP X V w = 0 := by
+    have h := heronP_sin_eq_zero hα0 hτ0 (by linarith)
+    unfold wSt at h
+    rw [s7b_heronP_swap] at h
+    exact h
+  have hfac : (U - X) * (Y - U) = 0 := by
+    have e : heronP U V w - heronP X V w = (U - X) * (2 * V + 2 * w - V * w - U - X) := by
+      unfold heronP
+      ring
+    rw [hP, hPX, sub_zero, ← hsum] at e
+    linear_combination -e
+  refine ⟨?_, by nlinarith, hsum⟩
+  rcases mul_eq_zero.1 hfac with h | h
+  · exact Or.inl (by linarith)
+  · exact Or.inr (by linarith)
+
+/-- 驻点的构造（$t$ 为锐角）：$\alpha=\arcsin(\sqrt w/2)$、$\tau=\arcsin(\sqrt V/2)$，$V=wb^2$；$U$ 大于两根的平均
+$V+w-Vw/2$ 时 $U=4\sin^2(\alpha+\tau)$，取 $t=\tau$、$s=\pi-\alpha-\tau$。 -/
+theorem s7b_stationary_of_root_acute {w b : ℝ} (hw : 0 < w) (hw4 : w < 4) (hb : 0 < b) (hV4 : w * b ^ 2 < 4)
+    (hQ : quadQ w b = 0) (hP : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * b ^ 2) w = 0)
+    (hA : w * b ^ 2 + w - w * b ^ 2 * w / 2 < (w ^ 2 - 1 / 16) / (3 / 4)) :
+    ∃ s t, IsInteriorStationaryF s t ∧ s + t < π ∧ wSt s t = w := by
+  obtain ⟨α, hα0, hα2, hsα⟩ := s7b_arcsin_half_sqrt hw hw4
+  obtain ⟨τ, hτ0, hτ2, hsτ⟩ := s7b_arcsin_half_sqrt (by positivity : 0 < w * b ^ 2) hV4
+  have hsqw : Real.sqrt w ^ 2 = w := Real.sq_sqrt hw.le
+  have hsqV : Real.sqrt (w * b ^ 2) = Real.sqrt w * b := by
+    rw [Real.sqrt_mul hw.le, Real.sqrt_sq hb.le]
+  have e4α : 4 * Real.sin α ^ 2 = w := by rw [show 4 * Real.sin α ^ 2 = (2 * Real.sin α) ^ 2 by ring, hsα, hsqw]
+  have e4τ : 4 * Real.sin τ ^ 2 = w * b ^ 2 := by
+    rw [show 4 * Real.sin τ ^ 2 = (2 * Real.sin τ) ^ 2 by ring, hsτ, Real.sq_sqrt (by positivity)]
+  have hP' : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (4 * Real.sin τ ^ 2) (4 * Real.sin α ^ 2) = 0 := by
+    rw [e4α, e4τ]
+    exact hP
+  obtain ⟨hcase, hle, hsum⟩ := s7b_heron_roots hα0 hα2 hτ0 hτ2 hP'
+  rw [e4α, e4τ] at hsum
+  have hU : (w ^ 2 - 1 / 16) / (3 / 4) = 4 * Real.sin (α + τ) ^ 2 := by
+    rcases hcase with h | h
+    · exact h
+    · exfalso
+      linarith
+  refine ⟨π - α - τ, τ, ?_, by linarith, ?_⟩
+  · refine s7b_isInteriorStationaryF_of (w := w) (b := b) ⟨by linarith, by linarith⟩ ⟨hτ0, by linarith⟩
+      (by linarith) hw hb hQ ?_ ?_ ?_
+    · rw [hU, show π - α - τ = π - (α + τ) by ring, Real.sin_pi_sub]
+    · rw [show π - α - τ + τ = π - α by ring, Real.sin_pi_sub, hsα]
+    · rw [hsτ, hsqV]
+  · unfold wSt
+    rw [show π - α - τ + τ = π - α by ring, Real.sin_pi_sub, e4α]
+
+/-- 驻点的构造（$t$ 为钝角）：$U$ 小于两根的平均 $V+w-Vw/2$、$V>w$ 时 $U=4\sin^2(\alpha-\tau)$，取 $t=\pi-\tau$、
+$s=\tau-\alpha$。 -/
+theorem s7b_stationary_of_root_obtuse {w b : ℝ} (hw : 0 < w) (hb : 0 < b) (hVw : w < w * b ^ 2)
+    (hV4 : w * b ^ 2 < 4) (hQ : quadQ w b = 0) (hP : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * b ^ 2) w = 0)
+    (hA : (w ^ 2 - 1 / 16) / (3 / 4) < w * b ^ 2 + w - w * b ^ 2 * w / 2) :
+    ∃ s t, IsInteriorStationaryF s t ∧ s + t < π ∧ wSt s t = w := by
+  obtain ⟨α, hα0, hα2, hsα⟩ := s7b_arcsin_half_sqrt hw (by linarith)
+  obtain ⟨τ, hτ0, hτ2, hsτ⟩ := s7b_arcsin_half_sqrt (by positivity : 0 < w * b ^ 2) hV4
+  have hsqw : Real.sqrt w ^ 2 = w := Real.sq_sqrt hw.le
+  have hsqV : Real.sqrt (w * b ^ 2) = Real.sqrt w * b := by
+    rw [Real.sqrt_mul hw.le, Real.sqrt_sq hb.le]
+  have e4α : 4 * Real.sin α ^ 2 = w := by rw [show 4 * Real.sin α ^ 2 = (2 * Real.sin α) ^ 2 by ring, hsα, hsqw]
+  have e4τ : 4 * Real.sin τ ^ 2 = w * b ^ 2 := by
+    rw [show 4 * Real.sin τ ^ 2 = (2 * Real.sin τ) ^ 2 by ring, hsτ, Real.sq_sqrt (by positivity)]
+  -- $V>w$ 给出 $\tau>\alpha$
+  have hατ : α < τ := by
+    by_contra hle
+    have h1 : Real.sin τ ≤ Real.sin α :=
+      Real.sin_le_sin_of_le_of_le_pi_div_two (by linarith) (by linarith) (not_lt.1 hle)
+    have h2 : Real.sin τ ^ 2 ≤ Real.sin α ^ 2 :=
+      pow_le_pow_left₀ (Real.sin_nonneg_of_nonneg_of_le_pi hτ0.le (by linarith)) h1 2
+    linarith
+  have hP' : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (4 * Real.sin τ ^ 2) (4 * Real.sin α ^ 2) = 0 := by
+    rw [e4α, e4τ]
+    exact hP
+  obtain ⟨hcase, hle, hsum⟩ := s7b_heron_roots hα0 hα2 hτ0 hτ2 hP'
+  rw [e4α, e4τ] at hsum
+  have hU : (w ^ 2 - 1 / 16) / (3 / 4) = 4 * Real.sin (α - τ) ^ 2 := by
+    rcases hcase with h | h
+    · exfalso
+      linarith
+    · exact h
+  refine ⟨τ - α, π - τ, ?_, by linarith, ?_⟩
+  · refine s7b_isInteriorStationaryF_of (w := w) (b := b) ⟨by linarith, by linarith⟩ ⟨by linarith, by linarith⟩
+      (by linarith) hw hb hQ ?_ ?_ ?_
+    · rw [hU, show α - τ = -(τ - α) by ring, Real.sin_neg, neg_sq]
+    · rw [show τ - α + (π - τ) = π - α by ring, Real.sin_pi_sub, hsα]
+    · rw [Real.sin_pi_sub, hsτ, hsqV]
+  · unfold wSt
+    rw [show τ - α + (π - τ) = π - α by ring, Real.sin_pi_sub, e4α]
+
+/-- $0<w<1.35$ 时 $p_1(w)>0$。 -/
+theorem s7b_p1Fn_pos {w : ℝ} (h0 : 0 < w) (h1 : w < 135 / 100) : 0 < p1Fn w := by
+  have hq : 0 < -112 / 27 * w ^ 2 + 32 / 9 * w + 25 / 9 := by nlinarith [mul_pos h0 (by linarith : (0 : ℝ) < 135 / 100 - w)]
+  have e : p1Fn w = w ^ 3 * (-112 / 27 * w ^ 2 + 32 / 9 * w + 25 / 9) := by unfold p1Fn; ring
+  rw [e]
+  positivity
+
+/-- 第 534 行结式的逆向：$R(w)=0$、$p_1(w)\ne0$ 时 $b^*=-p_0/p_1$ 满足 $Q(w,b^*)=0$，于是 $b^*$ 是 $b_+$ 或 $b_-$，
+对应的一支使 $p_1b+p_0=0$。 -/
+theorem s7b_linear_root_branch {w : ℝ} (hw : 0 < w) (h3 : 3 / 16 ≤ w ^ 3) (hr : rFn w = 0) (hp1 : p1Fn w ≠ 0) :
+    p1Fn w * bPlus w + p0Fn w = 0 ∨ p1Fn w * bMinus w + p0Fn w = 0 := by
+  have hres := resultant_eq_rFn w
+  rw [hr, mul_zero, zero_div] at hres
+  have hQ : quadQ w (-p0Fn w / p1Fn w) = 0 := by
+    have e : quadQ w (-p0Fn w / p1Fn w) * p1Fn w ^ 2 =
+        3 / 4 * w * p0Fn w ^ 2 + w ^ 2 * p0Fn w * p1Fn w + 1 / 16 * p1Fn w ^ 2 := by
+      unfold quadQ
+      field_simp
+      ring
+    rw [hres] at e
+    exact (mul_eq_zero.1 e).resolve_right (pow_ne_zero 2 hp1)
+  rcases (quadQ_eq_zero_iff hw h3).1 hQ with h | h
+  · left
+    rw [← h]
+    field_simp
+    ring
+  · right
+    rw [← h]
+    field_simp
+    ring
 
 /-- 见证：表第一行的驻点存在（定位陈述的前提可满足）。 -/
 theorem exists_stationary_row_one :
     ∃ s t, IsInteriorStationaryF s t ∧ s + t < π ∧ wSt s t ∈ Ioo (923 / 1000 : ℝ) (924 / 1000) := by
-  sorry
+  obtain ⟨w, hw, hr⟩ : (0 : ℝ) ∈ rFn '' Ioo (923 / 1000) (924 / 1000) :=
+    intermediate_value_Ioo' (by norm_num) s7a_continuous_rFn.continuousOn
+      ⟨rFn_narrow_signs.2.1, rFn_narrow_signs.1⟩
+  obtain ⟨hw1, hw2⟩ := hw
+  have hw0 : 0 < w := by linarith
+  have h3 := s7b_cube_ge (w := w) (by linarith)
+  have hQ : quadQ w (bMinus w) = 0 := (quadQ_eq_zero_iff hw0 h3).2 (Or.inr rfl)
+  -- 增根 $b_+$ 使 $P\in(2,3)$，所以保留的是 $b_-$
+  have hP : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * bMinus w ^ 2) w = 0 := by
+    rw [heronP_reduce, hQ, mul_zero, zero_add]
+    rcases s7b_linear_root_branch hw0 h3 hr (s7b_p1Fn_pos hw0 (by linarith)).ne' with h | h
+    · exfalso
+      have hbad := heronP_bPlus_row_one ⟨hw1, hw2⟩
+      have hQp : quadQ w (bPlus w) = 0 := (quadQ_eq_zero_iff hw0 h3).2 (Or.inl rfl)
+      rw [heronP_reduce, hQp, mul_zero, zero_add, h] at hbad
+      norm_num at hbad
+    · exact h
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 805473 / 1000000) (Sh := 201689 / 250000) (by norm_num) hw1 hw2
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hbe := s7b_bMinus_eq w
+  have hb1 : 77 / 1000 < bMinus w := by linarith
+  have hb2 : bMinus w < 8 / 100 := by linarith
+  have hbsq : bMinus w ^ 2 < 1 / 100 := by nlinarith
+  have hV : w * bMinus w ^ 2 < 1 / 100 := by nlinarith
+  have hU : 105 / 100 < (w ^ 2 - 1 / 16) / (3 / 4) := by nlinarith
+  obtain ⟨s, t, hst, hlt, hwst⟩ := s7b_stationary_of_root_acute hw0 (by linarith) (by linarith) (by linarith) hQ hP
+    (by nlinarith [mul_nonneg (by positivity : (0 : ℝ) ≤ w * bMinus w ^ 2) hw0.le])
+  exact ⟨s, t, hst, hlt, by rw [hwst]; exact ⟨hw1, hw2⟩⟩
 
 /-- 见证：表第二行的驻点存在。 -/
 theorem exists_stationary_row_two :
     ∃ s t, IsInteriorStationaryF s t ∧ s + t < π ∧ wSt s t ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000) := by
-  sorry
+  obtain ⟨w, hw, hr⟩ : (0 : ℝ) ∈ rFn '' Ioo (1323 / 1000) (1324 / 1000) :=
+    intermediate_value_Ioo (by norm_num) s7a_continuous_rFn.continuousOn
+      ⟨rFn_narrow_signs.2.2.1, rFn_narrow_signs.2.2.2⟩
+  obtain ⟨hw1, hw2⟩ := hw
+  have hw0 : 0 < w := by linarith
+  have h3 := s7b_cube_ge (w := w) (by linarith)
+  have hQ : quadQ w (bPlus w) = 0 := (quadQ_eq_zero_iff hw0 h3).2 (Or.inl rfl)
+  -- 增根 $b_-$ 使 $P\in(-1,-0.7)$，所以保留的是 $b_+$
+  have hP : heronP ((w ^ 2 - 1 / 16) / (3 / 4)) (w * bPlus w ^ 2) w = 0 := by
+    rw [heronP_reduce, hQ, mul_zero, zero_add]
+    rcases s7b_linear_root_branch hw0 h3 hr (s7b_p1Fn_pos hw0 (by linarith)).ne' with h | h
+    · exact h
+    · exfalso
+      have hbad := heronP_bMinus_row_two ⟨hw1, hw2⟩
+      have hQm : quadQ w (bMinus w) = 0 := (quadQ_eq_zero_iff hw0 h3).2 (Or.inr rfl)
+      rw [heronP_reduce, hQm, mul_zero, zero_add, h] at hbad
+      norm_num at hbad
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 63415409 / 50000000) (Sh := 7933709 / 6250000) (by norm_num) hw1 hw2
+    (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  have hbe := s7b_bPlus_eq w
+  have hb1 : 17275 / 10000 < bPlus w := by linarith
+  have hb2 : bPlus w < 1729 / 1000 := by linarith
+  have hbsq1 : (17275 / 10000 : ℝ) ^ 2 < bPlus w ^ 2 := pow_lt_pow_left₀ hb1 (by norm_num) (by norm_num)
+  have hbsq2 : bPlus w ^ 2 < (1729 / 1000 : ℝ) ^ 2 := pow_lt_pow_left₀ hb2 (by linarith) (by norm_num)
+  have hV1 : 1323 / 1000 * (17275 / 10000) ^ 2 < w * bPlus w ^ 2 :=
+    mul_lt_mul'' hw1 hbsq1 (by norm_num) (by norm_num)
+  have hV2 : w * bPlus w ^ 2 < 1324 / 1000 * (1729 / 1000) ^ 2 :=
+    mul_lt_mul'' hw2 hbsq2 hw0.le (by positivity)
+  have hU : (w ^ 2 - 1 / 16) / (3 / 4) < 226 / 100 := by nlinarith
+  have hA : 26 / 10 < w * bPlus w ^ 2 + w - w * bPlus w ^ 2 * w / 2 := by
+    have e : w * bPlus w ^ 2 + w - w * bPlus w ^ 2 * w / 2 = w * bPlus w ^ 2 * (1 - w / 2) + w := by ring
+    rw [e]
+    have : 1323 / 1000 * (17275 / 10000) ^ 2 * (1 - 1324 / 1000 / 2) < w * bPlus w ^ 2 * (1 - w / 2) :=
+      mul_lt_mul'' hV1 (by linarith) (by norm_num) (by norm_num)
+    norm_num at this ⊢
+    linarith
+  obtain ⟨s, t, hst, hlt, hwst⟩ := s7b_stationary_of_root_obtuse hw0 (by linarith)
+    (by norm_num at hV1; nlinarith) (by norm_num at hV2; linarith) hQ hP (by linarith)
+  exact ⟨s, t, hst, hlt, by rw [hwst]; exact ⟨hw1, hw2⟩⟩
 
 /-- 第 543 至 547 行合起来：$s+t<\pi$ 的内部驻点的 $w$ 落在表的两个窄区间之一。 -/
 theorem stationary_wSt_cases {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π) :
@@ -1134,32 +1709,173 @@ theorem edge_value_lt {t : ℝ} (ht : |t - 472 / 1000| < 1 / 1000) :
   rw [abs_lt]
   constructor <;> nlinarith [abs_nonneg (t - 472 / 1000)]
 
+/-- 边界函数 $g(x)=4(\Lambda_{3/4}(x)-2\Lambda(x))$ 的奇对称：$g(\pi-x)=-g(x)$。 -/
+theorem s7b_edge_pi_sub (x : ℝ) :
+    4 * (lobachevskyRho (3 / 4) (π - x) - 2 * lobachevsky (π - x)) =
+      -(4 * (lobachevskyRho (3 / 4) x - 2 * lobachevsky x)) := by
+  rw [lobachevskyRho_pi_sub, lobachevsky_pi_sub_neg]
+  ring
+
+/-- 第 571 行：边界函数在 $(0,\pi)$ 内导数为零的点上绝对值小于 $27/10$（驻点是锐角解或它的补角）。 -/
+theorem s7b_edge_abs_lt_of_deriv_eq_zero {m : ℝ} (hm : m ∈ Ioo 0 π)
+    (h0 : 4 * (-(1 / 2) * Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin m ^ 2) +
+      2 * Real.log |2 * Real.sin m|) = 0) :
+    |4 * (lobachevskyRho (3 / 4) m - 2 * lobachevsky m)| < 27 / 10 := by
+  have h0' : -(1 / 2) * Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin m ^ 2) +
+      2 * Real.log |2 * Real.sin m| = 0 := by linarith
+  rcases edge_stationary_cases hm (edge_stationary_eq hm h0') with h | h
+  · rw [h]
+    exact edge_value_lt edge_acute_close
+  · rw [h, s7b_edge_pi_sub, abs_neg]
+    exact edge_value_lt edge_acute_close
+
 /-- 第 571 行「两类边界上 $|F_\rho|<27/10$」（真值最大约 $2.5727$）。 -/
 theorem fRho_edges_lt {x : ℝ} (hx : x ∈ Icc 0 π) :
     |fRho (3 / 4) 0 x| < 27 / 10 ∧ |fRho (3 / 4) π x| < 27 / 10 ∧
       |fRho (3 / 4) x 0| < 27 / 10 ∧ |fRho (3 / 4) x π| < 27 / 10 := by
-  sorry
+  set g : ℝ → ℝ := fun x => 4 * (lobachevskyRho (3 / 4) x - 2 * lobachevsky x) with hg
+  have hcont : ContinuousOn g (Icc 0 π) := by
+    have hR := s7a_continuous_lobachevskyRho (ρ := 3 / 4) (by norm_num) (by norm_num)
+    have hL := continuous_lobachevsky
+    exact (by fun_prop : Continuous g).continuousOn
+  have hne : (Icc (0 : ℝ) π).Nonempty := ⟨0, le_rfl, Real.pi_pos.le⟩
+  have hend : g 0 = 0 ∧ g π = 0 := by
+    simp only [hg, s7b_lobachevskyRho_zero, s7b_lobachevskyRho_pi, lobachevsky_zero, lobachevsky_pi]
+    norm_num
+  -- 内部极值点处导数为零
+  have hderiv : ∀ m ∈ Ioo 0 π, HasDerivAt g
+      (4 * (-(1 / 2) * Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin m ^ 2) +
+        2 * Real.log |2 * Real.sin m|)) m := fun m hm =>
+    hasDerivAt_edge (Real.sin_pos_of_pos_of_lt_pi hm.1 hm.2).ne'
+  have hext : ∀ m ∈ Icc 0 π, (IsLocalMax g m ∨ IsLocalMin g m ∨ m = 0 ∨ m = π) → |g m| < 27 / 10 := by
+    intro m hm hcase
+    rcases eq_or_lt_of_le hm.1 with h0 | h0
+    · rw [← h0, hend.1]; norm_num
+    rcases eq_or_lt_of_le hm.2 with hπ | hπ
+    · rw [hπ, hend.2]; norm_num
+    have hmI : m ∈ Ioo 0 π := ⟨h0, hπ⟩
+    have hd := hderiv m hmI
+    rcases hcase with hmax | hmin | rfl | rfl
+    · exact s7b_edge_abs_lt_of_deriv_eq_zero hmI (hmax.hasDerivAt_eq_zero hd)
+    · exact s7b_edge_abs_lt_of_deriv_eq_zero hmI (hmin.hasDerivAt_eq_zero hd)
+    · exact absurd h0 (lt_irrefl _)
+    · exact absurd hπ (lt_irrefl _)
+  -- 最大值点与最小值点
+  have hlocal : ∀ m ∈ Icc 0 π, m ∈ Ioo 0 π → Icc 0 π ∈ nhds m := fun m _ hm => Icc_mem_nhds hm.1 hm.2
+  obtain ⟨M, hM, hMmax⟩ := isCompact_Icc.exists_isMaxOn hne hcont
+  obtain ⟨N, hN, hNmin⟩ := isCompact_Icc.exists_isMinOn hne hcont
+  have hgM : |g M| < 27 / 10 := by
+    refine hext M hM ?_
+    by_cases hMI : M ∈ Ioo 0 π
+    · exact Or.inl (hMmax.isLocalMax (hlocal M hM hMI))
+    · right; right
+      rcases eq_or_lt_of_le hM.1 with h | h
+      · exact Or.inl h.symm
+      · exact Or.inr (by by_contra hne'; exact hMI ⟨h, lt_of_le_of_ne hM.2 hne'⟩)
+  have hgN : |g N| < 27 / 10 := by
+    refine hext N hN ?_
+    by_cases hNI : N ∈ Ioo 0 π
+    · exact Or.inr (Or.inl (hNmin.isLocalMin (hlocal N hN hNI)))
+    · right; right
+      rcases eq_or_lt_of_le hN.1 with h | h
+      · exact Or.inl h.symm
+      · exact Or.inr (by by_contra hne'; exact hNI ⟨h, lt_of_le_of_ne hN.2 hne'⟩)
+  have hgx : |g x| < 27 / 10 := by
+    have h1 : g x ≤ g M := hMmax hx
+    have h2 : g N ≤ g x := hNmin hx
+    rw [abs_lt] at hgM hgN ⊢
+    constructor <;> linarith
+  obtain ⟨e1, e2, e3, e4⟩ := fRho_edges (3 / 4) x
+  have hgx' : |3 / 4 * g x| < 27 / 10 := by
+    rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 3 / 4)]
+    linarith [abs_nonneg (g x)]
+  exact ⟨by rw [e1]; exact hgx, by rw [e2]; exact hgx, by rw [e3]; exact hgx', by rw [e4]; exact hgx'⟩
 
 /-! ### 引理 7.1 的组装 -/
 
 /-- 常规补全：$F_{3/4}$ 在紧集 $[0,\pi]^2$ 上取到最大值。 -/
 theorem exists_isMaxOn_fRho :
     ∃ s ∈ Icc 0 π, ∃ t ∈ Icc 0 π, ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, fRho (3 / 4) s' t' ≤ fRho (3 / 4) s t := by
-  sorry
+  have hK : IsCompact (Icc (0 : ℝ) π ×ˢ Icc (0 : ℝ) π) := isCompact_Icc.prod isCompact_Icc
+  have hne : (Icc (0 : ℝ) π ×ˢ Icc (0 : ℝ) π).Nonempty := ⟨(0, 0), ⟨le_rfl, Real.pi_pos.le⟩, ⟨le_rfl, Real.pi_pos.le⟩⟩
+  obtain ⟨⟨a, b⟩, hp, hmax⟩ := hK.exists_isMaxOn hne continuous_fRho_pair.continuousOn
+  refine ⟨a, hp.1, b, hp.2, fun s' hs' t' ht' => ?_⟩
+  exact isMaxOn_iff.1 hmax (s', t') ⟨hs', ht'⟩
 
 /-- 引理 7.1 证明的骨架：最大点在边界上，或是内部驻点（直线 $s+t=\pi$ 由 `not_isLocalMax_fRho` 排除）。 -/
 theorem isMaxOn_fRho_cases {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π)
     (hmax : ∀ s' ∈ Icc 0 π, ∀ t' ∈ Icc 0 π, fRho (3 / 4) s' t' ≤ fRho (3 / 4) s t) :
     s = 0 ∨ s = π ∨ t = 0 ∨ t = π ∨ IsInteriorStationaryF s t := by
-  sorry
+  by_cases hb : s = 0 ∨ s = π ∨ t = 0 ∨ t = π
+  · rcases hb with h | h | h | h
+    · exact Or.inl h
+    · exact Or.inr (Or.inl h)
+    · exact Or.inr (Or.inr (Or.inl h))
+    · exact Or.inr (Or.inr (Or.inr (Or.inl h)))
+  right; right; right; right
+  simp only [not_or] at hb
+  obtain ⟨hs0, hsπ, ht0, htπ⟩ := hb
+  have hs' : s ∈ Ioo 0 π := ⟨lt_of_le_of_ne hs.1 (Ne.symm hs0), lt_of_le_of_ne hs.2 hsπ⟩
+  have ht' : t ∈ Ioo 0 π := ⟨lt_of_le_of_ne ht.1 (Ne.symm ht0), lt_of_le_of_ne ht.2 htπ⟩
+  -- 正方形内部的最大值点是二维局部极大点
+  have hloc : IsLocalMax (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (s, t) := by
+    have hon : IsMaxOn (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (Icc 0 π ×ˢ Icc 0 π) (s, t) :=
+      fun p hp => hmax p.1 hp.1 p.2 hp.2
+    exact hon.isLocalMax (prod_mem_nhds (Icc_mem_nhds hs'.1 hs'.2) (Icc_mem_nhds ht'.1 ht'.2))
+  -- 直线 $s+t=\pi$ 上没有极大点
+  have hne : s + t ≠ π := fun hst => not_isLocalMax_fRho hs'.1 ht'.1 hst hloc
+  have hsin_st : Real.sin (s + t) ≠ 0 := by
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · exact (Real.sin_pos_of_pos_of_lt_pi (by linarith [hs'.1, ht'.1]) hlt).ne'
+    · have hneg : 0 < Real.sin (s + t - π) :=
+        Real.sin_pos_of_pos_of_lt_pi (by linarith) (by linarith [hs'.2, ht'.2])
+      rw [Real.sin_sub_pi] at hneg
+      linarith
+  have hsin_t : Real.sin t ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi ht'.1 ht'.2).ne'
+  -- 两个一元切片的局部极大点处偏导为零
+  have h1 : IsLocalMax (fun s' => fRho (3 / 4) s' t) s :=
+    hloc.comp_continuous (g := fun s' : ℝ => (s', t)) (b := s)
+      (continuous_id.prodMk continuous_const).continuousAt
+  have h2 : IsLocalMax (fun t' => fRho (3 / 4) s t') t :=
+    hloc.comp_continuous (g := fun t' : ℝ => (s, t')) (b := t)
+      (continuous_const.prodMk continuous_id).continuousAt
+  exact ⟨hs', ht', hne,
+    h1.hasDerivAt_eq_zero (hasDerivAt_fRho_fst (by norm_num) (by norm_num) hsin_st),
+    h2.hasDerivAt_eq_zero (hasDerivAt_fRho_snd (by norm_num) (by norm_num) hsin_t hsin_st)⟩
 
 /-- 内部驻点处 $\lvert F_{3/4}\rvert<79/20$：$s+t<\pi$ 时由表的两行，$s+t>\pi$ 时由补角对称归到前者。 -/
 theorem stationary_abs_fRho_lt {s t : ℝ} (h : IsInteriorStationaryF s t) : |fRho (3 / 4) s t| < 79 / 20 := by
-  sorry
+  -- $s+t<\pi$ 的驻点由表的两行
+  have hlow : ∀ {s t : ℝ}, IsInteriorStationaryF s t → s + t < π → |fRho (3 / 4) s t| < 79 / 20 := by
+    intro s t h hlt
+    rcases stationary_wSt_cases h hlt with hw | hw
+    · obtain ⟨hs, ht⟩ := stationary_row_one_loc h hlt hw
+      exact row_one_abs_lt hs ht
+    · obtain ⟨hs, ht⟩ := stationary_row_two_loc h hlt hw
+      exact row_two_abs_lt h hs ht
+  rcases lt_or_gt_of_ne h.2.2.1 with hlt | hgt
+  · exact hlow h hlt
+  · -- $s+t>\pi$ 的驻点由补角对称归到前者
+    have h' := isInteriorStationaryF_pi_sub h
+    have hlt' : π - s + (π - t) < π := by linarith
+    have := hlow h' hlt'
+    rwa [fRho_pi_sub_pi_sub, abs_neg] at this
 
 /-- **引理 7.1**（第 518 行）：$\rho=3/4$ 时，对所有 $s,t\in[0,\pi]$ 有 $\lvert F_\rho(s,t)\rvert<79/20$。
 数值上最大约 $3.931335$，在 $(0.8486,1.6802)$ 处取得。 -/
 theorem lemma_7_1 {s t : ℝ} (hs : s ∈ Icc 0 π) (ht : t ∈ Icc 0 π) : |fRho (3 / 4) s t| < 79 / 20 := by
-  sorry
+  obtain ⟨s0, hs0, t0, ht0, hmax⟩ := exists_isMaxOn_fRho
+  -- 最大值小于 $79/20$：边界上由第 571 行，内部驻点由表
+  have hM : fRho (3 / 4) s0 t0 < 79 / 20 := by
+    have hlt : |fRho (3 / 4) s0 t0| < 79 / 20 := by
+      rcases isMaxOn_fRho_cases hs0 ht0 hmax with h | h | h | h | h
+      · rw [h]; linarith [(fRho_edges_lt ht0).1]
+      · rw [h]; linarith [(fRho_edges_lt ht0).2.1]
+      · rw [h]; linarith [(fRho_edges_lt hs0).2.2.1]
+      · rw [h]; linarith [(fRho_edges_lt hs0).2.2.2]
+      · exact stationary_abs_fRho_lt h
+    exact lt_of_le_of_lt (le_abs_self _) hlt
+  -- 奇对称：上界也是绝对值的上界
+  exact lt_of_le_of_lt (abs_fRho_le_of_le hmax s hs t ht) hM
 
 end LinearVolumeBound
