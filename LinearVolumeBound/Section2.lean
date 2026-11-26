@@ -15,8 +15,8 @@ public import Mathlib.RingTheory.RootsOfUnity.Complex
 原稿的证明分两段：
 
 1. 第 95 至 119 行：在奇数阶单位根 $q=e^{2\pi ia/r}$ 上估计 $P_N(K;q^2)$，得式 (2.2)。用到的几何、拓扑断言是
-   Detcherry–Kalfagianni–Yang 公式（文献）、「赋平凡表示等价于删去 $B$」（作者）；式 (2.1) 由状态和的定义证出
-   （`StateSumBound.lean`），$A_r$ 是本原 $2r$ 次单位根（`aR_isPrimitiveRoot`）是文献公式的适用条件；
+   Detcherry–Kalfagianni–Yang 公式（文献）、「赋平凡表示等价于删去 $B$」（作者）；式 (2.1) 由状态和的定义加原稿第 169 行的
+   作者字段 `racah_pow_two` 证出（`StateSumBound.lean`），$A_r$ 是本原 $2r$ 次单位根（`aR_isPrimitiveRoot`）是文献公式的适用条件；
    其余（$|q^N-q^{-N}|\ge4/r$、开方吸收）是要证的定理。
 2. 第 121 至 151 行：取 $2N$ 个奇数阶节点，用 Lagrange 插值与留数定理回到 $e^{2\pi i/N}$。只用
    Garoufalidis–Lê 的系数界（文献）与复分析，全部是要证的定理。

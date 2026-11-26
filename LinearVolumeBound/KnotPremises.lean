@@ -123,8 +123,9 @@ theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waist
 
 /-! ### 纽结数据 -/
 
-/-- 一个双曲纽结 $K$ 在原稿第 2、8、9 节的证明里出现的全部对象（不透明数据）。
-钻孔后的外部 $P$ 是 $M_j$（`drillCount = j`），第 2 节的剖分就是第 9 节第五步得到的那个理想剖分。 -/
+/-- 一个双曲纽结 $K$ 在原稿第 2、8、9 节的证明里出现的全部对象：不透明数据，加上理想剖分的组合数据与两条组合约束
+（`tetFace_edges`、`face_two`）。两条约束是断言，不在两个前提结构里。状态和 $U_r$ 不是字段，由剖分数据定义
+（`KnotData.U`）。钻孔后的外部 $P$ 是 $M_j$（`drillCount = j`），第 2 节的剖分就是第 9 节第五步得到的那个理想剖分。 -/
 structure KnotData where
   /-- $P_N(K;t)=\sum_kc_{N,k}t^k$ 的系数（零标架下的约化有色 Jones 多项式，原稿第 31 行）。 -/
   coeffP : ℕ → ℤ →₀ ℂ
@@ -522,10 +523,11 @@ structure LiteraturePremises (D : KnotData) : Prop where
 /-! ### 作者的论证 -/
 
 /-- 作者的论证，本形式化未机器验证：原稿第 2、3 节里作者对文献的引用超出文献陈述的部分，以及不靠纽结理论
-证不了的断言。式 (2.1) 不在这里，`Sec2Author.stateSum_bound` 由状态和的定义证出。 -/
+证不了的断言。式 (2.1) 不在这里：`Sec2Author.stateSum_bound` 由状态和的定义加原稿第 169 行的作者字段
+`racah_pow_two` 证出。 -/
 structure Sec2Author (D : KnotData) : Prop where
   /-- 原稿第 169 行把 [5] 第 3.1 节的式子用到 $a=2^k$；[5] 原文对 $a=1$ 陈述（`Sec3Literature.racah`）。
-  求和上限照 [5] 取 $\min_jQ_j$。 -/
+  求和上限照 [5] 取 $\min_jQ_j$。它同时用在第 2 节式 (2.1) 的证明里（经 `symSixj_eq`）。 -/
   racah_pow_two : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ,
     Admissible r col → D.sixj a r col = |∑ k ∈ Finset.Icc (kMin col) (qMin col), racahTerm (stepH a r) col k|
   /-- 原稿第 109 行：「给 $B$ 的每个分支赋以 $1$ 维平凡表示等价于删去 $B$」。量词取原稿用到的范围。 -/

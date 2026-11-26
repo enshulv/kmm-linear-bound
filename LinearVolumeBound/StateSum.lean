@@ -13,7 +13,7 @@ $$TV'_r=\sum_c\frac{\prod_e|e|_c\prod_\Delta|\Delta|_c}{\prod_f|f|_c}.$$
 
 本文件只有组合定义，以及不依赖纽结数据的恒等式与计数：
 
-- `symSixj_eq`：原稿第 99 行「将每个公共三角面的权因子开方分配至两侧四面体，即得本文采用的对称 $6j$-符号规范」
+- `symSixj_eq`：原稿第 97 行「将每个公共三角面的权因子开方分配至两侧四面体，即得本文采用的对称 $6j$-符号规范」
   对单个四面体的恒等式：四面体权的模除以四个面权模的平方根，等于式 (3.1) 的显式和（上限 $\min_jQ_j$）的模。
 - `prod_faceWeight_eq`：每个面恰好是两个四面体面位的粘合时，面权模之积等于各四面体四个面权模的平方根之积。
 - `card_admissibleColorings_le`：「边着色的总方案数至多为 $r^{\#\text{边}}$」。
@@ -183,7 +183,46 @@ theorem stateSumOf_anchor :
   rw [hset, Finset.sum_pair (fun h => by simpa using congrFun h ())]
   norm_num [edgeWeight]
 
-/-- 原稿第 99 行「将每个公共三角面的权因子开方分配至两侧四面体」对整个剖分：每个面恰好是两个四面体面位的粘合、
+/-- 锚点：一个四面体（$T=1$），六条棱叠成一条边，一个面，$[n]=n$、$r=5$。可容许着色是常值 $0$ 与常值 $2$：
+常值 $0$ 的项为 $1$；常值 $2$ 的项为边权 $3$ 乘四面体权 $3/2$ 除以面权 $\theta(2,2,2)=-3$，得 $-3/2$。状态和为 $-1/2$。
+面权取绝对值时第二项变成 $+3/2$，和为 $5/2$；除以面权改成乘以面权时第二项变成 $-27/2$，和为 $-25/2$。 -/
+theorem stateSumOf_tet_anchor :
+    stateSumOf (fun (_ : Fin 1) (_ : Fin 6) => ()) (fun (_ : Fin 1) (_ : Fin 3) => ()) (fun n : ℕ => (n : ℚ)) 5 =
+      -1 / 2 := by
+  have hset : admissibleColorings (fun (_ : Fin 1) (_ : Fin 6) => ()) 5 = {fun _ => 0, fun _ => 2} := by
+    ext c
+    rw [mem_admissibleColorings]
+    simp only [Finset.mem_insert, Finset.mem_singleton]
+    constructor
+    · intro h
+      obtain ⟨h1, k, hk⟩ := h.1 ()
+      have h02 : c () = 0 ∨ c () = 2 := by omega
+      rcases h02 with h0 | h0
+      · left
+        funext u
+        exact h0
+      · right
+        funext u
+        exact h0
+    · rintro (rfl | rfl)
+      · refine ⟨fun _ => ⟨by norm_num, by norm_num⟩, fun _ => ?_⟩
+        unfold Admissible Tri
+        decide
+      · refine ⟨fun _ => ⟨by norm_num, by norm_num⟩, fun _ => ?_⟩
+        unfold Admissible Tri
+        decide
+  have hface2 : faceWeight (fun n : ℕ => (n : ℚ)) (fun _ => 2) = -3 := by
+    simp [faceWeight, qFactOf, Finset.prod_Icc_succ_top]
+    norm_num
+  have hface0 : faceWeight (fun n : ℕ => (n : ℚ)) (fun _ => 0) = 1 := by
+    simp [faceWeight, qFactOf]
+  unfold stateSumOf
+  rw [hset, Finset.sum_pair (fun h => by simpa using congrFun h ())]
+  simp only [Fintype.prod_unique]
+  rw [tetWeight_anchor.1, tetWeight_anchor.2, hface0, hface2]
+  norm_num [edgeWeight]
+
+/-- 原稿第 97 行「将每个公共三角面的权因子开方分配至两侧四面体」对整个剖分：每个面恰好是两个四面体面位的粘合、
 面位上的三条棱与面的三条边差一个排列时，面权模之积等于各四面体四个面权模的平方根之积。 -/
 theorem prod_faceWeight_eq {E F : Type*} [Fintype E] [Fintype F] {T : ℕ}
     (tetEdge : Fin T → Fin 6 → E) (tetFace : Fin T → Fin 4 → F) (faceEdge : F → Fin 3 → E)
@@ -207,7 +246,7 @@ theorem prod_faceWeight_eq {E F : Type*} [Fintype E] [Fintype F] {T : ℕ}
     rw [← htwo f, Nat.card_eq_fintype_card, Fintype.card_subtype]
   rw [Finset.prod_const, hcard, Real.sq_sqrt (abs_nonneg _)]
 
-/-! ### 原稿第 99 行：单个四面体的对称规范 -/
+/-! ### 原稿第 97 行：单个四面体的对称规范 -/
 
 /-- $r$ 为与 $a$ 互素的奇数、$n\le r-2$ 时 $[n]!\ne0$。 -/
 theorem qFact_ne_zero {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r) {n : ℕ}
@@ -274,7 +313,7 @@ theorem abs_faceWeight (h : ℝ) (x : Fin 3 → ℕ) :
   rw [abs_div, abs_mul, abs_mul, abs_pow, abs_neg, abs_one, one_pow, one_mul]
   rfl
 
-/-- 原稿第 99 行「将每个公共三角面的权因子开方分配至两侧四面体，即得本文采用的对称 $6j$-符号规范 [6, 第 2 节]」：
+/-- 原稿第 97 行「将每个公共三角面的权因子开方分配至两侧四面体，即得本文采用的对称 $6j$-符号规范 [6, 第 2 节]」：
 可容许着色的四面体权的模除以四个面权模的平方根，等于式 (3.1) 的显式和（上限 $\min_jQ_j$）的模。 -/
 theorem symSixj_eq {a r : ℕ} (ha : 1 ≤ a) (hr : Odd r) (hr3 : 3 ≤ r) (hcop : Nat.Coprime a r)
     {c : Fin 6 → ℕ} (hc : Admissible r c) :
