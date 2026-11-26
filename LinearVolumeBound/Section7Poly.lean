@@ -15,7 +15,7 @@ $\rho=3/4$ 时 $\lvert F_\rho\rvert<79/20$。本文件写引理证明的前半�
 4. 第 534 至 541 行：用 $Q=0$ 降次、结式，得八次多项式 $R(w)$。
 5. 第 543 行：$w$ 的取值范围、Descartes 符号法则、两个开区间内各恰有一根。
 
-表、Taylor 余项、四条边界与引理 7.1 本身在 `Section7Lemma.lean`。证明全部留 `sorry`。
+表、Taylor 余项、四条边界与引理 7.1 本身在 `Section7Lemma.lean`。本文件的陈述均已证明。
 
 记号：原稿第 522 行的 $U$、$V$、$w$、$b$、$Q$ 只在本节使用。第 6 节第 452 行另有一个 $Q(s,t)$，第 460 行另有
 $U=\Lambda(\pi/6)$，Lean 里分别叫 `quadQ`（本节）与 `piEndQ`（第 6 节），第 6 节的 $U$ 直接写 `lobachevsky (π / 6)`。
@@ -477,7 +477,7 @@ theorem not_isLocalMin_fRho {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t =
 由 $\Lambda_\rho'(x)=-\frac12\log(\delta+4\rho\sin^2 x)$，偏导为零给出 $U=(w^2-\delta)/\rho$，$Q:=\rho wb^2-w^2b+\delta=0$。」 -/
 
 /-- 第 522 行：$\Lambda_\rho'(x)=-\frac12\log((1-\rho)^2+4\rho\sin^2x)$，$0\le\rho<1$。
-原稿没有给推导；逐项求导后 $\sum_n\rho^n\cos(2nx)=\operatorname{Re}\frac{\rho e^{2ix}}{1-\rho e^{2ix}}$ 积分即得，
+原稿第 522 行只给公式。证明逐项求导，所得级数的和由复对数级数取实部得到（`s7a_hasSum_cos_series`），
 $1-2\rho\cos2x+\rho^2=(1-\rho)^2+4\rho\sin^2x$。 -/
 theorem hasDerivAt_lobachevskyRho {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
     HasDerivAt (lobachevskyRho ρ)
@@ -628,22 +628,69 @@ theorem triangle_sides {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π) 
     rw [← e3, show 4 * Real.sin (π - s - t) ^ 2 = (2 * Real.sin (π - s - t)) ^ 2 by ring,
       Real.sqrt_sq (by positivity)]
 
+/-- 第 528 行的余弦定理（三角形形式）：边 $2\sin s$、$2\sin t$ 的夹角为 $\pi-s-t$，对边为 $2\sin(\pi-s-t)$，
+故 $w=U+V-2\sqrt U\sqrt V\cos(\pi-s-t)$。由和角公式与 $\sin^2+\cos^2=1$ 化为三角恒等式。 -/
+theorem s7a_triangle_law_cos {s t U V w : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
+    (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t) :
+    w = U + V - 2 * Real.sqrt U * Real.sqrt V * Real.cos (π - s - t) := by
+  obtain ⟨hsU, hsV, -⟩ := triangle_sides hs ht hst
+  rw [← hU] at hsU
+  rw [← hV] at hsV
+  rw [hw, hsU, hsV, hU, hV]
+  unfold wSt
+  rw [show π - s - t = π - (s + t) by ring, Real.cos_pi_sub, Real.sin_add, Real.cos_add]
+  linear_combination 4 * Real.sin s ^ 2 * Real.sin_sq_add_cos_sq t +
+    4 * Real.sin t ^ 2 * Real.sin_sq_add_cos_sq s
+
+/-- 第 531 行的 Heron 面积公式：内角 $s,t,\pi-s-t$、边 $\sqrt U,\sqrt V,\sqrt w$ 的三角形，面积
+$S=\tfrac12\sqrt U\sqrt V\sin(\pi-s-t)$ 满足 $16S^2=2UV+2Uw+2Vw-U^2-V^2-w^2$。
+原文（第 531 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
+theorem heron_area_sq {s t U V w S : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
+    (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t)
+    (hS : S = 1 / 2 * Real.sqrt U * Real.sqrt V * Real.sin (π - s - t)) :
+    16 * S ^ 2 = 2 * U * V + 2 * U * w + 2 * V * w - U ^ 2 - V ^ 2 - w ^ 2 := by
+  have hcos := s7a_triangle_law_cos hs ht hst hU hV hw
+  have hU2 : Real.sqrt U ^ 2 = U := Real.sq_sqrt (by rw [hU]; positivity)
+  have hV2 : Real.sqrt V ^ 2 = V := Real.sq_sqrt (by rw [hV]; positivity)
+  have hpy := Real.sin_sq_add_cos_sq (π - s - t)
+  rw [hS, hcos]
+  linear_combination (4 * Real.sqrt U ^ 2 * Real.sqrt V ^ 2) * hpy +
+    (4 * Real.sqrt V ^ 2) * hU2 + (4 * U) * hV2
+
+/-- 第 531 行「面积 $=$ 三边积 $/4$」：$S=\frac12\sqrt U\sqrt V\sin(\pi-s-t)=\sqrt U\sqrt V\sqrt w/4$。
+外接圆半径为 $1$ 时边长为对角正弦的二倍，由正弦定理（`triangle_sides`）推出。
+原文（第 531 行）：「将 Heron 面积公式与三边积除以 $4$ 相等化简，得 $P=0$。」 -/
+theorem area_eq_prod_div_four {s t U V w S : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π)
+    (hU : U = 4 * Real.sin s ^ 2) (hV : V = 4 * Real.sin t ^ 2) (hw : w = wSt s t)
+    (hS : S = 1 / 2 * Real.sqrt U * Real.sqrt V * Real.sin (π - s - t)) :
+    S = Real.sqrt U * Real.sqrt V * Real.sqrt w / 4 := by
+  obtain ⟨hsU, hsV, hsw⟩ := triangle_sides hs ht hst
+  rw [← hU] at hsU
+  rw [← hV] at hsV
+  rw [← hw] at hsw
+  rw [hS, hsU, hsV, hsw]
+  ring
+
+/-- 代数步：$S=abc/4$ 且 $16S^2$ 等于 Heron 式时，$P(U,V,w)=0$（$a^2=U$、$b^2=V$、$c^2=w$）。 -/
+theorem s7a_heronP_of_area {U V w S a b c : ℝ}
+    (h1 : 16 * S ^ 2 = 2 * U * V + 2 * U * w + 2 * V * w - U ^ 2 - V ^ 2 - w ^ 2)
+    (h2 : S = a * b * c / 4) (hU : a ^ 2 = U) (hV : b ^ 2 = V) (hw : c ^ 2 = w) :
+    heronP U V w = 0 := by
+  subst hU hV hw h2
+  unfold heronP
+  linear_combination (-1 : ℝ) * h1
+
 /-- 第 531 行：$P(U,V,w)=0$（Heron 面积公式与「面积 $=$ 三边积 $/4$」相等）。sympy 核得这个式子对一切实数 $s,t$
 都成立；这里照原稿只在三角形情形陈述。 -/
 theorem heronP_sin_eq_zero {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t < π) :
     heronP (4 * Real.sin s ^ 2) (4 * Real.sin t ^ 2) (wSt s t) = 0 := by
-  -- 恒等式对一切实数 $s,t$ 成立，三角形前提用不到
-  unfold heronP wSt
-  rw [Real.sin_add]
-  have h1 := Real.sin_sq_add_cos_sq s
-  have h2 := Real.sin_sq_add_cos_sq t
-  -- 系数由 sympy 对理想 $(\sin^2s+\cos^2s-1,\sin^2t+\cos^2t-1)$ 作约化求得
-  linear_combination
-    (-48 * Real.sin s ^ 2 * Real.sin t ^ 4 - 96 * Real.sin s ^ 2 * Real.sin t ^ 2 * Real.cos t ^ 2 +
-      32 * Real.sin s ^ 2 * Real.sin t ^ 2 - 64 * Real.sin s * Real.sin t ^ 3 * Real.cos s * Real.cos t -
-      16 * Real.sin t ^ 4 * Real.cos s ^ 2 + 16 * Real.sin t ^ 4) * h1 +
-    (48 * Real.sin s ^ 4 * Real.sin t ^ 2 - 16 * Real.sin s ^ 4 * Real.cos t ^ 2 + 16 * Real.sin s ^ 4 -
-      64 * Real.sin s ^ 3 * Real.sin t * Real.cos s * Real.cos t - 64 * Real.sin s ^ 2 * Real.sin t ^ 2) * h2
+  -- 同一三角形的面积 $S$ 两次表出：Heron 式给 $16S^2$，「面积 $=$ 三边积 $/4$」给 $S=\sqrt U\sqrt V\sqrt w/4$
+  obtain ⟨S, hS⟩ : ∃ S : ℝ, S = 1 / 2 * Real.sqrt (4 * Real.sin s ^ 2) * Real.sqrt (4 * Real.sin t ^ 2) *
+      Real.sin (π - s - t) := ⟨_, rfl⟩
+  have hA := heron_area_sq hs ht hst rfl rfl rfl hS
+  have hB := area_eq_prod_div_four hs ht hst rfl rfl rfl hS
+  exact s7a_heronP_of_area hA hB (Real.sq_sqrt (by positivity)) (Real.sq_sqrt (by positivity))
+    (Real.sq_sqrt (by unfold wSt; positivity))
 
 /-! ### 第 534 至 541 行：降次与结式
 
