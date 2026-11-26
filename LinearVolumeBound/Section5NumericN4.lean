@@ -4,7 +4,7 @@ public import LinearVolumeBound.Section5NumericCore
 public import LinearVolumeBound.Section5Defs
 
 /-!
-# 第 5 节命题 5.1(3) 的数值辅助（阶段 5·5C 数值批次 N4，前缀 `s5n4_`）
+# 第 5 节命题 5.1(3) 的数值辅助：三角函数与 $\Lambda$ 的有理界（辅助引理名以 `s5n4_` 开头）
 
 供 `Section5Band.lean` 使用，三类内容：
 

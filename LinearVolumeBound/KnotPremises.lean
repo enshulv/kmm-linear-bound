@@ -2,7 +2,10 @@ module
 
 public import LinearVolumeBound.HyperboloidModel
 public import LinearVolumeBound.RacahSum
+public import LinearVolumeBound.StateSum
+public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LinearVolumeBound.Section9Packing
+public import LinearVolumeBound.GeomStandardDefs
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Data.Fintype.Pi
@@ -11,36 +14,50 @@ public import Mathlib.Data.Fintype.Pi
 # 纽结数据与两个前提结构
 
 本项目没有纽结、有色 Jones 多项式、Turaev–Viro 不变量、双曲流形的定义。一个双曲纽结 $K$ 在原稿证明里出现的
-全部对象，由 `KnotData` 的字段承载（不透明数据）。关于这些对象的断言分两类，各写成一个前提结构：
+全部对象，由 `KnotData` 的字段承载：多数是不透明数据；第 2 节的理想剖分是组合数据（四面体、边、面及其关联），
+状态和 $U_r$ 由剖分数据定义（`KnotData.U`，用 `StateSum.lean` 的 `stateSumOf`）。剖分的两条组合约束 `tetFace_edges`、
+`face_two` 是 `KnotData` 的字段，不在下面任何一个前提结构里。关于这些对象的前提分三类：
 
-- `LiteraturePremises`：原稿引用的文献定理。每个字段的文档注释写出处与原稿行号。
-- `AuthorArgumentsUnverified`：作者的论证，本形式化未机器验证。包括作者自己的几何、拓扑、组合论证，
-  以及作者对钻孔过程、网、剖分的构造本身。每个字段的文档注释写原稿行号与原文。
+- 文献定理：原稿引用的文献里的定理，每个字段对应一个具体定理，注释写出处与原稿行号。放在 `Sec2Literature`、
+  `Sec3Literature`、`GeomLiterature`，打包为 `LiteraturePremises`。
+- 标准事实：教科书里的一般结果（Gauss–Bonnet 公式、直角球面三角形的边角关系、小圆的弧长与测地曲率、球冠面积、
+  Euler 公式的推论、晶格覆盖半径与外接圆半径、Poincaré 距离公式等），按一般形式陈述，注释写「标准事实」与一个出处。
+  第 8、9 节的标准事实是结构 `GeomStandard`，作为字段 `std` 放在 `GeomLiterature` 里。原稿套用它们算出的具体式子
+  （例如透镜面积 $O$）不是前提，写成定理照原稿的步骤推出。
+- 作者未形式化的论证：作者自己的几何、拓扑、组合论证，以及作者对钻孔过程、网、剖分的构造本身，本形式化未机器验证。
+  放在 `Sec2Author`、`GeomAuthor`，打包为 `AuthorArgumentsUnverified`；每个字段的注释写原稿行号与原文。
 
-不需要纽结理论与双曲几何就能证的断言不进这两个结构，写成要证的定理（`Section2.lean`、`HyperboloidModel.lean`、
-`Proposition91.lean`）。主定理以两个结构为前提，不用全局 `axiom`。
+作者写出了推导、且推导不靠纽结理论与双曲几何的断言，写成定理，从前提照原稿的步骤推出（`Section2.lean`、
+`HyperboloidModel.lean`、`Proposition91.lean`）。主定理以这些结构为前提，不用全局 `axiom`。
+文献字段哪些核过原文、哪些只核到转述，见〈文献定理〉一节的说明。
 
 ## 数据的组织
 
-- 第 2 节：$P_N(K;t)$ 的系数、$U_r(P;q)$、多色与未约化 Jones 值、对称量子 $6j$-符号的模、剖分的四面体数 $T$。
-  $U_r$、Jones 值、$6j$ 都以 $(a,r)$ 为下标，$q=e^{2\pi ia/r}$。
+- 第 2 节：$P_N(K;t)$ 的系数、多色与未约化 Jones 值、对称量子 $6j$-符号的模、理想剖分（四面体数 $T$、边、面、
+  四面体的棱与面、面的边）。$U_r(P;q)$ 不是数据，由剖分定义（`KnotData.U`）。$U_r$、Jones 值、$6j$ 都以 $(a,r)$ 为下标，
+  $q=e^{2\pi ia/r}$。
 - 第 9 节第一步：钻孔序列 $M_0=S^3\setminus K,\ M_1,\ldots,M_j=P$ 的体积、尖点数、所钻测地线长度与管半径。
   $V_K$ 定义为 $M_0$ 的体积（`volK`）。
 - 引理 8.1：每次钻孔时测地线的提升轴对、螺旋元的位移；Klein 群、其元素、交换关系与位移（只为陈述 Margulis 数）。
 - 第 9 节第二至五步：尖点、网点、邻点在 Poincaré 球模型里的坐标、核心体积、深尖点体积、剖分计数。
 - 定性的中间断言（「顶层极限球间距至少为 $s$」「网覆盖」「Delaunay 分解存在」等）用不透明命题字段表示，
   两个前提结构只断言它们之间的推出关系；数值部分由第 8、9 节已证的定理接上。
+- 第 9 节第二步的顶层网点由数据 `latH`、`latTau` 与腰长确定（`topLattice`），平面覆盖半径 `planarCovSq` 是它的覆盖半径。
+- 第 9 节第四步的球面对象：球冠与面积测度是具体定义（`GeomStandardDefs.lean`），透镜的外转角、弧长、测地曲率积分
+  与直角三角形的角是数据（`lensExt` 等）。第五步的混合剖分由四面体与它们的角落在哪个顶点（`cornerAt`）表示。
 
 ## 约定值
 
 - `laurentEval` 用整数次幂 `t ^ k`，$t=0$ 时 $0^{k}$ 对负 $k$ 按约定取 $0$；本项目只在 $t=e^{i\phi}\ne0$ 处求值。
-- `excEdgeCount` 对有序对计数再除以 2，用自然数除法；距离对称（由 `poincare_distance` 推出），有序对个数为偶数，不截断。
+- `excEdgeCount` 对有序对计数再除以 2，用自然数除法；距离对称（由 `GeomStandard.poincare_distance` 推出），
+  有序对个数为偶数，不截断。
 - `jN 0` 与 `LLe` 里的 $2\pi/N$：$N=0$ 时 $2\pi i/0=0$、$2\pi/0=0$；命题 2.1 只对 $N\ge1$ 陈述，`LLe` 只看充分大的 $N$。
 - `stepH a 0 = 0`（除以 0）：所有用到 `stepH` 的陈述都要求 $r\ge3$ 或 $r$ 充分大。
 - `poincare_distance` 的根号：$\|x\|>1$ 时 `Real.sqrt` 对负数取 0、再除以 0 得 0；`nbr_norm` 给出 $\|x\|\le\tanh s<1$，
   证明链只在这个范围里用它。
 - `nbrAngle` 遇零向量时 `InnerProductGeometry.angle` 取 $\pi/2$；`nbr_norm` 给出邻点坐标的模为正，证明链只在这时用它。
-- `planar_cover` 里 $\lfloor H/a\rfloor=0$ 时除以 0；`reduced_basis` 与 `row_count_and_spacing` 给出 $\lfloor H/a\rfloor\ge2$。
+- `topLattice` 与 `planar_cover` 里 $\lfloor H/a\rfloor=0$ 时除以 0；`reduced_basis` 与 `row_count_and_spacing`
+  给出 $\lfloor H/a\rfloor\ge2$。`planarCovSq` 用 `covRadSq` 的约定值（见 `GeomStandardDefs.lean`），晶格有有限覆盖半径，不起作用。
 - `gN`（`Section2.lean`）在 $z=-1$ 处除以 0；它的陈述只在 $|z|<\rho\le1$ 的圆盘上用 $G_N$。
 
 ## 两处建模预设
@@ -121,8 +138,9 @@ theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waist
 
 /-! ### 纽结数据 -/
 
-/-- 一个双曲纽结 $K$ 在原稿第 2、8、9 节的证明里出现的全部对象（不透明数据）。
-钻孔后的外部 $P$ 是 $M_j$（`drillCount = j`），第 2 节的剖分就是第 9 节第五步得到的那个理想剖分。 -/
+/-- 一个双曲纽结 $K$ 在原稿第 2、8、9 节的证明里出现的全部对象：不透明数据，加上理想剖分的组合数据与两条组合约束
+（`tetFace_edges`、`face_two`）。两条约束是断言，不在两个前提结构里。状态和 $U_r$ 不是字段，由剖分数据定义
+（`KnotData.U`）。钻孔后的外部 $P$ 是 $M_j$（`drillCount = j`），第 2 节的剖分就是第 9 节第五步得到的那个理想剖分。 -/
 structure KnotData where
   /-- $P_N(K;t)=\sum_kc_{N,k}t^k$ 的系数（零标架下的约化有色 Jones 多项式，原稿第 31 行）。 -/
   coeffP : ℕ → ℤ →₀ ℂ
@@ -132,8 +150,22 @@ structure KnotData where
   nB : ℕ
   /-- $P$ 的拓扑理想剖分的四面体数 $T$（原稿第 81 行）。 -/
   T : ℕ
-  /-- 偶色 Turaev–Viro 状态和 $U_r(P;q)$（原稿第 97 行）。 -/
-  U : ℕ → ℕ → ℂ
+  /-- 理想剖分的边。 -/
+  Edge : Type
+  [edgeFintype : Fintype Edge]
+  /-- 理想剖分的面。 -/
+  Face : Type
+  [faceFintype : Fintype Face]
+  /-- 第 $t$ 个四面体的六条棱，编号同 `faceSum`：四个面是 $(0,1,2)$、$(0,4,5)$、$(1,3,5)$、$(2,3,4)$。 -/
+  tetEdge : Fin T → Fin 6 → Edge
+  /-- 第 $t$ 个四面体的第 $i$ 个面，面的编号同 `faceEdgeList`。 -/
+  tetFace : Fin T → Fin 4 → Face
+  /-- 每个面的三条边。 -/
+  faceEdge : Face → Fin 3 → Edge
+  /-- 四面体第 $i$ 个面位上的三条棱，就是那个面的三条边（相差一个排列）。 -/
+  tetFace_edges : ∀ t i, ∃ σ : Equiv.Perm (Fin 3), ∀ j, faceEdge (tetFace t i) (σ j) = tetEdge t (faceEdgeList i j)
+  /-- 理想剖分由四面体的面两两粘合而成：每个面恰好是两个四面体面位。 -/
+  face_two : ∀ f, Nat.card {p : Fin T × Fin 4 // tetFace p.1 p.2 = f} = 2
   /-- 未约化多色 Jones 多项式在 $q^2$ 处的值 $J_{K\cup B,\mathbf i}(q^2)$；分支 0 是 $K$（原稿第 106 行）。 -/
   Jmulti : ℕ → ℕ → (Fin (nB + 1) → ℕ) → ℂ
   /-- 只给 $K$ 赋色 $N$ 的未约化有色 Jones 值（原稿第 109 行）。 -/
@@ -148,6 +180,8 @@ structure KnotData where
   len : ℕ → ℝ
   /-- 第 $i$ 次钻去的闭测地线的最大嵌入管半径 $R_i$。 -/
   tube : ℕ → ℝ
+  /-- 「第 $i$ 次钻去的闭测地线是简单的」。 -/
+  drillSimple : ℕ → Prop
   /-- 第 $i$ 次钻孔时，该测地线的两条不同提升轴构成的轴对。 -/
   LiftPair : ℕ → Type
   /-- 两轴半距 $r$。 -/
@@ -193,8 +227,6 @@ structure KnotData where
   latH : Cusp → ℝ
   /-- 同上的 $\tau$。 -/
   latTau : Cusp → ℝ
-  /-- 顶层网点的平面覆盖半径的平方（原稿第 706 至 709 行）。 -/
-  planarCovSq : Cusp → ℝ
   /-- 每个尖点商截面的顶层网点数。 -/
   topCount : Cusp → ℕ
   /-- 商流形里的有限网点。 -/
@@ -215,16 +247,45 @@ structure KnotData where
   chainCount : NetPt → ℕ
   /-- 各连通分量的点数。 -/
   chainSize : ∀ v, Fin (chainCount v) → ℕ
-  /-- 两个半径 $\alpha$ 的球冠在冠心角距 $\vartheta$ 时的重叠面积。 -/
+  /-- 两个角半径 $\alpha$ 的球冠在冠心角距 $\vartheta$ 时的重叠面积。 -/
   capOverlap : ℝ → ℝ
+  /-- 冠心角距 $\vartheta$ 时，两球冠的交集（球面透镜）两个角点处各自的外转角。 -/
+  lensExt : ℝ → ℝ
+  /-- 同一透镜每段边界小圆弧对其圆心（冠心）的张角。 -/
+  lensArc : ℝ → ℝ
+  /-- 同一透镜每段边界弧的弧长。 -/
+  lensArcLen : ℝ → ℝ
+  /-- 同一透镜每段边界弧的测地曲率积分 $\int\kappa_g\,ds$。 -/
+  lensArcCurv : ℝ → ℝ
+  /-- 直角球面三角形（冠心、透镜角点、两冠心连线的中点）在透镜角点处的角。 -/
+  lensHalfCorner : ℝ → ℝ
+  /-- 同一直角球面三角形在冠心处的角。 -/
+  lensHalfCenter : ℝ → ℝ
   /-- 核心体积 $\operatorname{Vol}(D_v\cap B(v,L))$。 -/
   coreVol : NetPt → ℝ
   /-- 尖点高度 $z_+$ 以上的深部体积。 -/
   deepVol : Cusp → ℝ
-  /-- 混合剖分的四面体数 $M$。 -/
-  mixedTetra : ℕ
+  /-- 混合剖分的四面体（商流形里）。 -/
+  Tet : Type
+  [tetFintype : Fintype Tet]
+  /-- 四面体的第 $i$ 个角落在哪个顶点：有限网点（`Sum.inl`）或某个尖点的理想顶点（`Sum.inr`）。 -/
+  cornerAt : Tet → Fin 4 → NetPt ⊕ Cusp
+  /-- 有限网点 $v$ 的链环（$v$ 周围的球面三角剖分）的顶点数。 -/
+  linkVerts : NetPt → ℕ
+  /-- 尖点的链环（理想顶点周围的环面三角剖分）的顶点数。 -/
+  cuspLinkVerts : Cusp → ℕ
+  /-- 「存在 $p$ 个顶点、$f$ 个三角形的二维球面三角剖分」（不透明谓词）。 -/
+  IsSphereTriangulation : ℕ → ℕ → Prop
+  /-- 「存在 $p$ 个顶点、$f$ 个三角形的环面三角剖分」（不透明谓词）。 -/
+  IsTorusTriangulation : ℕ → ℕ → Prop
   /-- 骨架坍缩后几乎单骨架的真顶点数。 -/
   trueVerts : ℕ
+  /-- $P$（的紧核）的复杂度 $c(P)$：单 spine 的最少真顶点数（Martelli 的记号）。 -/
+  complexity : ℕ
+  /-- $c^{\rm alm}(P)$：几乎单 spine 的最少真顶点数。 -/
+  complexityAlm : ℕ
+  /-- $P$ 的理想剖分的最少四面体数。 -/
+  minIdealTets : ℕ
   /-- 「普适覆盖中不同顶层极限球间距至少为 $s$，极限球内部不交」（原稿第 704 行）。 -/
   topSep : Prop
   /-- 「整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」（原稿第 714 行）。 -/
@@ -254,7 +315,9 @@ structure KnotData where
   /-- 「骨架坍缩所得的多面体是 $P$ 的几乎单 spine，真顶点数为 `trueVerts`」（原稿第 768 行）。 -/
   isSpine : Prop
 
-attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype
+attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype KnotData.tetFintype
+
+attribute [instance] KnotData.edgeFintype KnotData.faceFintype
 
 
 /-! ### 与纽结数据无关的通用定义（便于锚定）
@@ -346,6 +409,13 @@ theorem excEdgeCountOf_anchor : excEdgeCountOf anchorDist (1 / 2) = 1 := by
   simp only [Fin.sum_univ_three]
   norm_num [anchorDist]
 
+/-- 锚点：阈值取 $1/10$，点对 $(0,1)$ 的距离恰为阈值，不算例外点对（「距离严格小于 $s$」），计数为 $0$。 -/
+theorem excEdgeCountOf_boundary_anchor : excEdgeCountOf anchorDist (1 / 10) = 0 := by
+  unfold excEdgeCountOf
+  rw [Finset.card_filter, Fintype.sum_prod_type]
+  simp only [Fin.sum_univ_three]
+  norm_num [anchorDist]
+
 /-- 锚点用的位移：元素 `true` 位移 $1$，`false` 位移 $2$；只有相同元素交换。 -/
 def anchorDisp (g : Bool) (_ : Unit) : ℝ := if g then 1 else 2
 
@@ -398,6 +468,10 @@ def volK : ℝ := D.vol 0
 /-- $j_N(K)=P_N(K;e^{2\pi i/N})$（原稿第 34 行）。 -/
 noncomputable def jN (N : ℕ) : ℂ := jNOf D.coeffP N
 
+/-- 偶色 Turaev–Viro 状态和 $U_r(P;q)$，$q=e^{2\pi ia/r}$（原稿第 97 行）：[6] 定义 2.8 的状态和取 `D` 的理想剖分，
+量子整数 $[n]=(q^n-q^{-n})/(q-q^{-1})$。 -/
+noncomputable def U (a r : ℕ) : ℂ := stateSumOf D.tetEdge D.faceEdge (qBracket (qOf a r)) r
+
 /-- 外部 $P=M_j$ 的基本群。 -/
 def groupP : D.Kl := D.groupM D.drillCount
 
@@ -414,11 +488,57 @@ noncomputable def nbrAngle {v : D.NetPt} (h₁ h₂ : D.Nbr v) : ℝ :=
 /-- 例外边数：距离严格小于 $s$ 的邻点对数（原稿第 736 行）。 -/
 noncomputable def excEdgeCount (v : D.NetPt) : ℕ := excEdgeCountOf (fun h₁ h₂ : D.Nbr v => D.nbrDist h₁ h₂) sepS
 
+/-- 原稿第 706 行「调整整数 $i\pmod n$……必可在长 $p/2$ 的闭弧内选得使其距 $p\mathbb Z$ 之距离 $u\in[p/4,p/2]$」：
+整数 $i<n$ 满足这个条件（$p=W/3$，$n=\lfloor H/a\rfloor$）。 -/
+def TopShiftOK (c : D.Cusp) (i : ℕ) : Prop :=
+  i < (⌊D.latH c / latA⌋).toNat ∧ ∃ m : ℤ,
+    D.waist / 3 / 4 ≤ |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+        i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ∧
+    |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+        i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ≤ D.waist / 3 / 2
+
+open Classical in
+/-- 构造里选定的整数 $i$：有满足 `TopShiftOK` 的 $i$ 时取其中一个，否则取 $0$。 -/
+noncomputable def topShift (c : D.Cusp) : ℕ := if h : ∃ i, D.TopShiftOK c i then Classical.choose h else 0
+
+/-- 尖点 $c$ 的顶层网点在高度 $1$ 的平坦平面里的提升：超晶格，基为 $(p,0)$ 与 $((\tau+ip)/n,H/n)$
+（原稿第 706 行），$i$ 取 `topShift c`。 -/
+noncomputable def topLattice (c : D.Cusp) : Set (ℝ × ℝ) :=
+  latticeOf (D.waist / 3, 0)
+    (D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+        D.topShift c * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)),
+      D.latH c / ((⌊D.latH c / latA⌋).toNat : ℝ))
+
+/-- 顶层网点的平面覆盖半径的平方（原稿第 706 至 709 行）。 -/
+noncomputable def planarCovSq (c : D.Cusp) : ℝ := covRadSq (D.topLattice c)
+
+/-- 混合剖分的四面体数 $M$。 -/
+def mixedTetra : ℕ := Fintype.card D.Tet
+
+open Classical in
+/-- 有限网点 $v$ 处的四面体角数（按入射重数计，同一四面体的几个角可落在同一点），即 $v$ 的链环的三角形数。 -/
+noncomputable def linkTris (v : D.NetPt) : ℕ :=
+  (Finset.univ.filter fun x : D.Tet × Fin 4 => D.cornerAt x.1 x.2 = Sum.inl v).card
+
+open Classical in
+/-- 尖点 $c$ 的理想顶点处的四面体角数，即该尖点链环的三角形数。 -/
+noncomputable def cuspLinkTris (c : D.Cusp) : ℕ :=
+  (Finset.univ.filter fun x : D.Tet × Fin 4 => D.cornerAt x.1 x.2 = Sum.inr c).card
+
+/-- 含理想顶点的四面体个数。 -/
+noncomputable def idealTetCount : ℕ :=
+  (Finset.univ.filter fun t : D.Tet => ∃ i, (D.cornerAt t i).isRight).card
+
+/-- 四面体 $t$ 落在理想顶点的角数。 -/
+def idealCorners (t : D.Tet) : ℕ := (Finset.univ.filter fun i : Fin 4 => (D.cornerAt t i).isRight).card
+
 end KnotData
 
 /-! ### 前提里用到的谓词 -/
 
-/-- 群 $G$ 的 Margulis 数至少为 $\mu$。 -/
+/-- 群 $G$ 的 Margulis 数至少为 $\mu$，用位移形式（原稿第 599 行的说法）：两个不交换元素在任一点的位移不同时小于 $\mu$。
+文献（Futer–Purcell–Schleimer 定义 1.4）用薄部形式：$\epsilon$-薄部的每个分支是管或尖点。位移形式由薄部形式推出：
+两元在 $x$ 处位移都小于 $\epsilon<\mu(M)$ 时，它们都保持薄部原像里含 $x$ 的分支，该分支的稳定子是阿贝尔群，所以两元交换。 -/
 def MargulisAt (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
   MargulisAtOf (fun g h : D.KlElt G => D.KlComm g h) (fun g x => D.KlDisp g x) μ
 
@@ -429,22 +549,97 @@ def ShortCommute (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
 /-- 命题 2.1 对一个固定的 $a$ 的假设，取 `D.sixj`。 -/
 def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : Prop := SixjBoundAtOf D.sixj c a Ca ba r₀
 
+/-! ### 标准事实
+
+教科书里的一般结果，按一般形式陈述；每个字段的注释写「标准事实」与一个出处。原稿套用这些结果算出的具体式子
+（覆盖半径公式代入参数、透镜面积、球冠并的面积估计、四面体角的双计数）不在这里，写成 `Proposition91.lean` 里的定理，
+从这些字段照原稿的步骤推出。平面晶格与单位球面的具体对象见 `GeomStandardDefs.lean`。球面透镜没有在 Lean 里构造，
+以 `KnotData` 的数据（`lensExt`、`lensArc` 等）代表，字段断言 Gauss–Bonnet 公式、边角关系、小圆的弧长与测地曲率对这些
+数据成立；透镜面积 $O$ 不在任何字段里，由 `lens_overlap` 推出。三角剖分以不透明谓词 `IsSphereTriangulation`、
+`IsTorusTriangulation` 代表，这里只写面数公式的一般形式，「链环是这样的三角剖分」是作者字段。 -/
+
+/-- 第 8、9 节用到的标准事实。 -/
+structure GeomStandard (D : KnotData) : Prop where
+  /-- 标准事实（平面晶格的覆盖半径）：以 $b_1,b_2$ 为基的平面晶格沿对角线 $b_1b_2$ 剖分成全等三角形，平面上每一点落在
+  某个三角形里，到它的某个顶点的距离不超过外接圆半径，所以覆盖半径不超过三角形 $(0,b_1,b_2)$ 的外接圆半径。
+  对任意基成立，不要求三角形不钝；三角形不钝时等号成立（Delaunay 三角形）。出处：J. H. Conway, N. J. A. Sloane,
+  *Sphere Packings, Lattices and Groups*，第 2 章（覆盖半径与 Delaunay 胞的外接球），节号待查。
+  `lattice_covers_circumradius` 另有 Lean 证明，只供玩具模型用。 -/
+  lattice_cover : ∀ b₁ b₂ : ℝ × ℝ, b₁.1 * b₂.2 - b₁.2 * b₂.1 ≠ 0 →
+    CoversWithin (latticeOf b₁ b₂) (triCircumRadSq b₁ b₂)
+  /-- 标准事实：单位球面的面积为 $4\pi$（`sphereArea_univ` 已证）。 -/
+  sphere_area : sphereArea Set.univ = ENNReal.ofReal (4 * π)
+  /-- 标准事实：单位球面上的球冠面积公式，与纽结数据无关，见 `SphereCapArea`。 -/
+  sphere_cap : SphereCapArea
+  /-- 标准事实：冠心角距不小于 $2\alpha$ 的两个角半径 $\alpha$ 的球冠内部不交，交集面积为 $0$（球面距离的三角不等式；
+  `sphCap_inter_eq_empty` 已证）。 -/
+  cap_inter_null : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 ≤ α →
+    2 * α ≤ InnerProductGeometry.angle e f → sphereArea (sphCap e α ∩ sphCap f α) = 0
+  /-- 标准事实（面积在旋转下不变）：两个角半径 $\alpha=\arcsin U$ 的球冠的交集面积只依赖冠心角距，
+  这个函数就是 `capOverlap`。出处：球面面积测度的旋转不变性，见 W. Rudin, *Real and Complex Analysis*，第 8 章，节号待查。 -/
+  cap_inter_eq : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 →
+    sphereArea (sphCap e (Real.arcsin capU) ∩ sphCap f (Real.arcsin capU)) =
+      ENNReal.ofReal (D.capOverlap (InnerProductGeometry.angle e f))
+  /-- 两个全等球冠的重叠面积随冠心角距单调不增（原稿第 744 行「两球冠在冠心距 $2\beta$ 处重叠面积最大」，
+  原稿只断言、没写理由）。按标准事实对待：由透镜面积公式对冠心角距求导可验证；出处待查。 -/
+  cap_overlap_antitone : ∀ ϑ₁ ϑ₂ : ℝ, 0 ≤ ϑ₁ → ϑ₁ ≤ ϑ₂ → ϑ₂ ≤ π → D.capOverlap ϑ₂ ≤ D.capOverlap ϑ₁
+  /-- 标准事实（Gauss–Bonnet 公式，单位球面上 $K=1$）：单连通区域的面积、边界测地曲率积分与各角外转角之和为 $2\pi$。
+  这里用于冠心角距 $\vartheta\in(0,2\alpha)$ 时两球冠的交集：边界是两段小圆弧，有两个角点。出处：M. P. do Carmo,
+  *Differential Geometry of Curves and Surfaces*，第 4-5 节（Gauss–Bonnet 定理）。 -/
+  gauss_bonnet_lens : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    D.capOverlap ϑ + 2 * D.lensArcCurv ϑ + 2 * D.lensExt ϑ = 2 * π
+  /-- 标准事实：单位球面上角半径 $\alpha$ 的小圆是半径 $\sin\alpha$ 的圆，张角 $\varphi$ 的弧长为 $\varphi\sin\alpha$。
+  出处同上，第 4-4 节（节号待查）。 -/
+  small_circle_length : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    D.lensArcLen ϑ = Real.sin (Real.arcsin capU) * D.lensArc ϑ
+  /-- 标准事实：单位球面上角半径 $\alpha$ 的小圆的测地曲率恒为 $\cot\alpha$，所以弧上的测地曲率积分等于 $\cot\alpha$ 乘弧长。
+  出处同上，第 4-4 节（节号待查）。 -/
+  small_circle_curvature : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    D.lensArcCurv ϑ = Real.cos (Real.arcsin capU) / Real.sin (Real.arcsin capU) * D.lensArcLen ϑ
+  /-- 标准事实（直角球面三角形的边角关系，Napier 法则）：斜边 $c$、直角边 $a$ 时，$a$ 的对角 $A$ 满足 $\sin A=\sin a/\sin c$。
+  这里用于冠心、透镜角点、两冠心连线中点构成的三角形：直角在中点，斜边 $\alpha$，直角边 $\vartheta/2$，$A$ 是角点处的角。
+  出处：I. Todhunter, *Spherical Trigonometry*，直角三角形一章（节号待查）。 -/
+  right_triangle_sin : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    0 ≤ D.lensHalfCorner ϑ ∧ D.lensHalfCorner ϑ ≤ π / 2 ∧
+      Real.sin (D.lensHalfCorner ϑ) = Real.sin (ϑ / 2) / Real.sin (Real.arcsin capU)
+  /-- 标准事实（同上）：斜边 $c$、直角边 $a$ 时，$a$ 与斜边的夹角 $B$ 满足 $\cos B=\tan a/\tan c$；用于同一三角形，
+  $B$ 是冠心处的角。出处同上。 -/
+  right_triangle_cos : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    0 ≤ D.lensHalfCenter ϑ ∧ D.lensHalfCenter ϑ ≤ π / 2 ∧
+      Real.cos (D.lensHalfCenter ϑ) = Real.tan (ϑ / 2) / Real.tan (Real.arcsin capU)
+  /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的二维球面三角剖分有 $2p-4$ 个三角形。出处：M. A. Armstrong,
+  *Basic Topology*，第 7 章（节号待查）。 -/
+  sphere_triangulation_faces : ∀ p f : ℕ, D.IsSphereTriangulation p f → f + 4 = 2 * p
+  /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的环面三角剖分有 $2p$ 个三角形。出处同上。 -/
+  torus_triangulation_faces : ∀ p f : ℕ, D.IsTorusTriangulation p f → f = 2 * p
+  /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：
+  $\sinh(d/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，
+  第 4.5 节（节号待查）。 -/
+  poincare_distance : ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v),
+    Real.sinh (D.nbrDist h₁ h₂ / 2) =
+      ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2))
+
 /-! ### 文献定理
 
-字段的陈述照原稿的转述写，未对照文献原文，节点 ③ 要逐条核对。文献定理的适用条件（$M_i$ 双曲、骨架是 spine、
-网是分离网……）由作者结构的字段供给，文献字段只放定理本身。
+文献定理的适用条件（$M_i$ 双曲、骨架是 spine、网是分离网……）由作者结构的字段供给，文献字段只放定理本身。
 
-Jørgensen 不等式（原稿 [12]）、Hodgson–Kerckhoff 定理 6.2、6.5（[11]）、Gabai–Meyerhoff–Milley 引理 1.9（[10]）
-没有单列文献字段：数据里没有矩阵、闭流形与 Dehn 填充序列，单列的字段不会被用到。原稿用到它们的三处
-（第 704 行的嵌入、第 674 至 680 行的体积增量、第 680 行的钻孔双曲性）都写成作者字段，注释写明依赖哪条文献。 -/
+逐字核过原文（arXiv 版 TeX 源码）的字段：`margulis_log_three`、`margulis_0292`、`tube_area`、`deBlois`、
+`boyer_rolfsen_wiest`、`martelli_alm`、`gmm_drill`。只核到转述的字段：`adams`（原文不在 arXiv，核到摘要转述）、
+`matveev_ideal`（核到 Francaviglia–Frigerio–Martelli 命题 4.13 证明里的转述，Matveev 原书没读）。只核了 arXiv 版，
+期刊版的定理编号没有核；以上核对由节点 ③ 独立审查完成。
+
+Jørgensen 不等式（原稿 [12]）、Hodgson–Kerckhoff 定理 6.2、6.5（[11]）没有单列文献字段：数据里没有矩阵、闭流形与
+Dehn 填充序列，单列的字段不会被用到。原稿用到它们的两处（第 704 行的嵌入、第 674 至 680 行的体积增量）写成作者字段，
+注释写明依赖哪条文献。 -/
 
 /-- 第 2 节引用的文献定理。 -/
 structure Sec2Literature (D : KnotData) : Prop where
-  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，定理 2.9；原稿第 103 至 107 行）：
-  标准 Turaev–Viro 状态和等于 $2^{n-1}U_r(P;q)$，约去公因子后
-  $U_r(P;q)=\frac{|q-q^{-1}|^2}{r}\sum_{\mathbf i\in\{1,\ldots,m\}^n}|J_{K\cup B,\mathbf i}(q^2)|^2$，$m=(r-1)/2$。
-  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
-  dky : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r →
+  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，arXiv:1701.07818，定理 1.1(2) 与定理 2.9；
+  原稿第 103 至 107 行）：$r\ge3$ 为奇数、$A$ 为本原 $2r$ 次单位根、$q=A^2$、$t=A^4$ 时，定理 1.1(2) 给出
+  $TV_r(S^3\setminus L,q)=2^{n-1}(\eta'_r)^2\sum_{1\le\mathbf i\le(r-1)/2}|J_{L,\mathbf i}(t)|^2$；定理 2.9 给出
+  $TV_r=TV_3\cdot TV'_r$，有边界的连通流形 $TV_3=2^{b_2}$，链环外部 $b_2=n-1$。两式相除得定义 2.8 的状态和
+  $TV'_r=U_r(P;q)=(\eta'_r)^2\sum_{\mathbf i}|J_{K\cup B,\mathbf i}(q^2)|^2$，$(\eta'_r)^2=|q-q^{-1}|^2/r$（$|q|=1$）。 -/
+  dky : ∀ a r : ℕ, Odd r → 3 ≤ r → (∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) →
     D.U a r = ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
       ∑ i ∈ colorBox D.nB ((r - 1) / 2), ((‖D.Jmulti a r i‖ ^ 2 : ℝ) : ℂ)
   /-- Garoufalidis–Lê（原稿 [9] Geom. Topol. 2011，命题 6.1、定理 6.3；原稿第 123 行）：存在 $A_0\ge1$ 与 $D'_0>0$，
@@ -455,14 +650,17 @@ structure Sec2Literature (D : KnotData) : Prop where
 
 /-- 第 3 节引用的文献定理。 -/
 structure Sec3Literature (D : KnotData) : Prop where
-  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，第 3.1 节；原稿第 169 至 172 行）：
-  略去与求和指标无关的单位模相位，对称量子 $6j$-符号的模等于式 (3.1) 的显式和的模。
-  量词只取原稿用到的范围：$a$ 为 $\ge4$ 的 2 的幂，$r$ 为充分大的奇数。 -/
-  racah : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
-    D.sixj a r col = sixjAbs a r col
+  /-- Racah 阶乘公式（原稿 [5] R. Detcherry, E. Kalfagianni, Ann. Sci. ÉNS 2020，arXiv:1705.09964，第 3.1 节式 (4)；
+  原稿第 169 至 172 行）：$r\ge3$ 为奇数、$q=e^{2\pi i/r}$（$a=1$）时的量子 $6j$-符号
+  $\zeta_r^{-1}(\sqrt{-1})^\lambda\prod_{i=1}^4\Delta(F_i)\sum_{z=\max_iT_i}^{\min_jQ_j}\frac{(-1)^z\{z+1\}!}{\prod_i\{z-T_i\}!\prod_j\{Q_j-z\}!}$，
+  $\{n\}=2\sin(2n\pi/r)$。取模并把 $\{n\}$ 换成 $[n]$ 后 $\zeta_r$ 的幂消去，得式 (3.1) 的显式和（上限 $\min_jQ_j$）的模。 -/
+  racah : ∀ r : ℕ, 3 ≤ r → Odd r → ∀ col : Fin 6 → ℕ, Admissible r col →
+    D.sixj 1 r col = |∑ k ∈ Finset.Icc (kMin col) (qMin col), racahTerm (stepH 1 r) col k|
 
-/-- 第 8、9 节引用的文献定理。 -/
+/-- 第 8、9 节引用的文献定理，连同第 8、9 节用到的标准事实（`std`）。 -/
 structure GeomLiterature (D : KnotData) : Prop where
+  /-- 第 8、9 节用到的标准事实。 -/
+  std : GeomStandard D
   /-- Futer–Purcell–Schleimer（原稿 [8] Geom. Topol. 2022，定理 1.5(3)；原稿第 599、704 行）：
   无穷体积、或 $\dim H_1(M;\mathbb Q)\ge3$ 的双曲三维流形，Margulis 数至少为 $\log3$。 -/
   margulis_log_three : ∀ G : D.Kl, (D.KlInfVol G ∨ 3 ≤ D.KlB1 G) → MargulisAt D G (Real.log 3)
@@ -478,15 +676,22 @@ structure GeomLiterature (D : KnotData) : Prop where
   /-- DeBlois（原稿 [4] Math. Proc. Cambridge Philos. Soc. 2018，定理 6.23、推论 6.26；原稿第 716 行）：
   双曲流形里的有限分离网导出等变 Delaunay 分解。 -/
   deBlois : D.hypM D.drillCount → D.netSeparated → D.delaunayExists
-  /-- Boyer–Rolfsen–Wiest（原稿 [3] Ann. Inst. Fourier 2005；原稿第 718 行）：
-  $b_1>0$ 的不可约可定向三维流形的基本群可左序。 -/
+  /-- Boyer–Rolfsen–Wiest（原稿 [3] Ann. Inst. Fourier 2005，arXiv 版定理 1.1(1) 及其后一段；原稿第 718 行）：
+  紧、连通、$P^2$-不可约且 $b_1>0$ 的三维流形的基本群可左序。可定向且不可约蕴含 $P^2$-不可约。$P$ 不紧，
+  用于 $P$ 时换成它的紧核（与 $P$ 同伦等价，基本群相同）。 -/
   boyer_rolfsen_wiest : 0 < D.KlB1 D.groupP → D.irredOrient → D.leftOrd
-  /-- Matveev 复杂度定理（原稿 [14] B. Martelli, AGT 2010，定理 7.5；[7] Francaviglia–Frigerio–Martelli,
-  J. Topol. 2012，命题 4.13 的证明；原稿第 774 行）：有尖点有限体积双曲流形的最小理想四面体数等于几乎单 spine 的
-  最少真顶点数，所以 $P$ 有拓扑理想剖分，四面体数不超过任一几乎单 spine 的真顶点数。 -/
-  matveev : D.hypM D.drillCount → D.isSpine → D.T ≤ D.trueVerts
+  /-- Martelli（原稿 [14] B. Martelli, AGT 2010，定理 7.5；原稿第 774 行）：对每个紧三维流形 $M$，
+  $c^{\rm alm}(M)=c(M)$（几乎单 spine 的最少真顶点数等于单 spine 的）。用于 $P$ 的紧核。 -/
+  martelli_alm : D.complexityAlm = D.complexity
+  /-- Matveev 的定理（原稿第 774 行转引 [7] Francaviglia–Frigerio–Martelli, J. Topol. 2012，命题 4.13 的证明）：
+  紧三维流形 $N$ 的内部有完备有限体积双曲结构时，复杂度 $c(N)$ 等于 $N$ 的理想剖分的最少四面体数。用于 $P$ 的紧核。 -/
+  matveev_ideal : D.hypM D.drillCount → D.minIdealTets = D.complexity
+  /-- Gabai–Meyerhoff–Milley（原稿 [10]；arXiv 版 math/0606072 第 1 节引理 1.7，原稿引作引理 1.9，期刊版编号待查；
+  原稿第 680 行）：完备有限体积双曲三维流形里钻去一条简单闭测地线，所得流形有完备有限体积双曲结构。
+  这里对每次钻孔陈述（$M_{i+1}$ 是 $M_i$ 钻去第 $i$ 条测地线）。 -/
+  gmm_drill : ∀ i < D.drillCount, D.hypM i → D.drillSimple i → D.hypM (i + 1)
 
-/-- 原稿引用的全部文献定理，按节分组。 -/
+/-- 原稿引用的全部文献定理，按节分组；第 8、9 节的标准事实在 `geom.std`。 -/
 structure LiteraturePremises (D : KnotData) : Prop where
   /-- 第 2 节。 -/
   sec2 : Sec2Literature D
@@ -497,14 +702,14 @@ structure LiteraturePremises (D : KnotData) : Prop where
 
 /-! ### 作者的论证 -/
 
-/-- 作者的论证，本形式化未机器验证：原稿第 2 节里没有文献出处、不靠纽结理论证不了的断言。 -/
+/-- 作者的论证，本形式化未机器验证：原稿第 2、3 节里作者对文献的引用超出文献陈述的部分，以及不靠纽结理论
+证不了的断言。式 (2.1) 不在这里：`Sec2Author.stateSum_bound` 由状态和的定义加原稿第 169 行的作者字段
+`racah_pow_two` 证出。 -/
 structure Sec2Author (D : KnotData) : Prop where
-  /-- 原稿第 97 至 100 行，式 (2.1)：「剖分固定后，边着色的总方案数至多为 $r^{\#\text{边}}$；边权中的量子整数……
-  至多按 $r$ 的多项式阶增长……将每个公共三角面的权因子开方分配至两侧四面体……逐项取模并代入假设，得
-  $|U_r(P;q)|\le C_{a,P}r^{d_{a,P}}e^{cT/h}$」。 -/
-  stateSum_bound : ∀ (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ), 0 ≤ c → IsPowTwoGe4 a →
-    SixjBoundAt D c a Ca ba r₀ →
-      ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r → ‖D.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * D.T / stepH a r)
+  /-- 原稿第 169 行把 [5] 第 3.1 节的式子用到 $a=2^k$；[5] 原文对 $a=1$ 陈述（`Sec3Literature.racah`）。
+  求和上限照 [5] 取 $\min_jQ_j$。它同时用在第 2 节式 (2.1) 的证明里（经 `symSixj_eq`）。 -/
+  racah_pow_two : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ col : Fin 6 → ℕ,
+    Admissible r col → D.sixj a r col = |∑ k ∈ Finset.Icc (kMin col) (qMin col), racahTerm (stepH a r) col k|
   /-- 原稿第 109 行：「给 $B$ 的每个分支赋以 $1$ 维平凡表示等价于删去 $B$」。量词取原稿用到的范围。 -/
   trivial_color_deletes_B : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N →
     N ≤ (r - 1) / 2 → D.Jmulti a r (Fin.cons N fun _ => 1) = D.Junred a r N
@@ -520,13 +725,13 @@ structure GeomAuthor (D : KnotData) : Prop where
   /-- 定理的前提「$K$ 是双曲纽结」（原稿第 29 行）：$M_0=S^3\setminus K$ 是完备有限体积双曲流形。这不是论证，
   放在这里是为了让文献字段的适用条件都由本结构供给。 -/
   knot_hyperbolic : D.hypM 0
-  /-- 原稿第 680 行：钻去短的简单闭测地线后流形仍是双曲的（原稿引 Gabai–Meyerhoff–Milley [10, 引理 1.9]
-  的「简单闭测地线钻孔双曲性」，未单列文献字段）。 -/
-  drill_hyperbolic : ∀ i < D.drillCount, D.hypM i → D.hypM (i + 1)
   /-- 原稿第 666、700 行（构造）：$P$ 是 $K$ 与钻去的 $j$ 条闭测地线组成的链环的外部，$B$ 有 $j$ 个分支。 -/
   link_components : D.nB = D.drillCount
   /-- 原稿第 674、700 行（构造）：「只要当前流形存在长度小于 $L$ 的闭测地线便重复钻孔」，每次钻去最短的本原闭测地线。 -/
   drilled_length : ∀ i < D.drillCount, 0 < D.len i ∧ D.len i < lenL
+  /-- 原稿第 674 行隐含：所钻的闭测地线有正的最大嵌入管半径，管是嵌入的，所以测地线是简单的
+  （原稿没有单独写出「简单」，第 680 行引 Gabai–Meyerhoff–Milley 时用到它）。 -/
+  drilled_simple : ∀ i < D.drillCount, 0 < D.tube i → D.drillSimple i
   /-- 原稿第 700 行：「经 $j$ 次后流形有 $j+1$ 个尖点」。 -/
   cusps_succ : ∀ i ≤ D.drillCount, D.cusps i = i + 1
   /-- 原稿第 700 行（构造的终止条件）：「$P$ 中所有闭测地线长度均不小于 $L$」。 -/
@@ -579,17 +784,6 @@ structure GeomAuthor (D : KnotData) : Prop where
   /-- 原稿第 706 行：「每个尖点商截面含 $3n$ 个网点」，$n=\lfloor H/a\rfloor$；这些点就是该尖点的顶层网点。 -/
   top_count : ∀ c : D.Cusp, D.topCount c = 3 * (⌊D.latH c / latA⌋).toNat ∧
     (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c
-  /-- 原稿第 706 至 709 行：「构造超晶格基……调整整数 $i$……若选得 $u\in[p/4,p/2]$……沿短对角线剖分网格平行四边形，
-  得平面覆盖半径平方满足 $\le\frac{(h^2+u^2)(h^2+(p-u)^2)}{4h^2}$」，$p=W/3$、$n=\lfloor H/a\rfloor$、$h=H/n$。 -/
-  planar_cover : ∀ c : D.Cusp,
-    (∃ i : ℕ, i < (⌊D.latH c / latA⌋).toNat ∧ ∃ m : ℤ,
-        D.waist / 3 / 4 ≤ |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
-            i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ∧
-        |D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
-            i * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)) - m * (D.waist / 3)| ≤ D.waist / 3 / 2) →
-      ∃ u : ℝ, D.waist / 3 / 4 ≤ u ∧ u ≤ D.waist / 3 / 2 ∧
-        D.planarCovSq c ≤ ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + u ^ 2) *
-          ((D.latH c / ⌊D.latH c / latA⌋) ^ 2 + (D.waist / 3 - u) ^ 2) / (4 * (D.latH c / ⌊D.latH c / latA⌋) ^ 2)
   /-- 原稿第 714 行：「逐点添加距已有商流形网点至少为 $s$ 的点直至极大，得有限 $s$-分离网」。 -/
   net_separated : D.netSeparated
   /-- 原稿第 714 行：「点 $(w,z')$ 到顶层点 $(w_0,1)$ 距离不超过 $s$ 等价于 $|w-w_0|^2\le2z'\cosh s-z'^2-1$……
@@ -630,10 +824,6 @@ structure GeomAuthor (D : KnotData) : Prop where
       ∃ w : EuclideanSpace ℝ (Fin 3), ‖w‖ ≤ Real.tanh sepS ∧
         inner ℝ w (‖D.nbrPos h₂‖⁻¹ • D.nbrPos h₂) = ‖D.nbrPos h₂‖ ∧
         inner ℝ w (‖D.nbrPos h₁‖⁻¹ • D.nbrPos h₁) ≤ ‖D.nbrPos h₁‖
-  /-- 原稿第 728 行：「结合 Poincaré 距离公式」：$\sinh(d/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。 -/
-  poincare_distance : ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v),
-    Real.sinh (D.nbrDist h₁ h₂ / 2) =
-      ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2))
   /-- 原稿第 720、734、736 行：不同商流形网点间距至少为 $s$；距离小于 $s$ 的邻点对形如 $w,gw$，距离至少为 $\ell(g)\ge L$。
   所以任意两个不同邻点的距离至少为 $L$。 -/
   nbr_dist_ge : D.shortCyclic → ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v), h₁ ≠ h₂ → lenL ≤ D.nbrDist h₁ h₂
@@ -645,24 +835,33 @@ structure GeomAuthor (D : KnotData) : Prop where
   等号迫使……矛盾」：$q+1$ 点链满足 $qL<4s$。 -/
   chain_length : D.shortCyclic → ∀ (v : D.NetPt) (i : Fin (D.chainCount v)),
     ((D.chainSize v i : ℝ) - 1) * lenL < 4 * sepS
-  /-- 原稿第 744 行：「两球冠在冠心距 $2\beta$ 处重叠面积最大，由球面等腰三角形与 Gauss–Bonnet 公式……
-  得球面透镜面积 $O=2\pi-4\arcsin v_0-4c\arccos t$」。 -/
-  lens_overlap : ∀ ϑ : ℝ, 2 * Real.arcsin capSinBeta ≤ ϑ → ϑ ≤ π → D.capOverlap ϑ ≤ lensArea
-  /-- 原稿第 734、744 行：「间距不小于 $s$ 的两邻点对应球冠内部不交」「球冠并面积不超过 $4\pi$」：
-  $k_vA-(\text{例外边数})\cdot O\le4\pi$。 -/
-  cap_union : ∀ v : D.NetPt,
-    (∀ h₁ h₂ : D.Nbr v, h₁ ≠ h₂ → sepS ≤ D.nbrDist h₁ h₂ → 2 * Real.arcsin capU ≤ D.nbrAngle h₁ h₂) →
-    (∀ h₁ h₂ : D.Nbr v, h₁ ≠ h₂ → D.nbrDist h₁ h₂ < sepS → D.capOverlap (D.nbrAngle h₁ h₂) ≤ lensArea) →
-      (D.kv v : ℝ) * capArea - D.excEdgeCount v * lensArea ≤ 4 * π
-  /-- 原稿第 760 行：「按入射重数逐有限顶点计数四面体角……得 $4(M-2b)+3(2b)=2\sum_vk_v-4m+2b$」。 -/
-  corner_count : 4 * ((D.mixedTetra : ℝ) - 2 * D.topNum) + 3 * (2 * (D.topNum : ℝ)) =
-    2 * ∑ v, (D.kv v : ℝ) - 4 * (Fintype.card D.NetPt : ℝ) + 2 * D.topNum
+  /-- 原稿第 744 行「由球面等腰三角形……（两小圆弧张角各 $2\arccos t$，两角外转角各 $2\arcsin v_0$……）」里的等腰三角形论证：
+  两冠心与透镜角点构成腰长 $\alpha$ 的等腰三角形，被底边上的高分成两个全等的直角三角形；关于两冠心所在大圆对称，
+  每段弧的张角是冠心处那个角的两倍；切线垂直于半径，角点处的外转角等于两条半径的夹角，是角点处那个角的两倍。 -/
+  lens_isosceles : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
+    D.lensExt ϑ = 2 * D.lensHalfCorner ϑ ∧ D.lensArc ϑ = 2 * D.lensHalfCenter ϑ
+  /-- 原稿第 760 行「非顶层点 $v$ 的球面链环」：有限网点 $v$ 的链环是二维球面的三角剖分，三角形就是落在 $v$ 的四面体角。 -/
+  link_is_sphere : ∀ v : D.NetPt, D.IsSphereTriangulation (D.linkVerts v) (D.linkTris v)
+  /-- 原稿第 760 行「每个含理想顶点的四面体底面为顶层环面三角形」：尖点的链环是环面的三角剖分，三角形就是落在该理想顶点的
+  四面体角。 -/
+  cusp_link_is_torus : ∀ c : D.Cusp, D.IsTorusTriangulation (D.cuspLinkVerts c) (D.cuspLinkTris c)
+  /-- 原稿第 760 行：「非顶层点 $v$ 的球面链环有 $k_v$ 个顶点，顶层点另多一个理想点方向」。 -/
+  link_vertices : ∀ v : D.NetPt, D.linkVerts v = D.kv v + if (D.topCusp v).isSome then 1 else 0
+  /-- 原稿第 760 行：「每个含理想顶点的四面体底面为顶层环面三角形」：尖点链环的顶点是该尖点的顶层网点。 -/
+  cusp_link_vertices : ∀ c : D.Cusp,
+    D.cuspLinkVerts c = (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card
+  /-- 原稿第 718 行：「非紧胞则在下边界三角形上向理想顶点取锥」：每个四面体至多一个角落在理想顶点。 -/
+  one_ideal_corner : ∀ t : D.Tet, D.idealCorners t ≤ 1
   /-- 原稿第 766 至 772 行：生成森林、挖去对偶面、骨架坍缩，「故真顶点数至多为 $M-2b-(m-b)$」。 -/
   collapse_true_vertices : (D.trueVerts : ℝ) ≤
     D.mixedTetra - 2 * (D.topNum : ℝ) - ((Fintype.card D.NetPt : ℝ) - D.topNum)
   /-- 原稿第 768 行：「随后在每个穿孔面的特征圆盘内将剩余环带向边界坍缩……得一几乎单骨架」：坍缩所得的多面体是 $P$ 的
   几乎单 spine（「按森林由根至叶依次接入，补分量保持为边界环面的乘积领」）。 -/
   collapse_is_spine : D.isSpine
+  /-- $c^{\rm alm}$ 的定义（几乎单 spine 真顶点数的最小值）用于坍缩所得的 spine：$c^{\rm alm}(P)$ 不超过它的真顶点数。 -/
+  spine_complexity : D.isSpine → D.complexityAlm ≤ D.trueVerts
+  /-- 原稿第 774 行「故存在拓扑理想剖分满足 $T\le\ldots$」：第 2 节用的理想剖分取四面体数最少的那个。 -/
+  triangulation_minimal : D.T = D.minIdealTets
   /-- 原稿第 782 行：「因平坦晶格面积至少为 $\sqrt3W^2/2$，高度 $z_+$ 以上的深尖点体积至少为 $Q=\sqrt3W^2/(4z_+^2)$」。 -/
   deep_cusp_vol : ∀ c : D.Cusp, Real.sqrt 3 * D.waist ^ 2 / (4 * zPlus ^ 2) ≤ D.deepVol c
   /-- 原稿第 782 行：「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交（顶层球顶至多 $e^L<z_+$，非顶层网点高度至多 $z_-$，
