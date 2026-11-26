@@ -536,10 +536,9 @@ structure GeomStandard (D : KnotData) : Prop where
     CoversWithin (latticeOf b₁ b₂) (triCircumRadSq b₁ b₂)
   /-- 标准事实：单位球面的面积为 $4\pi$（`sphereArea_univ` 已证）。 -/
   sphere_area : sphereArea Set.univ = ENNReal.ofReal (4 * π)
-  /-- 标准事实（Archimedes）：角半径 $\alpha\in[0,\pi]$ 的球冠面积为 $2\pi(1-\cos\alpha)$。出处：Archimedes《论球与圆柱》
-  第 I 卷命题 42、43（章节编号依版本，待查）。 -/
-  cap_area : ∀ e : EuclideanSpace ℝ (Fin 3), e ≠ 0 → ∀ α : ℝ, 0 ≤ α → α ≤ π →
-    sphereArea (sphCap e α) = ENNReal.ofReal (2 * π * (1 - Real.cos α))
+  /-- 关于单位球面面积测度的标准事实（球冠面积、透镜面积、透镜面积的单调性），与纽结数据无关，见 `SphereFacts`。
+  命题 9.1 的推导只用其中的球冠面积。 -/
+  sphere : SphereFacts
   /-- 标准事实：冠心角距不小于 $2\alpha$ 的两个角半径 $\alpha$ 的球冠内部不交，交集面积为 $0$（球面距离的三角不等式；
   `sphCap_inter_eq_empty` 已证）。 -/
   cap_inter_null : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 ≤ α →

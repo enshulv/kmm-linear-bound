@@ -652,7 +652,7 @@ theorem cap_union : ∀ v : D.NetPt,
     intro h
     have hc : 0 ≤ 2 * π * (1 - Real.cos (Real.arcsin capU)) :=
       mul_nonneg (by positivity) (by linarith [Real.cos_le_one (Real.arcsin capU)])
-    rw [MeasureTheory.measureReal_def, std.cap_area _ (hne h) _ hα0 hαπ, ENNReal.toReal_ofReal hc]
+    rw [MeasureTheory.measureReal_def, std.sphere.cap_area _ (hne h) _ hα0 hαπ, ENNReal.toReal_ofReal hc]
     rfl
   have hlens0 : 0 ≤ lensArea := by
     have := (capArea_lensArea_bounds).2.2.1

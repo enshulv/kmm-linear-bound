@@ -5,8 +5,8 @@ public import LinearVolumeBound.MainShort
 /-!
 # 两个前提结构的相容性：玩具模型
 
-两个前提结构的字段若互相矛盾，主定理就空成立。本文件给一组具体数据 `toyData`，断言它同时满足两个结构
-（`premises_consistent`），作为主定理的见证。
+两个前提结构的字段若互相矛盾，主定理就空成立。本文件给一组具体数据 `toyData`，断言它在 `SphereFacts` 成立时
+同时满足两个结构（`premises_consistent`），作为主定理的有条件见证。
 
 玩具模型不是任何真实纽结，只用来说明字段之间没有矛盾：
 
@@ -21,10 +21,11 @@ public import LinearVolumeBound.MainShort
 
 两个模型共用的标准事实（`GeomStandard`）：平面晶格的覆盖半径由 `lattice_covers_circumradius` 证明；球面面积测度取
 真正的 `sphereArea`，总面积 $4\pi$ 与不交球冠已证；透镜的外转角、弧长、测地曲率积分与直角三角形的角取边角关系给出的真值，
-重叠面积 `toyCapOverlap` 取 Gauss–Bonnet 公式给出的真值。三条关于 `sphereArea` 与 `toyCapOverlap` 的事实没有证明，
-留 `sorry`：球冠面积公式（`n3g_sphereArea_cap`）、两球冠交集面积等于 `toyCapOverlap`（`n3g_sphereArea_lens`）、
-`toyCapOverlap` 随冠心角距单调不增（`n3g_toyCapOverlap_antitone`）。所以 `premises_consistent`、`premises_consistent₂`
-依赖这三处 `sorry`。
+重叠面积 `toyCapOverlap` 取透镜面积公式 `lensFormula` 的值。
+
+见证是有条件的：`premises_consistent`、`premises_consistent₂`、`exists_premises` 以 `SphereFacts` 为前提
+（球冠面积、透镜面积、透镜面积随冠心角距单调）。条件里只有关于单位球面面积测度、与纽结数据无关的标准事实，
+它们写对与否靠对照教科书，不靠玩具模型；玩具模型只说明在这些事实成立时，两个前提结构可以同时满足。
 -/
 
 @[expose] public section
@@ -1149,23 +1150,18 @@ private theorem n3g_capU_bounds : 0 < capU ∧ capU < 1 := by
   have hU2 := cap_exact.1
   exact ⟨hU0, by nlinarith⟩
 
-/-- 球面面积测度下，角半径 $\alpha\in[0,\pi]$ 的球冠面积为 $2\pi(1-\cos\alpha)$。本定理没有证明（`sorry`）：
-要算单位锥在球冠上方的体积，本项目没有做。 -/
-private theorem n3g_sphereArea_cap (e : EuclideanSpace ℝ (Fin 3)) (_he : e ≠ 0) (α : ℝ) (_h0 : 0 ≤ α)
-    (_h1 : α ≤ π) : sphereArea (sphCap e α) = ENNReal.ofReal (2 * π * (1 - Real.cos α)) := by
-  sorry
+/-- `toyCapOverlap` 就是角半径 $\arcsin U$ 的透镜面积公式。 -/
+private theorem n3g_toyCapOverlap_eq (ϑ : ℝ) : toyCapOverlap ϑ = lensFormula (Real.arcsin capU) ϑ := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
+  unfold toyCapOverlap lensFormula toyLensArcCurv toyLensExt toyLensArc toyHalfCenter toyHalfCorner capC
+  rw [hsinα]
+  split_ifs <;> ring
 
-/-- 球面面积测度下，两个角半径 $\alpha=\arcsin U$ 的球冠的交集面积等于 `toyCapOverlap`（冠心角距的函数）。
-本定理没有证明（`sorry`）：要算两个锥的交在单位球内的体积，本项目没有做。 -/
-private theorem n3g_sphereArea_lens (e f : EuclideanSpace ℝ (Fin 3)) (_he : e ≠ 0) (_hf : f ≠ 0) :
-    sphereArea (sphCap e (Real.arcsin capU) ∩ sphCap f (Real.arcsin capU)) =
-      ENNReal.ofReal (toyCapOverlap (InnerProductGeometry.angle e f)) := by
-  sorry
-
-/-- `toyCapOverlap` 在 $[0,\pi]$ 上单调不增。本定理没有证明（`sorry`）：要对透镜面积公式求导，本项目没有做。 -/
-private theorem n3g_toyCapOverlap_antitone (ϑ₁ ϑ₂ : ℝ) (_h0 : 0 ≤ ϑ₁) (_h12 : ϑ₁ ≤ ϑ₂) (_h2 : ϑ₂ ≤ π) :
-    toyCapOverlap ϑ₂ ≤ toyCapOverlap ϑ₁ := by
-  sorry
+/-- 角半径 $\alpha=\arcsin U$ 满足 $0<\alpha<\pi/2$。 -/
+private theorem n3g_alpha_bounds : 0 < Real.arcsin capU ∧ Real.arcsin capU < π / 2 := by
+  obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
+  exact ⟨Real.arcsin_pos.2 hU0, Real.arcsin_lt_pi_div_two.2 hU1⟩
 
 /-- 锚点：冠心角距 $0$ 时重叠面积是整个球冠面积 $A$，冠心角距 $\pi$ 时为 $0$。 -/
 theorem toyCapOverlap_anchor : toyCapOverlap 0 = capArea ∧ toyCapOverlap π = 0 := by
@@ -1181,8 +1177,9 @@ theorem toyCapOverlap_anchor : toyCapOverlap 0 = capArea ∧ toyCapOverlap π = 
     have hc : ¬ π < 2 * Real.arcsin capU := by linarith
     simp only [hc, ↓reduceIte]
 
-/-- 两个玩具模型共用的标准事实：透镜数据取 `toy…` 系列定义的数据满足 `GeomStandard`，只要链环计数与距离公式成立。 -/
-private theorem n3g_toy_std (D : KnotData) (hcap : D.capOverlap = toyCapOverlap) (hext : D.lensExt = toyLensExt)
+/-- 两个玩具模型共用的标准事实：在 `SphereFacts` 成立时，透镜数据取 `toy…` 系列定义的数据满足 `GeomStandard`，
+只要链环计数与距离公式成立。 -/
+private theorem n3g_toy_std (hS : SphereFacts) (D : KnotData) (hcap : D.capOverlap = toyCapOverlap) (hext : D.lensExt = toyLensExt)
     (harc : D.lensArc = toyLensArc) (hlen : D.lensArcLen = toyLensArcLen) (hcurv : D.lensArcCurv = toyLensArcCurv)
     (hcor : D.lensHalfCorner = toyHalfCorner) (hcen : D.lensHalfCenter = toyHalfCenter)
     (hsl : ∀ v, D.linkTris v + 4 = 2 * D.linkVerts v) (htl : ∀ c, D.cuspLinkTris c = 2 * D.cuspLinkVerts c)
@@ -1195,10 +1192,14 @@ private theorem n3g_toy_std (D : KnotData) (hcap : D.capOverlap = toyCapOverlap)
   refine
     { lattice_cover := lattice_covers_circumradius
       sphere_area := sphereArea_univ
-      cap_area := n3g_sphereArea_cap
+      sphere := hS
       cap_inter_null := fun e f _ _ α _ h => by rw [sphCap_inter_eq_empty h, MeasureTheory.measure_empty]
-      cap_inter_eq := fun e f he hf => by rw [hcap]; exact n3g_sphereArea_lens e f he hf
-      cap_overlap_antitone := fun ϑ₁ ϑ₂ h0 h12 h2 => by rw [hcap]; exact n3g_toyCapOverlap_antitone ϑ₁ ϑ₂ h0 h12 h2
+      cap_inter_eq := fun e f he hf => by
+        rw [hcap, n3g_toyCapOverlap_eq]
+        exact hS.lens_area e f he hf _ n3g_alpha_bounds.1 n3g_alpha_bounds.2
+      cap_overlap_antitone := fun ϑ₁ ϑ₂ h0 h12 h2 => by
+        rw [hcap, n3g_toyCapOverlap_eq, n3g_toyCapOverlap_eq]
+        exact hS.lens_antitone _ n3g_alpha_bounds.1 n3g_alpha_bounds.2 ϑ₁ ϑ₂ h0 h12 h2
       gauss_bonnet_lens := fun ϑ _ h1 => by
         rw [hcap, hcurv, hext]
         unfold toyCapOverlap
@@ -1269,11 +1270,13 @@ private theorem n3g_toy2_cuspLinkTris (c : toyData₂.Cusp) : toyData₂.cuspLin
 
 /-! ### 玩具模型 `toyData` 的两个前提结构 -/
 
-/-- 两个前提结构相容：玩具模型同时满足文献定理与作者论证的全部字段。 -/
-theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData := by
+/-- 两个前提结构相容（有条件）：关于单位球面面积测度的标准事实 `SphereFacts` 成立时，玩具模型同时满足文献定理、
+标准事实与作者论证的全部字段。条件与纽结数据无关，写对与否靠对照教科书。 -/
+theorem premises_consistent (hS : SphereFacts) :
+    LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData := by
   refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
             sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
-            geom := { std := n3g_toy_std toyData rfl rfl rfl rfl rfl rfl rfl
+            geom := { std := n3g_toy_std hS toyData rfl rfl rfl rfl rfl rfl rfl
                         (fun v => by rw [n3g_toy1_linkTris]; rfl)
                         (fun c => by rw [n3g_toy1_cuspLinkTris]; rfl)
                         (fun _ h₁ h₂ => s4d_poincare1 h₁ h₂),
@@ -1358,17 +1361,19 @@ theorem premises_consistent : LiteraturePremises toyData ∧ AuthorArgumentsUnve
                           ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10
                         simpa using s4d_toy1_disjoint) } } ⟩
 
-/-- 主定理的见证：存在同时满足两个前提结构的数据。 -/
-theorem exists_premises : ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by
-  exact ⟨toyData, premises_consistent⟩
+/-- 主定理的见证（有条件）：`SphereFacts` 成立时，存在同时满足两个前提结构的数据。 -/
+theorem exists_premises (hS : SphereFacts) :
+    ∃ D : KnotData, LiteraturePremises D ∧ AuthorArgumentsUnverified D := by
+  exact ⟨toyData, premises_consistent hS⟩
 
 /-! ### 非退化见证 `toyData₂` 的两个前提结构 -/
 
-/-- 两个前提结构相容的非退化见证：`toyData₂` 同时满足全部字段。 -/
-theorem premises_consistent₂ : LiteraturePremises toyData₂ ∧ AuthorArgumentsUnverified toyData₂ := by
+/-- 两个前提结构相容的非退化见证（有条件）：`SphereFacts` 成立时，`toyData₂` 同时满足全部字段。 -/
+theorem premises_consistent₂ (hS : SphereFacts) :
+    LiteraturePremises toyData₂ ∧ AuthorArgumentsUnverified toyData₂ := by
   refine ⟨{ sec2 := { dky := fun _ _ => ⟨0, fun _ _ _ => rfl⟩, garoufalidis_le := s4d_gar },
             sec3 := { racah := fun _ _ => ⟨0, fun _ _ _ _ _ => rfl⟩ },
-            geom := { std := n3g_toy_std toyData₂ rfl rfl rfl rfl rfl rfl rfl n3g_toy2_linkTris
+            geom := { std := n3g_toy_std hS toyData₂ rfl rfl rfl rfl rfl rfl rfl n3g_toy2_linkTris
                         (fun c => by rw [n3g_toy2_cuspLinkTris]; rfl)
                         (fun _ h₁ h₂ => s4d_poincare2 h₁ h₂),
                       margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
