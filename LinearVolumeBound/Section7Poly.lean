@@ -271,21 +271,6 @@ theorem continuous_fRho_pair : Continuous (fun p : ℝ × ℝ => fRho (3 / 4) p.
   have hL := continuous_lobachevsky
   fun_prop
 
-/-- 第 520 行「同第 5 节，直线 $s+t=\pi$ 的内部无极值」：内部点不是 $F_{3/4}$ 的二维局部极大点。 -/
-theorem not_isLocalMax_fRho {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
-    ¬ IsLocalMax (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (s, t) := by
-  sorry
-
-/-- 同上，也不是局部极小点（由奇对称性，直线 $s+t=\pi$ 映到自身，极大与极小互换）。 -/
-theorem not_isLocalMin_fRho {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
-    ¬ IsLocalMin (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (s, t) := by
-  sorry
-
-/-! ### 第 522 至 525 行：$\Lambda_\rho'$ 与驻点方程
-
-原文：「记 $\delta=(1-\rho)^2=1/16$、$w=4\sin^2(s+t)$、$U=4\sin^2 s$、$b=2\sin t/\sqrt w$ 及 $V=4\sin^2 t=wb^2$。
-由 $\Lambda_\rho'(x)=-\frac12\log(\delta+4\rho\sin^2 x)$，偏导为零给出 $U=(w^2-\delta)/\rho$，$Q:=\rho wb^2-w^2b+\delta=0$。」 -/
-
 /-- $\sum_{n\ge1}\rho^n\cos(2nx)/n=-\frac12\log((1-\rho)^2+4\rho\sin^2x)$，由复对数级数 $-\log(1-z)=\sum z^n/n$
 取实部（$z=\rho e^{2ix}$）。 -/
 theorem s7a_hasSum_cos_series {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
@@ -320,10 +305,8 @@ theorem s7a_hasSum_cos_series {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
     push_cast
     ring
 
-/-- 第 522 行：$\Lambda_\rho'(x)=-\frac12\log((1-\rho)^2+4\rho\sin^2x)$，$0\le\rho<1$。
-原稿没有给推导；逐项求导后 $\sum_n\rho^n\cos(2nx)=\operatorname{Re}\frac{\rho e^{2ix}}{1-\rho e^{2ix}}$ 积分即得，
-$1-2\rho\cos2x+\rho^2=(1-\rho)^2+4\rho\sin^2x$。 -/
-theorem hasDerivAt_lobachevskyRho {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
+/-- $\Lambda_\rho'(x)=-\frac12\log((1-\rho)^2+4\rho\sin^2x)$，$0\le\rho<1$（`hasDerivAt_lobachevskyRho` 的证明）。 -/
+theorem s7a_hasDerivAt_lobachevskyRho {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
     HasDerivAt (lobachevskyRho ρ)
       (-(1 / 2) * Real.log ((1 - ρ) ^ 2 + 4 * ρ * Real.sin x ^ 2)) x := by
   -- 逐项求导：第 $n$ 项的导数是 $2\rho^{n+1}\cos(2(n+1)y)/(n+1)$，被 $2\rho^{n+1}$ 控制
@@ -365,16 +348,97 @@ theorem hasDerivAt_lobachevskyRho {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
   rw [hval] at hT
   exact (hT.const_mul (1 / 2)).congr_deriv (by ring)
 
+/-- $F_\rho$ 对 $s$ 的偏导（`hasDerivAt_fRho_fst` 的证明）。 -/
+theorem s7a_hasDerivAt_fRho_fst {ρ s t : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (hst : Real.sin (s + t) ≠ 0) :
+    HasDerivAt (fun s' => fRho ρ s' t)
+      (-(3 / 2) * Real.log ((1 - ρ) ^ 2 + 4 * ρ * Real.sin s ^ 2) +
+        6 * Real.log |2 * Real.sin (s + t)|) s := by
+  have hR := s7a_hasDerivAt_lobachevskyRho (x := s) h0 h1
+  have hL := (hasDerivAt_lobachevsky hst).comp s ((hasDerivAt_id s).add_const t)
+  unfold fRho
+  have h := ((hR.const_mul 3).add_const (4 * lobachevskyRho ρ t)).sub (hL.const_mul 6)
+  exact (h.sub_const (2 * lobachevsky t)).congr_deriv (by ring)
+
+/-- 第 520 行「同第 5 节，直线 $s+t=\pi$ 的内部无极值」：内部点不是 $F_{3/4}$ 的二维局部极大点。 -/
+theorem not_isLocalMax_fRho {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
+    ¬ IsLocalMax (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (s, t) := by
+  -- 同第 5 节（`not_isLocalMax_GFn`）：固定 $t$，$s$ 左侧附近 $\partial_sF<0$，故 $s$ 不是 $s\mapsto F(s,t)$ 的局部极大
+  intro hmax
+  have hg : ContinuousAt (fun s' : ℝ => (s', t)) s :=
+    (continuous_id.prodMk continuous_const).continuousAt
+  have hloc : IsLocalMax (fun s' => fRho (3 / 4) s' t) s :=
+    hmax.comp_continuous (g := fun s' : ℝ => (s', t)) (b := s) hg
+  have hδ : 0 < min s (1 / 4) := lt_min hs (by norm_num)
+  have hcont : Continuous (fun s' => fRho (3 / 4) s' t) := by
+    have hc := continuous_fRho_pair.comp (continuous_id.prodMk (continuous_const (y := t)))
+    exact hc
+  -- $x\in(s-\delta,s)$ 时 $x+t\in(\pi-\delta,\pi)$，$0<\sin(x+t)<\delta\le1/4$
+  have hsin : ∀ x ∈ Ioo (s - min s (1 / 4)) s, 0 < Real.sin (x + t) ∧ Real.sin (x + t) < 1 / 4 := by
+    intro x hx
+    have hmin1 := min_le_left s (1 / 4 : ℝ)
+    have hmin2 := min_le_right s (1 / 4 : ℝ)
+    have hu1 : π - min s (1 / 4) < x + t := by linarith [hx.1]
+    have hu2 : x + t < π := by linarith [hx.2]
+    refine ⟨Real.sin_pos_of_pos_of_lt_pi (by linarith [pi_gt_three]) hu2, ?_⟩
+    have hle := Real.sin_le (show 0 ≤ π - (x + t) by linarith)
+    rw [Real.sin_pi_sub] at hle
+    linarith
+  refine s5b_not_isLocalMax_of_deriv_neg_left (δ := min s (1 / 4)) (f' := fun x =>
+    -(3 / 2) * Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin x ^ 2) +
+      6 * Real.log |2 * Real.sin (x + t)|) hδ hcont.continuousOn ?_ ?_ hloc
+  · intro x hx
+    exact s7a_hasDerivAt_fRho_fst (by norm_num) (by norm_num) (hsin x hx).1.ne'
+  · intro x hx
+    obtain ⟨h1, h2⟩ := hsin x hx
+    -- $\log(\delta+3\sin^2x)\ge\log(1/16)=4\log(1/2)$，$\log\lvert2\sin(x+t)\rvert<\log(1/2)$
+    have hA : Real.log ((1 / 2 : ℝ) ^ 4) ≤ Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin x ^ 2) :=
+      Real.log_le_log (by norm_num) (by nlinarith [sq_nonneg (Real.sin x)])
+    rw [Real.log_pow] at hA
+    have hB : Real.log |2 * Real.sin (x + t)| < Real.log (1 / 2) := by
+      rw [abs_of_pos (by linarith)]
+      exact Real.log_lt_log (by linarith) (by linarith)
+    show -(3 / 2) * Real.log ((1 - 3 / 4) ^ 2 + 4 * (3 / 4) * Real.sin x ^ 2) +
+      6 * Real.log |2 * Real.sin (x + t)| < 0
+    push_cast at hA
+    linarith
+
+/-- 同上，也不是局部极小点（由奇对称性，直线 $s+t=\pi$ 映到自身，极大与极小互换）。 -/
+theorem not_isLocalMin_fRho {s t : ℝ} (hs : 0 < s) (ht : 0 < t) (hst : s + t = π) :
+    ¬ IsLocalMin (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) (s, t) := by
+  -- 奇对称：$F\circ\varphi=-F$，$\varphi(p)=(\pi-p_1,\pi-p_2)$；$(s,t)$ 是极小则 $\varphi(s,t)$ 是极大
+  intro hmin
+  set φ : ℝ × ℝ → ℝ × ℝ := fun p => (π - p.1, π - p.2) with hφ
+  have hφc : Continuous φ := by fun_prop
+  have hneg : IsLocalMax (fun p : ℝ × ℝ => -fRho (3 / 4) p.1 p.2) (φ (π - s, π - t)) := by
+    have hpt : φ (π - s, π - t) = (s, t) := by simp [hφ]
+    rw [hpt]
+    exact hmin.neg
+  have hmax := hneg.comp_continuous hφc.continuousAt
+  have hfun : ((fun p : ℝ × ℝ => -fRho (3 / 4) p.1 p.2) ∘ φ) = (fun p : ℝ × ℝ => fRho (3 / 4) p.1 p.2) := by
+    funext p
+    simp only [Function.comp_apply, hφ, fRho_pi_sub_pi_sub, neg_neg]
+  rw [hfun] at hmax
+  exact not_isLocalMax_fRho (by linarith) (by linarith) (by linarith) hmax
+
+/-! ### 第 522 至 525 行：$\Lambda_\rho'$ 与驻点方程
+
+原文：「记 $\delta=(1-\rho)^2=1/16$、$w=4\sin^2(s+t)$、$U=4\sin^2 s$、$b=2\sin t/\sqrt w$ 及 $V=4\sin^2 t=wb^2$。
+由 $\Lambda_\rho'(x)=-\frac12\log(\delta+4\rho\sin^2 x)$，偏导为零给出 $U=(w^2-\delta)/\rho$，$Q:=\rho wb^2-w^2b+\delta=0$。」 -/
+
+/-- 第 522 行：$\Lambda_\rho'(x)=-\frac12\log((1-\rho)^2+4\rho\sin^2x)$，$0\le\rho<1$。
+原稿没有给推导；逐项求导后 $\sum_n\rho^n\cos(2nx)=\operatorname{Re}\frac{\rho e^{2ix}}{1-\rho e^{2ix}}$ 积分即得，
+$1-2\rho\cos2x+\rho^2=(1-\rho)^2+4\rho\sin^2x$。 -/
+theorem hasDerivAt_lobachevskyRho {ρ x : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) :
+    HasDerivAt (lobachevskyRho ρ)
+      (-(1 / 2) * Real.log ((1 - ρ) ^ 2 + 4 * ρ * Real.sin x ^ 2)) x := by
+  exact s7a_hasDerivAt_lobachevskyRho h0 h1
+
 /-- $F_\rho$ 对 $s$ 的偏导，前提 $0\le\rho<1$、$\sin(s+t)\ne0$。 -/
 theorem hasDerivAt_fRho_fst {ρ s t : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (hst : Real.sin (s + t) ≠ 0) :
     HasDerivAt (fun s' => fRho ρ s' t)
       (-(3 / 2) * Real.log ((1 - ρ) ^ 2 + 4 * ρ * Real.sin s ^ 2) +
         6 * Real.log |2 * Real.sin (s + t)|) s := by
-  have hR := hasDerivAt_lobachevskyRho (x := s) h0 h1
-  have hL := (hasDerivAt_lobachevsky hst).comp s ((hasDerivAt_id s).add_const t)
-  unfold fRho
-  have h := ((hR.const_mul 3).add_const (4 * lobachevskyRho ρ t)).sub (hL.const_mul 6)
-  exact (h.sub_const (2 * lobachevsky t)).congr_deriv (by ring)
+  exact s7a_hasDerivAt_fRho_fst h0 h1 hst
 
 /-- $F_\rho$ 对 $t$ 的偏导，前提 $0\le\rho<1$、$\sin t\ne0$、$\sin(s+t)\ne0$。 -/
 theorem hasDerivAt_fRho_snd {ρ s t : ℝ} (h0 : 0 ≤ ρ) (h1 : ρ < 1) (ht : Real.sin t ≠ 0)
