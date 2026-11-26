@@ -70,7 +70,7 @@ def IsMaxRun (ε h : ℝ) (r : ℕ) (c : Fin 6 → ℕ) (P Q : ℕ) : Prop :=
 /-! ### 第 197 行：配对函数与连续变动 -/
 
 /-- 「定义配对函数 $f(s,t)=\Lambda(s)+\Lambda(t)-2\Lambda(s+t)$，则 $\Phi=\frac14\sum_{i,j}f(x_i,y_j)$」。
-已有 `octaPhi_eq_sum_pairF`，这里只是按原稿位置引用。 -/
+已有 `octaPhi_eq_sum_pairF`，这里只是按原稿位置引用。按原稿位置陈述，本节主链不经过。 -/
 theorem s5p_octaPhi_eq_quarter (x y : Fin 4 → ℝ) :
     octaPhi x y = 1 / 4 * ∑ i, ∑ j, pairF (x i) (y j) :=
   octaPhi_eq_sum_pairF x y
@@ -114,7 +114,7 @@ theorem foldY_succ {h : ℝ} (hh : 0 < h) (c : Fin 6 → ℕ) (k : ℕ) (j : Fin
   exact s3a_reducePi_eq_of (toIcoDiv Real.pi_pos 0 (yAng h c k j)) (by linarith) (by linarith)
     (by linarith)
 
-/-- 「所有交叉角和 $x_i+y_j$ 保持不变」。 -/
+/-- 「所有交叉角和 $x_i+y_j$ 保持不变」。按原稿位置陈述，本节主链不经过。 -/
 theorem foldX_add_foldY_succ {h : ℝ} (hh : 0 < h) (c : Fin 6 → ℕ) (k : ℕ) (i j : Fin 4)
     (hlt : foldX h c k i + h < π) (hge : h ≤ foldY h c k j) :
     foldX h c (k + 1) i + foldY h c (k + 1) j = foldX h c k i + foldY h c k j := by
@@ -4091,8 +4091,9 @@ theorem s3b2_norm_dZero_le_terms {h : ℝ} {c : Fin 6 → ℕ} {P : ℕ} {z : �
 /-- 锚点：$H(376h)$ 的实部在 $[1.69,\,1.78]$ 内（mpmath 按定义实算 $1.7159291338$）。
 由 `hFn_lattice_sum`，$H(376h)=F_0(373h)/2+F_0(374h)+F_0(375h)$ 减去 $373h$ 处的末项；末项只用
 `hFn_tail_le` 的 $Mh/\pi^2$ 夹住（$M$ 取 $373h$ 竖直线上八个 $1/\sin$ 之和，界约 $0.041$，真实值约 $0.0153$），
-区间宽度由它决定。这条锚点拦得住首项 $1/h$ 一类尺度写错；末项的符号与形式由 `hFn_eq_apPrim`
-（与 Abel–Plana 的对应）钉住，不靠这条锚点。 -/
+区间宽度由它决定。若首项 $1/h$ 写成 $2/h$，或核常数 $2\pi$ 写成 $\pi$，$H(376h)$ 的真值离开区间。
+末项的符号与形式由 `hFn_eq_apPrim`（与 Abel–Plana 的对应）钉住，不靠这条锚点。
+锚点的证明经 `hFn_lattice_sum`，首项 $1/h$ 写错时报错的是 `hFn_eq_apPrim` 等定理，锚点只是这条链在一点上的推论。 -/
 theorem hFn_anchor :
     1.69 ≤ (hFn (fZero (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373) (stepH 2 401)
         (stepH 2 401 * ((373 : ℕ) : ℝ)) ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)).re ∧
@@ -4228,21 +4229,22 @@ theorem s3f_norm_pFn_lattice {ε h : ℝ} (hε : 0 < ε) (hh : 0 < h) (hhε : h 
   rw [hFn_lattice_sum hε hh hhε hrun hPk hkQ, norm_mul, Complex.norm_real, Real.norm_eq_abs,
     abs_abs, Complex.norm_exp, Complex.re_sum]
 
-/-- 锚点（比值形式）：段 $[373,379]$ 内 $\|p(376h)\|/\|p(373h)\|\in[8.8908397,\,8.8908433]$。
+/-- 锚点（比值形式）：段 $[373,379]$ 内 $\|p(376h)\|/|t_{373}|\in[8.8908397,\,8.8908433]$，
+其中 $t_{373}$ 是 `racahTerm` 在 $373$ 处的项。
 比值等于 $\exp\bigl(\operatorname{Re}F_0(373h)+\operatorname{Re}F_0(374h)+\operatorname{Re}F_0(375h)\bigr)$，
 即 $|t_{376}/t_{373}|$；mpmath 按 Lean 定义实算 $8.89084101757$。区间由三个 $F_0$ 值的 $10^{-7}$ 级界
 （`s3b2_fZero_re_373` 等）取指数得出。
-这条锚点钉住 $p$ 由 $H$ 取指数的结构与 $H$ 里的 $1/h$ 尺度：任一处换掉，比值的真值都离开区间。
-绝对值 $|t_{376}|$ 不钉：那要同时夹住约 200 个正弦值，工作量不合理。 -/
+分子的前因子 $|t_P|$（$P=373$）与分母 $|t_{373}|$ 相消，比值只剩指数和。前因子换成别的项，或基点 $H(hP)$ 改动，
+比值的真值离开区间。$H$ 里的 $1/h$ 写错、末项变号、核常数写错时，真值也离开区间。
+证明经 `hFn_lattice_sum`，所以这条锚点是证明链在一个点上的推论，不是独立于证明链的检查。
+这条锚点不检查 $|t_{376}|$ 的绝对值：那要同时夹住约 200 个正弦值，工作量不合理。 -/
 theorem pFn_anchor :
     8.8908397 ≤ ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
         ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ /
-        ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-          ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ∧
+        |racahTerm (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373| ∧
       ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
         ((stepH 2 401 * ((376 : ℕ) : ℝ) : ℝ) : ℂ)‖ /
-        ‖pFn (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373
-          ((stepH 2 401 * ((373 : ℕ) : ℝ) : ℝ) : ℂ)‖ ≤ 8.8908433 := by
+        |racahTerm (stepH 2 401) ![272, 114, 210, 298, 154, 300] 373| ≤ 8.8908433 := by
   have hh : 0 < stepH 2 401 := s3b2_stepH_pos (by norm_num) (by norm_num)
   have hhε : stepH 2 401 < 3 / 10 / 8 := by
     unfold stepH; push_cast
@@ -4252,8 +4254,6 @@ theorem pFn_anchor :
     racahTerm_ne_zero (by norm_num) (by decide) (by norm_num) (by norm_num) admissible_witness
       isMaxRun_witness.2.1 (isMaxRun_witness.1.trans isMaxRun_witness.2.2.1)
   rw [s3f_norm_pFn_lattice (by norm_num) hh hhε isMaxRun_witness (by norm_num) (by norm_num),
-    s3f_norm_pFn_lattice (by norm_num) hh hhε isMaxRun_witness le_rfl (by norm_num),
-    Finset.Ico_self, Finset.sum_empty, Real.exp_zero, mul_one,
     mul_div_cancel_left₀ _ (abs_ne_zero.mpr ht),
     show Finset.Ico 373 376 = {373, 374, 375} by decide,
     Finset.sum_insert (by decide), Finset.sum_insert (by decide), Finset.sum_singleton]

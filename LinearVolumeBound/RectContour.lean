@@ -244,7 +244,8 @@ theorem s3a_rectBoundary_add_adjacent_of_integrable {f : ℂ → ℂ} {x₀ x₁
   ring
 
 /-- 横向拼接：$[x_0,x_1]$ 与 $[x_1,x_2]$ 两个矩形的边界积分之和等于 $[x_0,x_2]$ 的边界积分（公共竖边抵消），
-四个角之间的各边连续即可。 -/
+四个角之间的各边连续即可。按原稿位置陈述，本节主链不经过。
+主链用的是只要求水平边可积的 `s3a_rectBoundary_add_adjacent_of_integrable`。 -/
 theorem rectBoundary_add_adjacent {f : ℂ → ℂ} {x₀ x₁ x₂ y₀ y₁ : ℝ}
     (hf : ContinuousOn f ([[x₀, x₂]] ×ℂ [[y₀, y₁]])) (h01 : x₀ ≤ x₁) (h12 : x₁ ≤ x₂) :
     rectBoundary f (x₀ + y₀ * I) (x₁ + y₁ * I) + rectBoundary f (x₁ + y₀ * I) (x₂ + y₁ * I) =
