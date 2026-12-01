@@ -142,6 +142,7 @@ noncomputable def toyData : KnotData where
   Nbr := fun _ => Fin 4
   nbrFintype := fun _ => inferInstanceAs (Fintype (Fin 4))
   nbrPos := fun h => toyPos h
+  ballCoord := fun _ _ => 0
   capOverlap := toyCapOverlap
   lensExt := toyLensExt
   lensArc := toyLensArc
@@ -170,6 +171,7 @@ noncomputable def toyData : KnotData where
   nbrPt := fun h => toyNbrPt h
   cuspChart := fun _ _ => ((0, 0), 1)
   cuspRegion := fun _ => ∅
+  horoHeight := fun _ _ => 1
   compactLift := ∅
   transLen := fun _ => 1
   IsParabolic := fun _ => False
@@ -189,7 +191,6 @@ noncomputable def toyData : KnotData where
   edgeEnds := fun _ => (Sum.inl 0, Sum.inl 0)
   tetEdgeM := fun _ _ => ()
   forest := ∅
-  IsForest := fun _ => True
   dihedral := fun _ _ => 0
 
 /-! ### 数值辅助引理（两个玩具模型共用） -/
@@ -605,6 +606,7 @@ noncomputable def toyData₂ : KnotData where
   Nbr := fun _ => Fin 4
   nbrFintype := fun _ => inferInstanceAs (Fintype (Fin 4))
   nbrPos := fun h => toyPos₂ h
+  ballCoord := fun _ _ => 0
   capOverlap := toyCapOverlap
   lensExt := toyLensExt
   lensArc := toyLensArc
@@ -633,6 +635,7 @@ noncomputable def toyData₂ : KnotData where
   nbrPt := fun h => toyNbrPt h
   cuspChart := fun _ _ => ((0, 0), 1)
   cuspRegion := fun _ => ∅
+  horoHeight := fun _ _ => 1
   compactLift := ∅
   transLen := fun _ => 1
   IsParabolic := fun _ => False
@@ -652,7 +655,6 @@ noncomputable def toyData₂ : KnotData where
   edgeEnds := fun _ => (Sum.inl 0, Sum.inl 0)
   tetEdgeM := fun _ _ => ()
   forest := ∅
-  IsForest := fun _ => True
   dihedral := fun _ _ => 0
 
 /-- 锚点：$V_K$ 取 $M_0$ 的体积 $10$，与 $P=M_2$ 的体积 $51/5$ 不同。 -/
@@ -1258,8 +1260,6 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
     (hcor : D.lensHalfCorner = toyHalfCorner) (hcen : D.lensHalfCenter = toyHalfCenter)
     (hsl : ∀ p f, D.IsSphereTriangulation p f → f + 4 = 2 * p)
     (htl : ∀ p f, D.IsTorusTriangulation p f → f = 2 * p)
-    (hpd : ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v), Real.sinh (D.nbrDist h₁ h₂ / 2) =
-      ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2)))
     (cz : D.cusps 0 = 1) (cd : ∀ i < D.drillCount, D.cusps (i + 1) = D.cusps i + 1)
     (ds : ∀ i < D.drillCount, 0 < D.tube i → D.drillSimple i)
     (tg : ∀ i < D.drillCount, ∀ ρ : ℝ, (∀ pr : D.LiftPair i, ρ < D.pairR pr) → ρ ≤ D.tube i)
@@ -1319,7 +1319,6 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
         exact ⟨Real.arccos_nonneg _, Real.arccos_le_pi_div_two.2 hx0, Real.cos_arccos (by linarith) hx1⟩
       sphere_triangulation_faces := hsl
       torus_triangulation_faces := htl
-      poincare_distance := hpd
       hur_span := hsp
       infVol_of_index := hif
       core_euler := hce
@@ -1331,13 +1330,23 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
       fix_stab_commute := hfs
       model_placement := hmp
       deep_vol := hdv
-      nbr_norm_eq := sorry
-      poincare_ball := sorry
+      ball_dist := sorry
+      ball_norm := sorry
+      ball_sphere := sorry
       trans_disp := sorry
+      trans_disp_eq := sorry
+      axis_midpoint := sorry
+      centralizer_cyclic := sorry
+      stab_parabolic := sorry
       para_disp := sorry
+      horo_lip := sorry
+      other_top_height := sorry
       core_polar := sorry
       solid_angle_bound := sorry
-      proj_eq_iff := sorry }
+      solid_angle_le := sorry
+      solid_angle_integrable := sorry
+      proj_eq_iff := sorry
+      dihedral_sum := sorry }
 
 theorem toy1_b1 (i : ℕ) : toyData.b1 i = 3 :=
   Module.finrank_fin_fun ℚ
@@ -1576,6 +1585,23 @@ private theorem s4d_toy_tv29 (nB a r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r)
         (qBracket (qOf a r)) r := by
   rw [s4d_toy_dky nB a r hodd hr3 hA, mul_assoc]
 
+/-- 玩具里没有真顶点（`trueVerts = 0`），含选边的四面体数不超过四面体总数。 -/
+private theorem toy_collapse_kills (D : KnotData) (h0 : D.trueVerts = 0) : D.trueVerts + D.killedTets.card ≤ D.mixedTetra := by
+  rw [h0, zero_add]
+  exact Finset.card_le_univ _
+
+open Classical in
+/-- 玩具的顶层网点数等于超晶格对尖点平移格的指数：由 `KnotData.top_index` 与玩具的 $3n$ 个顶层点。 -/
+private theorem toy_top_count_index (D : KnotData) (c : D.Cusp) (hW : 0 < D.waist) (hH : 0 < D.latH c)
+    (h : D.topCount c = 3 * (⌊D.latH c / latA⌋).toNat ∧
+      (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c)
+    (hc : 0 < D.topCount c) :
+    D.topCount c = (D.cuspLat c).relIndex (D.superLat c) ∧
+      (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c := by
+  refine ⟨?_, h.2⟩
+  rw [D.top_index c hW hH (by omega)]
+  exact h.1
+
 /-- 前提结构相容（有条件）：关于单位球面面积测度的事实 `SphereCapArea`、`LensFacts` 成立时，玩具模型同时满足
 文献定理、标准事实、作者断言、构造与作者论证的全部字段。条件与纽结数据无关，为真的依据见文件头。 -/
 theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
@@ -1588,7 +1614,6 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
             sec3 := { racah := fun r hr3 _ col _ => (abs_sum_qMin_eq_sixjAbs 1 (by omega) col).symm },
             geom := { std := n3g_toy_std hC hS toyData rfl rfl rfl rfl rfl rfl rfl
                         (fun _ _ h => h) (fun _ _ h => h)
-                        (fun _ h₁ h₂ => sorry)
                         rfl (fun _ _ => rfl) (fun i hi => absurd hi (Nat.not_lt_zero i))
                         (fun i hi => absurd hi (Nat.not_lt_zero i)) (fun _ _ _ _ _ => trivial)
                         s4d_toy1_reduced (fun _ => trivial) toy1_newStd,
@@ -1604,9 +1629,6 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                       jorgensen_ineq := fun _ _ h => h.elim } },
           { geom := { drill_volume_increment := fun i hi => absurd hi (Nat.not_lt_zero i),
                       lens_isosceles := fun _ _ _ => ⟨rfl, rfl⟩,
-                      collapse_true_vertices := (by
-                        rw [s4d_toy1_topNum, show toyData.mixedTetra = 12 by decide]
-                        norm_num [toyData]),
                       collapse_is_spine := trivial } },
           { trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 0 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy1 a r N⟩,
@@ -1615,13 +1637,15 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
             cap_overlap_antitone := n3g_toy_cap_antitone hS toyData rfl,
             horoball_overlap := fun _ h => (h trivial).elim,
             delaunay_center_not_deep := sorry,
+            dihedral_lt_pi := fun _ _ _ => Real.pi_pos,
+            collapse_kills := toy_collapse_kills _ rfl,
             jorgensen_pair := fun _ h => (h trivial).elim },
           { link_components := rfl,
             drilled_length := fun i hi => absurd hi (Nat.not_lt_zero i),
             final_systole := fun _ _ _ => (by show lenL ≤ 1; linarith [s4d_lenL_le]),
             card_cusp := (by simp [toyData]),
             net_separated := sorry,
-            support_balls := fun _ hd => absurd ((hd ()).1 trivial) (not_le.mpr s4d_sepS_lt_one),
+            nbr_in_cell := sorry,
             link_is_sphere := fun v => by
               show toyData.linkTris v + 4 = 2 * 5
               rw [n3g_toy1_linkTris],
@@ -1634,17 +1658,37 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
             triangulation_minimal := rfl,
             spine_complexity := fun _ => le_rfl,
             pair_conj := fun i hi => absurd hi (Nat.not_lt_zero i),
-            top_count := s4d_toy1_top,
+            top_count := fun c => toy_top_count_index toyData c
+              (by rw [s4d_toy1_waist]; exact mul_pos (by norm_num) s4d_latA_pos)
+              (mul_pos (by norm_num) s4d_latA_pos) (s4d_toy1_top c) (by show 0 < 6; norm_num),
             nbr_pos := sorry,
             chart_isometry := sorry,
-            other_top_height := sorry,
+            nbr_mem := sorry,
+            nbr_inj := sorry,
+            nbr_pos_coord := sorry,
+            horo_pos := fun _ _ => one_pos,
+            chart_height := sorry,
+            region_mem := sorry,
+            region_decomp := sorry,
+            compact_maximal := sorry,
+            top_on_sphere := sorry,
+            top_lattice_lift := sorry,
             nontop_height := sorry,
+            para_conj := sorry,
             core_in_ball := sorry,
             deep_proj := sorry,
             core_measure := sorry,
             deep_measure := sorry,
             vol_measure := sorry,
-            core_ae_disjoint := sorry },
+            core_ae_disjoint := sorry,
+            core_meas := sorry,
+            deep_meas := sorry,
+            deep_ae_disjoint := sorry,
+            noncompact_cell := sorry,
+            forest_fin_card := sorry,
+            forest_fin_finite_tets := sorry,
+            ideal_tet_selected := sorry,
+            forest_lift_acyclic := sorry },
           { knot_hyperbolic := trivial } ⟩
 
 /-- 主定理的见证（有条件）：`SphereCapArea`、`LensFacts` 成立时，存在同时满足全部前提结构的数据。 -/
@@ -1667,7 +1711,6 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             sec3 := { racah := fun r hr3 _ col _ => (abs_sum_qMin_eq_sixjAbs 1 (by omega) col).symm },
             geom := { std := n3g_toy_std hC hS toyData₂ rfl rfl rfl rfl rfl rfl rfl
                         (fun _ _ h => h) (fun _ _ h => h)
-                        (fun _ h₁ h₂ => sorry)
                         rfl (fun _ _ => rfl) (fun _ _ _ => trivial)
                         (fun _ _ ρ h => (h ()).le) (fun _ _ hw _ hle => hle.trans hw)
                         s4d_toy2_reduced (fun _ => trivial) toy2_newStd,
@@ -1683,9 +1726,6 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                       jorgensen_ineq := fun _ _ h => h.elim } },
           { geom := { drill_volume_increment := fun i hi _ z₀ h0 h1 hB => s4d_toy2_drill i hi z₀ h0 h1 hB,
                       lens_isosceles := fun _ _ _ => ⟨rfl, rfl⟩,
-                      collapse_true_vertices := (by
-                        rw [toyData₂_topNum, show toyData₂.mixedTetra = 37 by decide]
-                        norm_num [toyData₂]),
                       collapse_is_spine := trivial } },
           { trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 2 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy2 a r N⟩,
@@ -1694,6 +1734,8 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             cap_overlap_antitone := n3g_toy_cap_antitone hS toyData₂ rfl,
             horoball_overlap := fun _ h => (h le_rfl).elim,
             delaunay_center_not_deep := sorry,
+            dihedral_lt_pi := fun _ _ _ => Real.pi_pos,
+            collapse_kills := toy_collapse_kills _ rfl,
             jorgensen_pair := fun _ h => (h (by
               show (1 : ℝ) ≤ 2 / Real.sqrt 3
               rw [le_div_iff₀ (by linarith [s4d_sqrt3_bounds.1])]
@@ -1703,7 +1745,7 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             final_systole := fun _ _ _ => (by show lenL ≤ 1; linarith [s4d_lenL_le]),
             card_cusp := (by simp [toyData₂]),
             net_separated := sorry,
-            support_balls := fun _ hd => absurd ((hd ()).1 trivial) (not_le.mpr s4d_sepS_lt_one),
+            nbr_in_cell := sorry,
             link_is_sphere := n3g_toy2_linkTris,
             cusp_link_is_torus := fun c => by
               show toyData₂.cuspLinkTris c = 2 * 6
@@ -1714,17 +1756,37 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             triangulation_minimal := rfl,
             spine_complexity := fun _ => le_rfl,
             pair_conj := fun _ _ _ => ⟨toyG, rfl⟩,
-            top_count := s4d_toy2_topCount,
+            top_count := fun c => toy_top_count_index toyData₂ c
+              (by rw [s4d_toy2_waist]; exact div_pos (mul_pos (by norm_num) s4d_latA_pos) (by norm_num))
+              (mul_pos (by norm_num) s4d_latA_pos) (s4d_toy2_topCount c) (by show 0 < 6; norm_num),
             nbr_pos := sorry,
             chart_isometry := sorry,
-            other_top_height := sorry,
+            nbr_mem := sorry,
+            nbr_inj := sorry,
+            nbr_pos_coord := sorry,
+            horo_pos := fun _ _ => one_pos,
+            chart_height := sorry,
+            region_mem := sorry,
+            region_decomp := sorry,
+            compact_maximal := sorry,
+            top_on_sphere := sorry,
+            top_lattice_lift := sorry,
             nontop_height := sorry,
+            para_conj := sorry,
             core_in_ball := sorry,
             deep_proj := sorry,
             core_measure := sorry,
             deep_measure := sorry,
             vol_measure := sorry,
-            core_ae_disjoint := sorry },
+            core_ae_disjoint := sorry,
+            core_meas := sorry,
+            deep_meas := sorry,
+            deep_ae_disjoint := sorry,
+            noncompact_cell := sorry,
+            forest_fin_card := sorry,
+            forest_fin_finite_tets := sorry,
+            ideal_tet_selected := sorry,
+            forest_lift_acyclic := sorry },
           { knot_hyperbolic := trivial } ⟩
 
 /-! ### 第二批新定义的锚点（在玩具上算值） -/
@@ -1858,6 +1920,8 @@ noncomputable def discData : KnotData :=
     nbrPt := fun _ => 0
     cuspChart := fun _ _ => ((0, 0), 1)
     cuspRegion := fun _ => ∅
+    horoHeight := fun _ _ => 1
+    ballCoord := fun _ _ => 0
     compactLift := ∅
     transLen := fun _ => 1
     IsParabolic := fun _ => False

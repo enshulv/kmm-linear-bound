@@ -19,6 +19,7 @@ import LinearVolumeBound.UHSMetric
 import LinearVolumeBound.Step4
 import LinearVolumeBound.CoreVolume
 import LinearVolumeBound.CuspBridge
+import LinearVolumeBound.Collapse
 import LinearVolumeBound.Lemma81Group
 import LinearVolumeBound.CuspGeometry
 import LinearVolumeBound.StateSumBound

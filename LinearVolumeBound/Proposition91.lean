@@ -6,6 +6,7 @@ public import LinearVolumeBound.CuspGeometry
 public import LinearVolumeBound.Step4
 public import LinearVolumeBound.CoreVolume
 public import LinearVolumeBound.CuspBridge
+public import LinearVolumeBound.Collapse
 
 /-!
 # 引理 8.1 与命题 9.1 的拼接（原稿第 591 至 652 行、第 662 至 789 行）
@@ -146,13 +147,9 @@ private theorem n3g_cap_bounds : 0 < capSinBeta ∧ capSinBeta < capU ∧ capU <
     nlinarith
 
 omit au con asr thm in
-/-- 邻点距离对称：Poincaré 距离公式的右端关于两点对称，$\sinh$ 单射。 -/
-private theorem n3g_nbrDist_symm {v : D.NetPt} (h₁ h₂ : D.Nbr v) : D.nbrDist h₁ h₂ = D.nbrDist h₂ h₁ := by
-  have e1 := lit.std.poincare_distance v h₁ h₂
-  have e2 := lit.std.poincare_distance v h₂ h₁
-  rw [norm_sub_rev, mul_comm (1 - ‖D.nbrPos h₂‖ ^ 2)] at e2
-  have : D.nbrDist h₁ h₂ / 2 = D.nbrDist h₂ h₁ / 2 := Real.sinh_injective (e1.trans e2.symm)
-  linarith
+/-- 邻点距离对称：邻点距离是两个提升之间的距离。 -/
+private theorem n3g_nbrDist_symm {v : D.NetPt} (h₁ h₂ : D.Nbr v) : D.nbrDist h₁ h₂ = D.nbrDist h₂ h₁ :=
+  dist_comm _ _
 
 omit lit au con asr thm in
 open Classical in
@@ -380,13 +377,17 @@ theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
 
 /-- 原稿第 704 行：「所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
 theorem top_sep_holds : D.TopSep :=
-  D.top_separated con (top_embeds D lit au con asr thm)
+  D.top_separated lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (top_embeds D lit au con asr thm)
 
 /-- 原稿第 706 行：「$n=\lfloor H/a\rfloor\ge2$……每个尖点商截面含 $3n\ge6$ 个网点」。 -/
 theorem top_count_ge_six (c : D.Cusp) : 6 ≤ D.topCount c := by
   obtain ⟨hcnt, -⟩ := con.top_count c
   obtain ⟨h2n, -, -⟩ := row_count_and_spacing s4c_latA_pos (s4c_waist_ge D) (lit.std.reduced_basis c).2
-  rw [hcnt]
+  have hW : 0 < D.waist := by linarith [s4c_waist_ge D, s4c_latA_pos]
+  have hH : 0 < D.latH c := by
+    have hs3 : 0 < Real.sqrt 3 := Real.sqrt_pos.2 (by norm_num)
+    exact lt_of_lt_of_le (div_pos (mul_pos hs3 hW) two_pos) (lit.std.reduced_basis c).2
+  rw [hcnt, D.top_index c hW hH (by omega)]
   omega
 
 /-- 原稿第 706 至 709 行：「构造超晶格基……调整整数 $i$……若选得 $u\in[p/4,p/2]$……沿短对角线剖分网格平行四边形，
@@ -486,7 +487,8 @@ theorem net_covers_holds : D.NetCovers :=
 
 /-- 原稿第 716 行：紧胞与非紧胞都有半径不超过 $s$ 的空球。 -/
 theorem delaunay_small_holds : D.DelaunaySmall :=
-  D.delaunay_small asr (net_covers_holds D lit au con asr thm)
+  D.delaunay_small lit.std con asr (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (top_embeds D lit au con asr thm)
+    (net_covers_holds D lit au con asr thm)
     (lit.deBlois (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated)
     (fun c => planarCovSq_lt_band D lit au con asr thm c (by unfold zMinus zPlus; norm_num) le_rfl)
 
@@ -500,9 +502,10 @@ theorem b1_pos : 0 < D.b1 D.drillCount := by
 
 /-- 原稿第 718 行：混合剖分的每条有限边落在半径至多 $s$ 的空支撑球上。 -/
 theorem support_balls_holds : D.SupportBalls := by
-  exact con.support_balls
+  exact D.support_balls con
     (lit.boyer_rolfsen_wiest (b1_pos D lit au con asr thm)
       (lit.std.irreducible_orientable (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)))
+    (lit.deBlois (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated)
     (delaunay_small_holds D lit au con asr thm)
 
 /-! ### 第四步：核心体积与邻点数上界（第 720 至 758 行） -/
@@ -522,12 +525,13 @@ theorem short_commute_P : ShortCommuteP D sepS := by
 
 /-- 原稿第 720 行：「故此类非平凡元至多为本原元 $g$ 与 $g^{-1}$」。 -/
 theorem short_cyclic_holds : D.ShortCyclic := by
-  exact D.short_elements lit.std (short_commute_P D lit au con asr thm) con.final_systole
-    (by linarith [s4c_waist_ge D, s4c_latA_pos])
+  exact D.short_elements lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (top_embeds D lit au con asr thm)
+    (short_commute_P D lit au con asr thm) con.final_systole (by linarith [s4c_waist_ge D, s4c_latA_pos])
 
 /-- 原稿第 723 行：「对体积元 $\sinh^2x\,dx\,d\omega$ 积分得 $\operatorname{Vol}(D_v\cap B(v,L))\ge\pi[(1+\cosh(2L))\tanh(L/2)-L]=E$」。 -/
 theorem core_ge_E (v : D.NetPt) : coreE ≤ D.coreVol v := by
-  have h1 := D.core_ge_integral lit.std con.net_separated con.final_systole (short_cyclic_holds D lit au con asr thm) v
+  have h1 := D.core_ge_integral lit.std (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated con.final_systole
+    (short_cyclic_holds D lit au con asr thm) v
   have h2 := core_volume_integral
   have h3 := coreE_eq_formula
   linarith
@@ -535,26 +539,28 @@ theorem core_ge_E (v : D.NetPt) : coreE ≤ D.coreVol v := by
 /-- 原稿第 726、776 行：顶层网点的核心体积是整球体积 $B(L)=\pi(\sinh(2L)-2L)$。 -/
 theorem top_core_eq {v : D.NetPt} (hv : (D.topCusp v).isSome) :
     D.coreVol v = π * (Real.sinh (2 * lenL) - 2 * lenL) := by
-  rw [D.top_core_full lit.std (top_sep_holds D lit au con asr thm) v hv, s4c_integral_sinh_sq]
+  rw [D.top_core_full lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (top_embeds D lit au con asr thm)
+    (by linarith [s4c_waist_ge D, s4c_latA_pos]) con.net_separated (top_sep_holds D lit au con asr thm) v hv,
+    s4c_integral_sinh_sq]
 
 /-- 原稿第 728 至 731 行：「故后一界恒成立，结合 Poincaré 距离公式有 $\sin\frac\vartheta2\ge\frac{\sinh(d(h_1,h_2)/2)}{\sinh(2s)}$」。 -/
 theorem nbr_sin_half_angle_ge {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h₂) :
     Real.sinh (D.nbrDist h₁ h₂ / 2) / Real.sinh (2 * sepS) ≤ Real.sin (D.nbrAngle h₁ h₂ / 2) := by
   have hsb := support_balls_holds D lit au con asr thm
-  have hnorm := D.nbr_norm lit.std con hsb
+  have hnorm := D.nbr_norm lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) hsb
   have hs0 : 0 < sepS := s4c_sepS_pos
   have hsinh : 0 < Real.sinh (2 * sepS) := Real.sinh_pos_iff.mpr (by linarith)
   have hbound : ∀ g k : D.Nbr v, g ≠ k → ‖D.nbrPos g‖ ≤ ‖D.nbrPos k‖ →
       ‖D.nbrPos g - D.nbrPos k‖ / Real.sqrt ((1 - ‖D.nbrPos g‖ ^ 2) * (1 - ‖D.nbrPos k‖ ^ 2))
         ≤ Real.sinh (2 * sepS) * Real.sin (InnerProductGeometry.angle (D.nbrPos g) (D.nbrPos k) / 2) := by
     intro g k hgk hle
-    obtain ⟨w, hw, hwk, hwg⟩ := D.support_diameter lit.std hsb v g k hgk hle
+    obtain ⟨w, hw, hwk, hwg⟩ := D.support_diameter lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) hsb v g k hgk hle
     have hdel := s4c_chord_bound (hnorm v g).1 hle (hnorm v k).2 hw hwk hwg
     exact poincare_bound hs0 (hnorm v g).1.le (hnorm v g).2 (hnorm v k).1.le (hnorm v k).2
       (norm_nonneg _) hdel
   have hmain : Real.sinh (D.nbrDist h₁ h₂ / 2)
       ≤ Real.sinh (2 * sepS) * Real.sin (D.nbrAngle h₁ h₂ / 2) := by
-    rw [lit.std.poincare_distance v h₁ h₂]
+    rw [D.poincare_distance lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) v h₁ h₂]
     rcases le_total ‖D.nbrPos h₁‖ ‖D.nbrPos h₂‖ with hle | hle
     · exact hbound h₁ h₂ hne hle
     · have h' := hbound h₂ h₁ hne.symm hle
@@ -573,14 +579,16 @@ theorem nbr_caps_disjoint {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h�
 /-- 原稿第 734 行：「对于间距小于 $s$ 的例外点对……其方向角距仍至少为 $2\beta$」。 -/
 theorem nbr_caps_exceptional {v : D.NetPt} {h₁ h₂ : D.Nbr v} (hne : h₁ ≠ h₂) :
     2 * Real.arcsin capSinBeta ≤ D.nbrAngle h₁ h₂ := by
-  exact caps_exceptional (D.nbr_dist_ge lit.std con.net_separated con.final_systole (short_cyclic_holds D lit au con asr thm) v h₁ h₂ hne)
+  exact caps_exceptional (D.nbr_dist_ge lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated con.final_systole
+      (short_cyclic_holds D lit au con asr thm) v h₁ h₂ hne)
     (InnerProductGeometry.angle_nonneg (D.nbrPos h₁) (D.nbrPos h₂))
     (InnerProductGeometry.angle_le_pi (D.nbrPos h₁) (D.nbrPos h₂))
     (nbr_sin_half_angle_ge D lit au con asr thm hne)
 
 /-- 原稿第 742 行：「故每条链至多 $8$ 个点」。 -/
 theorem chainSize_le_eight (v : D.NetPt) (i : Fin (D.chainCount v)) : D.chainSize v i ≤ 8 := by
-  have h := D.chain_length lit.std con.net_separated con.final_systole (short_cyclic_holds D lit au con asr thm) v i
+  have h := D.chain_length lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (support_balls_holds D lit au con asr thm) con.net_separated
+    con.final_systole (short_cyclic_holds D lit au con asr thm) v i
   have h4 := four_sepS_eq
   have hL := s4c_lenL_pos
   have hlt : ((D.chainSize v i : ℝ) - 1) < 8 := by
@@ -593,7 +601,8 @@ theorem chainSize_le_eight (v : D.NetPt) (i : Fin (D.chainCount v)) : D.chainSiz
 
 /-- 原稿第 742 行：「例外边数不超过邻点数 $k_v$ 的 $7/8$」。 -/
 theorem excEdges_le (v : D.NetPt) : (D.excEdgeCount v : ℝ) ≤ 7 / 8 * D.kv v := by
-  obtain ⟨h1, h2, h3⟩ := D.chain_structure lit.std con.net_separated con.final_systole (short_cyclic_holds D lit au con asr thm) v
+  obtain ⟨h1, h2, h3⟩ := D.chain_structure lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) con.net_separated con.final_systole
+    (short_cyclic_holds D lit au con asr thm) v
   have hc : ∀ i, 1 ≤ D.chainSize v i ∧ D.chainSize v i ≤ 8 :=
     fun i => ⟨h3 i, chainSize_le_eight D lit au con asr thm v i⟩
   have hcast : (D.excEdgeCount v : ℝ) = ∑ i, ((D.chainSize v i : ℝ) - 1) := by
@@ -667,7 +676,7 @@ theorem cap_union : ∀ v : D.NetPt,
   have hα0 : 0 ≤ Real.arcsin capU := Real.arcsin_nonneg.2 (by linarith)
   have hαπ : Real.arcsin capU ≤ π := (Real.arcsin_le_pi_div_two _).trans (by linarith [Real.pi_pos])
   have hne : ∀ h : D.Nbr v, D.nbrPos h ≠ 0 := fun h =>
-    norm_pos_iff.1 ((D.nbr_norm lit.std con (support_balls_holds D lit au con asr thm)) v h).1
+    norm_pos_iff.1 ((D.nbr_norm lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (support_balls_holds D lit au con asr thm)) v h).1
   let A : D.Nbr v → Set (EuclideanSpace ℝ (Fin 3)) := fun h => sphCap (D.nbrPos h) (Real.arcsin capU)
   have hbon := bonferroni_two sphereArea A (fun h => measurableSet_sphCap _ _) Finset.univ
   have hunion : sphereArea.real (⋃ h ∈ Finset.univ, A h) ≤ 4 * π := by
@@ -858,7 +867,7 @@ theorem mixedTetra_eq :
 /-- 原稿第 771 行：「故真顶点数至多为 $M-2b-(m-b)=\sum_v(k_v/2-2)$」。 -/
 theorem trueVerts_le_sum : (D.trueVerts : ℝ) ≤ ∑ v, ((D.kv v : ℝ) / 2 - 2) := by
   have hM := mixedTetra_eq D lit au con asr thm
-  have hc := au.collapse_true_vertices
+  have hc := D.collapse_true_vertices lit.std asr con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (ideal_tetra_count D lit au con asr thm)
   have hsum : ∑ v, ((D.kv v : ℝ) / 2 - 2)
       = 1 / 2 * ∑ v, (D.kv v : ℝ) - 2 * (Fintype.card D.NetPt : ℝ) := by
     rw [Finset.sum_sub_distrib, ← Finset.sum_div, Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
@@ -942,7 +951,12 @@ theorem volume_budget :
         ∑ c, (D.deepVol c + D.topCount c * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE)) ≤
       D.vol D.drillCount := by
   classical
-  have hdis := D.volume_disjoint con (D.deep_disjoint con lit.std (heights_lt).1 (heights_lt).2)
+  have hvol : 0 ≤ D.vol D.drillCount := by
+    have had := lit.adams D.drillCount le_rfl (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)
+    have hv3 : 0 < v3 := by linarith [v3_bounds.1]
+    exact le_trans (mul_nonneg (Nat.cast_nonneg _) hv3.le) had
+  have hdis := D.volume_disjoint con
+    (D.deep_disjoint lit.std con (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) (top_embeds D lit au con asr thm) (heights_lt).1 (heights_lt).2) hvol
   have hcount : ∀ c : D.Cusp, (D.topCount c : ℝ)
       = ∑ v, (if D.topCusp v = some c then (1 : ℝ) else 0) := by
     intro c
