@@ -282,10 +282,31 @@ theorem band_values :
 /-- 「由关于 $z'$ 的凹性知整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」：带内 $2z'\cosh s-z'^2-1>\frac34a^2$。 -/
 theorem band_cover {z : ℝ} (h0 : zMinus ≤ z) (h1 : z ≤ zPlus) :
     3 / 4 * latA ^ 2 < 2 * z * Real.cosh sepS - z ^ 2 - 1 := by
-  rw [cosh_sepS_eq, latA_sq_eq]
-  unfold zMinus at h0
-  unfold zPlus at h1
-  nlinarith [mul_nonneg (sub_nonneg.2 h0) (sub_nonneg.2 h1)]
+  have hsq : ConcaveOn ℝ (Set.Icc zMinus zPlus) (fun w : ℝ => -(w ^ 2)) :=
+    ((even_two.convexOn_pow (𝕜 := ℝ)).subset (Set.subset_univ _) (convex_Icc _ _)).neg
+  have hlin : ConcaveOn ℝ (Set.Icc zMinus zPlus) (fun w : ℝ => 2 * Real.cosh sepS * w) := by
+    have h := (concaveOn_id (convex_Icc zMinus zPlus)).smul
+      (by positivity : (0 : ℝ) ≤ 2 * Real.cosh sepS)
+    convert h using 1
+    funext w
+    simp [smul_eq_mul]
+  have hf : ConcaveOn ℝ (Set.Icc zMinus zPlus)
+      (fun w : ℝ => 2 * w * Real.cosh sepS - w ^ 2 - 1) := by
+    have := (hlin.add hsq).add_const (-1)
+    convert this using 1
+    funext w
+    simp only [Pi.add_apply]
+    ring
+  have hmin := hf.min_le_of_mem_Icc (x := zMinus) (y := zPlus) (z := z)
+    ⟨le_refl _, by unfold zMinus zPlus; norm_num⟩ ⟨by unfold zMinus zPlus; norm_num, le_refl _⟩
+    ⟨h0, h1⟩
+  obtain ⟨hb0, hb1, -⟩ := band_values
+  have hA : 0 < latA ^ 2 := by rw [latA_eq]; positivity
+  have e0 := (div_eq_iff hA.ne').mp hb0
+  have e1 := (div_eq_iff hA.ne').mp hb1
+  have hgap : 3 / 4 * latA ^ 2 < 37 / 49 * latA ^ 2 := by linarith
+  rw [e0, e1, min_self] at hmin
+  linarith
 
 /-! ### 第四步（第 720 至 758 行） -/
 

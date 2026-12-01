@@ -10,12 +10,12 @@ public import LinearVolumeBound.KnotPremises
 将每个公共三角面的权因子开方分配至两侧四面体，即得本文采用的对称 $6j$-符号规范 [6, 第 2 节]。逐项取模并代入假设，得
 $|U_r(P;q)|\le C_{a,P}r^{d_{a,P}}e^{cT/h}$」。
 
-`Sec2Author.stateSum_bound` 照这四步证出：
+`AuthorAssertions.stateSum_bound` 照这四步证出：
 
 1. 着色数：`card_admissibleColorings_le`。
 2. 边权：`abs_qInt_le`，$|[m]|\le1/|\sin h|$，$|\sin h|\ge\sin(\pi/r)\ge2/r$。
 3. 面权开方分到两侧：`prod_faceWeight_eq`（每个面属于两个四面体面位）与 `symSixj_eq`（单个四面体的恒等式）。
-   $6j$-符号 `D.sixj` 是不透明数据，它与四面体因子相等用的是作者字段 `racah_pow_two`（原稿第 169 行）。
+   $6j$-符号 `D.sixj` 是不透明数据，它与四面体因子相等用的是作者断言 `racah_pow_two`（原稿第 169 行）。
 4. 逐项取模代入 `SixjBoundAt`；剩下有限个较小的 $r$ 并入常数 $C$。
 
 ## 约定值
@@ -177,12 +177,12 @@ private theorem n3a_stateSum_le_big {D : KnotData} {c : ℝ} {a : ℕ} {Ca ba : 
 
 /-- 式 (2.1)（原稿第 97 至 101 行）：若对称量子 $6j$-符号满足命题 2.1 的假设，则
 $|U_r(P;q)|\le C_{a,P}r^{d_{a,P}}e^{cT/h}$。 -/
-theorem Sec2Author.stateSum_bound {D : KnotData} (au : Sec2Author D) :
+theorem AuthorAssertions.stateSum_bound {D : KnotData} (asr : AuthorAssertions D) :
     ∀ (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ), 0 ≤ c → IsPowTwoGe4 a →
       SixjBoundAt D c a Ca ba r₀ →
         ∃ C d : ℝ, ∀ r : ℕ, r₀ ≤ r → Odd r → ‖D.U a r‖ ≤ C * (r : ℝ) ^ d * Real.exp (c * D.T / stepH a r) := by
   intro c a Ca ba r₀ hc ha h6j
-  obtain ⟨r₁, hrac⟩ := au.racah_pow_two a ha
+  obtain ⟨r₁, hrac⟩ := asr.racah_pow_two a ha
   set R := max r₁ 3 with hR
   set nE := Fintype.card D.Edge with hnE
   set M := ∑ s ∈ Finset.range R, ‖D.U a s‖ with hM

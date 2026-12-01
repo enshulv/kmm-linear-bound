@@ -15,7 +15,7 @@ $|\{6j\}|\le C_ar^{b_a}e^{c_{\mathrm{abs}}/h}$。交替分支（第 197 行以�
 按 [`docs/证明分析/证明结构.md`](../docs/证明分析/证明结构.md)〈采用的做法〉，本项目直接拿式 (3.1) 的显式和当作
 对称量子 $6j$-符号的模：`sixjAbs`。式 (3.1) 与真正的量子 $6j$-符号相等（Racah 阶乘公式，文献 [5]）是前提字段：
 [5] 第 3.1 节原文的情形 $q=e^{2\pi i/r}$ 是 `Sec3Literature.racah`，原稿第 169 行用到 $a=2^k$ 的一步是
-`Sec2Author.racah_pow_two`。两个字段的求和上限都是 $\min_jQ_j$（`qMin`），`abs_sum_qMin_eq_sixjAbs` 用第 175 行的
+`AuthorAssertions.racah_pow_two`。两个字段的求和上限都是 $\min_jQ_j$（`qMin`），`abs_sum_qMin_eq_sixjAbs` 用第 175 行的
 截断换成 `sixjAbs` 的上限。原稿说「略去与求和指标无关的单位模相位」，所以模不受相位影响。
 
 ## 约定值
