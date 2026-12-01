@@ -21,13 +21,21 @@ arXiv math/0204345v1，页码为预印本页码）定理 6.5 的上界证明（�
 - 对接：`hk_drill_volume_increment`，结论形状同 `drill_volume_increment`，但 $z_0\ge\tanh(0.531)$（照 HK），不放宽到
   $\sqrt{\sqrt5-2}$。
 
+## 覆盖范围
+
+本文件检验的是「文献输入 ⇒ 作者的积分界」这一步，不是作者第 680 行的极限论证（那段仍未验证）。带尖点情形的
+文献输入来自 FPS 定理 5.14，它要求 $\ell\le0.15601=h(\operatorname{artanh}(1/\sqrt3))/(2\pi)$（FPS 第 28 页），
+即 $z_0\ge1/\sqrt3$。所以这条文献路线支持的范围是 $z_0\ge1/\sqrt3$；作者字段的 $z_0\in[\sqrt{\sqrt5-2},1/\sqrt3)$
+（$\ell\in(0.15601,0.16229]$）不在文献路线支持之内。主链只在 $\ell\le L\approx0.1438$、$z_0>16/25$ 处用这条字段
+（`Proposition91.lean` 的 `drill_increment_lt`），落在支持范围内。
+
 ## 显式假设（`hk_volume_upper` 的参数）与出处
 
 参数化照 HK05 第 41 页定理 6.5 的证明：$t=\alpha^2$，$t\in[0,\hat t]$，$t=0$ 是完备带尖点结构（钻孔后），
 $t=\hat t$ 是锥角 $2\pi$（钻孔前）。$u=\alpha/\ell$（第 33 页），$z=\tanh\rho$，$\rho=h^{-1}(\alpha\ell)$（第 33–34 页）。
 
 - `schlafli`：$dV/dt=-1/(4u)$，HK05 式 (49)（第 41 页，由式 (23) Schläfli 公式 $dV=-\frac12\ell\,d\alpha$ 换元）。
-  带完整尖点锥流形上的明文出处：待查（文献核对报告待查清单第 2 条）。
+  HK05 自己引 Cooper–Hodgson–Kerckhoff 锥流形专著 [12, Theorem 3.20]；带完整尖点锥流形是否在那里覆盖：待查。
 - `V_cont`：$V$ 在 $[0,\hat t]$ 上连续。HK05 定理 6.5 的「smooth family of hyperbolic cone-manifolds with cone angles
   $0\le\alpha\le2\pi$」与证明末「integrate over the interval $0\le t\le\hat t$」（第 42 页）隐含；带尖点情形的
   形变族出处是 FPS 定理 5.14，$t=0$ 端体积连续的明文出处：待查。
@@ -348,7 +356,8 @@ theorem sqrt_peak_lt_tanh_0531 : Real.sqrt (Real.sqrt 5 - 2) < Real.tanh (531 / 
 
 /-- 与作者字段 `drill_volume_increment` 对接：结论形状一致，前提是 `hk_volume_upper` 的显式假设，
 加 $V(0)$、$V(\hat t)$ 是钻孔后、前的体积，$\ell$ 是被钻测地线长，`rho_hat`：$h(\hat\rho)=2\pi\ell$（HK05 定理 6.5
-陈述，第 41 页）。$z_0$ 的范围照 HK 取 $z_0\ge\tanh(0.531)$，比字段的 $z_0\ge\sqrt{\sqrt5-2}$ 窄。 -/
+陈述，第 41 页）。$z_0$ 的范围照 HK 取 $z_0\ge\tanh(0.531)$，比字段的 $z_0\ge\sqrt{\sqrt5-2}$ 窄；带尖点情形
+显式假设由 FPS 定理 5.14 供给时，还要 $\ell\le0.15601$（$z_0\ge1/\sqrt3$），见模块头注〈覆盖范围〉。 -/
 theorem hk_drill_volume_increment (D : KnotData) (i : ℕ) {V z u ρ : ℝ → ℝ} {tHat : ℝ} (htHat : 0 < tHat)
     (schlafli : ∀ t ∈ Ioo 0 tHat, HasDerivAt V (-(1 / (4 * u t))) t)
     (V_cont : ContinuousOn V (Icc 0 tHat))
