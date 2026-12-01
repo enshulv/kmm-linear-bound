@@ -419,6 +419,11 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_covered, "原稿第 714 行：高度带被顶层开 $s$ 球覆盖（第二批转写）"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.deep_cusp_vol, "原稿第 782 行：深尖点体积下界（第二批转写）"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.margulis_embedding, "原稿第 704 行括号：Margulis 数 $\\log3$ 推出腰长 $2/\\sqrt3$ 的嵌入（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.jorgensen_embedding, "原稿第 704 行：由 Jørgensen 不等式，腰长 $1$ 的截面可同时嵌入（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.jorgComm_trace, "原稿第 704 行：换位子迹 $\\operatorname{tr}[A,B]-2=l^2m^2$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kerB_mem, "原稿第 597 行：$B=Y^{-1}AY$ 落在有理同调映射的核里（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.band_covered, `LinearVolumeBound.uhsDist_lt_iff_height_one, "原稿第 714 行：点到顶层点距离不超过 $s$ 等价于 $|w-w_0|^2\\le2z'\\cosh s-z'^2-1$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.deep_cusp_vol, `LinearVolumeBound.integral_Ioi_zPlus, "原稿第 782 行：$\\int_{z_+}^\\infty z^{-3}\\,dz=1/(2z_+^2)$（第二批转写）"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.model_placement, "原稿第 597、601、607 行：轴对放置，取 $\\le$ 方向（标准事实）"⟩
 ]
 

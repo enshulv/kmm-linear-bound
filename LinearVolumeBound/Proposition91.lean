@@ -182,26 +182,26 @@ private theorem n3g_sum_some (o : Option D.Cusp) :
 
 /-- 原稿第 599 行：「故两个不交换元素在 $x$ 处的位移不能同时小于 $\log3$。改写回 $X,Y$，得
 $\max\{d(Xx,Yx),d(X^{-1}x,Y^{-1}x)\}\ge\log3$」。 -/
-theorem margulis_pair {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
-    Real.log 3 ≤ max (D.dispBwd pr n) (D.dispFwd pr n) := by
+theorem margulis_pair {i : ℕ} (hM : D.hypM i) (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ}
+    (hn : 1 ≤ n) : Real.log 3 ≤ max (D.dispBwd pr n) (D.dispFwd pr n) := by
   have hcusp : 1 ≤ D.cusps i := by
     rw [lit.std.cusps_succ i hi.le]
     omega
   have hb1 : 1 ≤ D.b1 i := le_trans hcusp (b1_ge_cusps D lit.std i hi.le)
-  have hinf : D.InfVol i (D.kerH i) := kernel_infinite_volume D lit.std hi.le hb1
-  have hmar := lit.margulis_log_three i hi.le (D.kerH i) (Or.inl hinf)
+  have hinf : D.InfVol i (D.kerH i) := kernel_infinite_volume D lit.std hM hi.le hb1
+  have hmar := lit.margulis_log_three i hi.le hM (D.kerH i) (Or.inl hinf)
   have h : Real.log 3 ≤ max (dist (D.kerA pr n • D.midPt pr) (D.midPt pr))
       (dist (D.kerB pr n • D.midPt pr) (D.midPt pr)) :=
     hmar ⟨D.kerA pr n, kerA_mem D con hi pr n⟩ ⟨D.kerB pr n, kerB_mem D con hi pr n⟩ (D.midPt pr)
-      (lift_noncommuting D lit.std hi pr hn)
+      (lift_noncommuting D lit.std hM hi pr hn)
   rw [(displacement_rewrite D pr n).1, (displacement_rewrite D pr n).2] at h
   exact h
 
 /-- 式 (8.1)：「$S^2=A^2+(C\sin p-B\cos p)^2\ge\sinh^2(\frac12\log3)=\frac13$」。 -/
-theorem eight_one {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
-    1 / 3 ≤ sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr) := by
-  have hm := margulis_pair D lit au con asr thm hi pr hn
-  obtain ⟨-, -, -, -, -, hFw, hBw⟩ := lit.std.model_placement i hi pr n hn
+theorem eight_one {i : ℕ} (hM : D.hypM i) (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ}
+    (hn : 1 ≤ n) : 1 / 3 ≤ sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr) := by
+  have hm := margulis_pair D lit au con asr thm hM hi pr hn
+  obtain ⟨-, -, -, -, -, hFw, hBw⟩ := lit.std.model_placement i hi hM pr n hn
   have hF := helix_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
   have hB := helixInv_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
   have h3 : 0 ≤ Real.log 3 := Real.log_nonneg (by norm_num)
@@ -223,23 +223,24 @@ theorem eight_one {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ
     linarith [sinh_sq_half_log_three]
 
 /-- 原稿第 613 至 650 行：「先证 $r>r_0$……处处与 (8.1) 矛盾」。 -/
-theorem pairR_gt_tubeR0 {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) : tubeR0 < D.pairR pr := by
+theorem pairR_gt_tubeR0 {i : ℕ} (hM : D.hypM i) (hi : i < D.drillCount) (pr : D.LiftPair i) :
+    tubeR0 < D.pairR pr := by
   by_contra hcon
   push_neg at hcon
   have hℓ0 : 0 ≤ D.len i := (con.drilled_length i hi).1.le
   have hℓ1 : D.len i ≤ lenL := (con.drilled_length i hi).2.le
-  obtain ⟨hr0, hθ0, hθ1, hp0, hp1, -, -⟩ := lit.std.model_placement i hi pr 1 le_rfl
+  obtain ⟨hr0, hθ0, hθ1, hp0, hp1, -, -⟩ := lit.std.model_placement i hi hM pr 1 le_rfl
   obtain ⟨n, hn, hlt⟩ := exists_sSq_lt (D.len i) (D.pairR pr) (D.pairTheta pr) (D.pairP pr)
     hℓ0 hℓ1 hr0 hcon hθ0 hθ1 hp0 hp1
   have hn1 : 1 ≤ n := by
     simp only [Finset.mem_insert, Finset.mem_singleton] at hn
     omega
-  have := eight_one D lit au con asr thm hi pr hn1
+  have := eight_one D lit au con asr thm hM hi pr hn1
   linarith
 
 /-- 原稿第 650 行：「因此最大嵌入管半径 $R\ge r_0$」。 -/
-theorem tube_ge_tubeR0 {i : ℕ} (hi : i < D.drillCount) : tubeR0 ≤ D.tube i := by
-  exact lit.std.tube_ge_of_pairs i hi tubeR0 (fun pr => pairR_gt_tubeR0 D lit au con asr thm hi pr)
+theorem tube_ge_tubeR0 {i : ℕ} (hM : D.hypM i) (hi : i < D.drillCount) : tubeR0 ≤ D.tube i := by
+  exact lit.std.tube_ge_of_pairs i hi tubeR0 (fun pr => pairR_gt_tubeR0 D lit au con asr thm hM hi pr)
 
 /-- 原稿第 680 行：钻去短的简单闭测地线后流形仍是双曲的。由 Gabai–Meyerhoff–Milley 的引理（`gmm_drill`）推出；
 测地线简单由 `drilled_simple` 与 $R\ge r_0>0$（`tube_ge_tubeR0`）给出。 -/
@@ -248,7 +249,7 @@ theorem drill_hyperbolic : ∀ i < D.drillCount, D.hypM i → D.hypM (i + 1) := 
   have hr0 : 0 < tubeR0 := by
     unfold tubeR0
     exact mul_pos (by norm_num) (Real.log_pos (by norm_num))
-  exact lit.gmm_drill i hi h (lit.std.drilled_simple i hi (lt_of_lt_of_le hr0 (tube_ge_tubeR0 D lit au con asr thm hi)))
+  exact lit.gmm_drill i hi h (lit.std.drilled_simple i hi (lt_of_lt_of_le hr0 (tube_ge_tubeR0 D lit au con asr thm h hi)))
 
 /-- 钻孔序列的每个 $M_i$（$i\le j$）都是双曲流形，由 $M_0$ 双曲与钻孔双曲性归纳得出。 -/
 private theorem s4c_hypM_le : ∀ i : ℕ, i ≤ D.drillCount → D.hypM i := by
@@ -260,7 +261,8 @@ private theorem s4c_hypM_le : ∀ i : ℕ, i ≤ D.drillCount → D.hypM i := by
 /-- 引理 8.1（原稿第 593、652 行）：长度 $\ell\le L$ 的本原闭测地线的最大嵌入管半径严格大于 $\operatorname{artanh}(1/2)$。
 这里对每次钻去的测地线陈述。 -/
 theorem lemma_8_1 {i : ℕ} (hi : i < D.drillCount) : tubeR1 < D.tube i := by
-  exact tube_radius_gt_r1 (tube_ge_tubeR0 D lit au con asr thm hi) (con.drilled_length i hi).2.le
+  exact tube_radius_gt_r1 (tube_ge_tubeR0 D lit au con asr thm (s4c_hypM_le D lit au con asr thm i hi.le) hi)
+    (con.drilled_length i hi).2.le
     (lit.tube_area i hi (s4c_hypM_le D lit au con asr thm i hi.le))
 
 /-! ### 第一步：钻孔体积与终止性（第 674 至 700 行） -/
@@ -361,15 +363,17 @@ theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
       unfold KnotData.waist waistOf
       rw [if_pos h]
     rw [hW, e1]
-    exact jorgensen_embedding D lit
+    exact jorgensen_embedding D lit asr (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)
   · have hW : D.waist = 16 * latA / 5 := by
       unfold KnotData.waist waistOf
       rw [if_neg (by omega)]
     have h3 : 3 ≤ D.cusps D.drillCount := by omega
     have hM : MargulisSub D (⊤ : Subgroup (D.Γ D.drillCount)) (Real.log 3) :=
-      lit.margulis_log_three D.drillCount le_rfl ⊤ (Or.inr ⟨rfl, b1_ge_three D lit au con asr thm h3⟩)
+      lit.margulis_log_three D.drillCount le_rfl (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) ⊤
+        (Or.inr ⟨rfl, b1_ge_three D lit au con asr thm h3⟩)
     rw [hW, e2]
-    exact lit.std.embeds_mono (2 / Real.sqrt 3) (16 / 15) (margulis_embedding D lit.std hM) (by norm_num) hle
+    exact lit.std.embeds_mono (2 / Real.sqrt 3) (16 / 15)
+      (margulis_embedding D asr (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) hM) (by norm_num) hle
 
 /-- 原稿第 704 行：「所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
 theorem top_sep_holds : D.topSep := by
@@ -505,7 +509,8 @@ theorem short_commute_P : ShortCommuteP D sepS := by
   intro g h x hg hh
   by_contra hc
   have hM : 292 / 1000 ≤ max (dist (g • x) x) (dist (h • x) x) :=
-    lit.margulis_0292 D.drillCount le_rfl (by have := b1_pos D lit au con asr thm; omega)
+    lit.margulis_0292 D.drillCount le_rfl (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)
+      (by have := b1_pos D lit au con asr thm; omega)
       ⟨g, Subgroup.mem_top g⟩ ⟨h, Subgroup.mem_top h⟩ x hc
   have hs := sepS_lt_0292
   have : max (dist (g • x) x) (dist (h • x) x) < 292 / 1000 :=
@@ -888,7 +893,7 @@ theorem T_le_payment : (D.T : ℝ) ≤ 103 / (2 * coreE) * (Fintype.card D.NetPt
 /-- 原稿第 782 行：「有 $1$ 或 $2$ 个尖点时（$W=3a$）有 $Q>11/50$；至少 $3$ 个尖点时（$W=16a/5$）有 $Q>13/50$」：深尖点体积的下界。 -/
 theorem deep_vol_gt (c : D.Cusp) :
     (D.cusps D.drillCount ≤ 2 → 11 / 50 < D.deepVol c) ∧ (3 ≤ D.cusps D.drillCount → 13 / 50 < D.deepVol c) := by
-  have hb := deep_cusp_vol D lit.std c
+  have hb := deep_cusp_vol D lit.std (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl) c
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hW : D.waist = 3 * latA := by
       unfold KnotData.waist waistOf

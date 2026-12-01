@@ -27,26 +27,21 @@ theorem kerH_index_eq_zero (std : GeomStandard D) {i : ℕ} (hi : i ≤ D.drillC
     (D.kerH i).index = 0 := by
   sorry
 
-/-- 原稿第 599 行「有理同调映射的核……对应无穷体积覆盖」（指数无穷来自 $b_1(M)\ge1$）。 -/
-theorem kernel_infinite_volume (std : GeomStandard D) {i : ℕ} (hi : i ≤ D.drillCount) (hb : 1 ≤ D.b1 i) :
-    D.InfVol i (D.kerH i) := by
+/-- 原稿第 599 行「有理同调映射的核……对应无穷体积覆盖」（指数无穷来自 $b_1(M)\ge1$）。以 $M_i$ 双曲为条件（`infVol_of_index` 的前提）。 -/
+theorem kernel_infinite_volume (std : GeomStandard D) {i : ℕ} (hM : D.hypM i) (hi : i ≤ D.drillCount)
+    (hb : 1 ≤ D.b1 i) : D.InfVol i (D.kerH i) := by
   sorry
 
-/-- 原稿第 597 行「若 $A$ 与 $Y^{-1}AY$ 交换……进而 $X,Y$ 交换，矛盾」：$A$ 与 $Y^{-1}AY$ 不交换。 -/
-theorem lift_noncommuting (std : GeomStandard D) {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i)
-    {n : ℕ} (hn : 1 ≤ n) : ¬ Commute (D.kerA pr n) (D.kerB pr n) := by
+/-- 原稿第 597 行「若 $A$ 与 $Y^{-1}AY$ 交换……进而 $X,Y$ 交换，矛盾」：$A$ 与 $Y^{-1}AY$ 不交换。
+以 $M_i$ 双曲为条件（`commute_fix`、`fix_stab_commute` 的前提）。 -/
+theorem lift_noncommuting (std : GeomStandard D) {i : ℕ} (hM : D.hypM i) (hi : i < D.drillCount)
+    (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) : ¬ Commute (D.kerA pr n) (D.kerB pr n) := by
   sorry
 
 /-- 原稿第 599 行「改写回 $X,Y$」：$A$ 在 $x$ 的位移是 $d(X^{-1}x,Y^{-1}x)$，$Y^{-1}AY$ 的是 $d(Xx,Yx)$。 -/
 theorem displacement_rewrite {i : ℕ} (pr : D.LiftPair i) (n : ℕ) :
     dist (D.kerA pr n • D.midPt pr) (D.midPt pr) = D.dispBwd pr n ∧
       dist (D.kerB pr n • D.midPt pr) (D.midPt pr) = D.dispFwd pr n := by
-  sorry
-
-/-- 原稿第 599 行「由 Margulis 数……$\log3\le\max(d_{\rm bwd},d_{\rm fwd})$」：两个不交换的核元素在 $x$ 处的位移之大者不小于 $\log3$。 -/
-theorem margulis_kernel_pair (lit : GeomLiterature D) (con : ConstructionFacts D) {i : ℕ}
-    (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
-    Real.log 3 ≤ max (D.dispBwd pr n) (D.dispFwd pr n) := by
   sorry
 
 end LinearVolumeBound

@@ -147,14 +147,15 @@ theorem v3_bounds : 1 < v3 ∧ v3 < 51 / 50 := by
 theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waistOf 3 = 16 * latA / 5 := by
   refine ⟨?_, ?_, ?_⟩ <;> simp [waistOf]
 
-/-- Jørgensen 不等式用的规范化抛物元 $A_l=\begin{pmatrix}1&l\\0&1\end{pmatrix}$。 -/
-noncomputable def jorgA (l : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, l; 0, 1]
+/-- Jørgensen 不等式用的规范化抛物元 $A_l=\begin{pmatrix}1&l\\0&1\end{pmatrix}$，$l\in\mathbb C$。
+两个抛物不动点置为 $\infty$ 与 $0$ 后，对应矩阵在 $SL(2,\mathbb C)$ 里，$l$、$m$ 一般是复数（$lm$ 一般不是实数）。 -/
+noncomputable def jorgA (l : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, l; 0, 1]
 
-/-- 规范化抛物元 $B_m=\begin{pmatrix}1&0\\m&1\end{pmatrix}$。 -/
-noncomputable def jorgB (m : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; m, 1]
+/-- 规范化抛物元 $B_m=\begin{pmatrix}1&0\\m&1\end{pmatrix}$，$m\in\mathbb C$。 -/
+noncomputable def jorgB (m : ℂ) : Matrix (Fin 2) (Fin 2) ℂ := !![1, 0; m, 1]
 
 /-- 换位子 $A_lB_mA_l^{-1}B_m^{-1}$，写成 $A_{-l}$、$B_{-m}$ 的乘积。 -/
-noncomputable def jorgComm (l m : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+noncomputable def jorgComm (l m : ℂ) : Matrix (Fin 2) (Fin 2) ℂ :=
   jorgA l * jorgB m * jorgA (-l) * jorgB (-m)
 
 /-! ### 纽结数据 -/
@@ -244,7 +245,7 @@ structure KnotData where
   pairG₁ : ∀ {i : ℕ}, LiftPair i → Γ i
   pairG₂ : ∀ {i : ℕ}, LiftPair i → Γ i
   /-- 不透明谓词「$\langle A_l,B_m\rangle$ 离散且非初等」（$A_l,B_m$ 见 `jorgA`、`jorgB`，Jørgensen 不等式的适用条件）。 -/
-  JorgDisc : ℝ → ℝ → Prop
+  JorgDisc : ℂ → ℂ → Prop
   /-- 公垂中点 $x$。 -/
   midPt : ∀ {i : ℕ}, LiftPair i → HPt
   /-- 「腰长为 $w$ 的尖点截面可同时嵌入 $P$」。 -/
@@ -703,8 +704,9 @@ structure GeomStandard (D : KnotData) : Prop where
   出处：Hatcher, *Algebraic Topology*，定理 2A.1，节号待核。 -/
   hur_span : ∀ i ≤ D.drillCount,
     Submodule.span ℚ (Set.range fun g : D.Γ i => Multiplicative.toAdd (D.hur i g)) = ⊤
-  /-- 标准事实（原稿第 599 行「对应无穷体积覆盖」）：指数为 $0$（无穷）的子群对应无穷次覆盖，体积无穷。出处待查。 -/
-  infVol_of_index : ∀ i ≤ D.drillCount, ∀ H : Subgroup (D.Γ i), H.index = 0 → D.InfVol i H
+  /-- 标准事实（原稿第 599 行「对应无穷体积覆盖」）：指数为 $0$（无穷）的子群对应无穷次覆盖，体积无穷；
+  体积的有限与正性要用 $M_i$ 是有限体积双曲流形。以 $M_i$ 双曲为条件（`Proposition91.lean` 的 `s4c_hypM_le` 推出，不作无条件给定）。出处待查。 -/
+  infVol_of_index : ∀ i ≤ D.drillCount, D.hypM i → ∀ H : Subgroup (D.Γ i), H.index = 0 → D.InfVol i H
   /-- 标准事实（原稿第 595 行「紧核 Euler 示性数为 $0$」，边界全是环面）：$b_0-b_1+b_2-b_3=0$。出处待查。 -/
   core_euler : ∀ i ≤ D.drillCount, D.coreB0 i + D.coreB2 i = D.b1 i + D.coreB3 i
   /-- 标准事实（紧核连通）。出处待查。 -/
@@ -714,30 +716,31 @@ structure GeomStandard (D : KnotData) : Prop where
   /-- 标准事实（原稿第 595 行「由同调长正合列，边界基本类在二阶有理同调中张成 $k-1$ 维空间」）：$k\le b_2+1$。出处待查。 -/
   boundary_span : ∀ i ≤ D.drillCount, D.cusps i ≤ D.coreB2 i + 1
   /-- 标准事实（原稿第 597 行「二者不交换」，作者只写了结论、没写理由）：无挠离散群里交换的非平凡斜驶元同轴，
-  两条提升轴不同，所以 $X^n$ 与 $Y^n$ 不交换。出处待查（候选 Ratcliffe 第 5.5 节）。 -/
-  pair_noncomm : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+  两条提升轴不同，所以 $X^n$ 与 $Y^n$ 不交换。以 $M_i$ 双曲为条件（无挠离散群的前提；$M_i$ 双曲是本文推出的结论，不作无条件给定）。
+  出处待查（候选 Ratcliffe 第 5.5 节）。 -/
+  pair_noncomm : ∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
     ¬ Commute (D.pairX pr n) (D.pairY pr n)
-  /-- 标准事实（无挠离散群里交换的非平凡元不动点集相同），以原稿第 597 行套用的 $A$、$B=Y^{-1}AY$ 陈述。出处待查。 -/
-  commute_fix : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+  /-- 标准事实（无挠离散群里交换的非平凡元不动点集相同），以原稿第 597 行套用的 $A$、$B=Y^{-1}AY$ 陈述。
+  以 $M_i$ 双曲为条件（同上）。出处待查。 -/
+  commute_fix : ∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
     Commute (D.kerA pr n) (D.kerB pr n) → D.fixSet (D.kerB pr n) = D.fixSet (D.kerA pr n)
-  /-- 标准事实（原稿第 597 行「双曲元轴稳定子与抛物元不动点稳定子皆为阿贝尔群」），以作者套用的 $Y^{-1}$ 与 $A$ 陈述。出处待查。 -/
-  fix_stab_commute : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+  /-- 标准事实（原稿第 597 行「双曲元轴稳定子与抛物元不动点稳定子皆为阿贝尔群」），以作者套用的 $Y^{-1}$ 与 $A$ 陈述。
+  以 $M_i$ 双曲为条件（同上）。出处待查。 -/
+  fix_stab_commute : ∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
     (D.pairY pr n)⁻¹ • D.fixSet (D.kerA pr n) = D.fixSet (D.kerA pr n) →
       Commute (D.pairY pr n)⁻¹ (D.kerA pr n)
   /-- 标准事实（原稿第 597、601、607 行）：轴对可用等距放到 `HyperboloidModel.lean` 的标准位置，$Y=\rho X\rho^{-1}$，
-  双曲面模型距离 $\cosh d=-\langle u,v\rangle$。只取证明链用到的方向（$\le$），参数取值范围是放置时的约定。出处待查。 -/
-  model_placement : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+  双曲面模型距离 $\cosh d=-\langle u,v\rangle$。只取证明链用到的方向（$\le$），参数取值范围是放置时的约定。
+  以 $M_i$ 双曲为条件（双曲面模型是双曲三维空间的模型，同上）。出处待查。 -/
+  model_placement : ∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
     0 ≤ D.pairR pr ∧ 0 ≤ D.pairTheta pr ∧ D.pairTheta pr ≤ π ∧ 0 ≤ D.pairP pr ∧ D.pairP pr ≤ π ∧
     Real.cosh (D.dispFwd pr n) ≤ -lorentzInner (helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
         (halfTurn (D.pairP pr) *ᵥ helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr)) ∧
     Real.cosh (D.dispBwd pr n) ≤ -lorentzInner (helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
         (halfTurn (D.pairP pr) *ᵥ helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
-  /-- 标准事实加几何（原稿第 704 行括号）：腰长 $2/\sqrt3$ 的截面不能同时嵌入时，两个扩张极限球交于一点 $x$；
-  它们的最短抛物元不动点不同，所以不交换；过 $x$ 的极限球面上两者的平移长都小于腰长，而 $2\sinh(d/2)$ 等于平移长。出处待查。 -/
-  horoball_overlap : ¬ D.cuspEmbeds (2 / Real.sqrt 3) → ∃ (g h : D.ΓP) (x : D.HPt), ¬ Commute g h ∧
-    2 * Real.sinh (dist (g • x) x / 2) < 2 / Real.sqrt 3 ∧ 2 * Real.sinh (dist (h • x) x / 2) < 2 / Real.sqrt 3
-  /-- 标准事实加构造（原稿第 782 行）：上半空间体积元 $dx\,dy\,dz/z^3$；深部是晶格基本域（面积 $WH$）乘 $(z_+,\infty)$。 -/
-  deep_vol : ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * ∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)
+  /-- 标准事实加构造（原稿第 782 行）：上半空间体积元 $dx\,dy\,dz/z^3$；深部是晶格基本域（面积 $WH$）乘 $(z_+,\infty)$。
+  以 $P$ 双曲为条件（体积元 $dx\,dy\,dz/z^3$ 是 $P$ 的双曲体积元；$P$ 双曲是本文推出的结论，不作无条件给定）。 -/
+  deep_vol : D.hypM D.drillCount → ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * ∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)
 
 /-- 原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」：由 `cusps_zero` 与 `cusps_drill` 归纳得出。 -/
 theorem GeomStandard.cusps_succ {D : KnotData} (std : GeomStandard D) :
@@ -773,9 +776,9 @@ structure Sec2Standard (D : KnotData) : Prop where
 `matveev_ideal`（核到 Francaviglia–Frigerio–Martelli 命题 4.13 证明里的转述，Matveev 原书没读）。只核了 arXiv 版，
 期刊版的定理编号没有核；以上核对由节点 ③ 独立审查完成。
 
-Jørgensen 不等式（原稿 [12]）、Hodgson–Kerckhoff 定理 6.2、6.5（[11]）没有单列文献字段：数据里没有矩阵、闭流形与
-Dehn 填充序列，单列的字段不会被用到。原稿用到它们的两处（第 704 行的嵌入、第 674 至 680 行的体积增量）写成作者字段，
-注释写明依赖哪条文献。 -/
+Jørgensen 不等式（原稿 [12]）单列为 `jorgensen_ineq`。Hodgson–Kerckhoff 定理 6.2、6.5（[11]）没有单列文献字段：数据里没有闭流形与
+Dehn 填充序列，单列的字段不会有引用处。原稿用到它的一处（第 674 至 680 行的体积增量）写成作者字段，
+注释写明依赖哪条文献。第 704 行嵌入论证的给定部分是作者断言 `AuthorAssertions.jorgensen_pair`。 -/
 
 /-- 第 2 节引用的文献定理。 -/
 structure Sec2Literature (D : KnotData) : Prop where
@@ -827,11 +830,15 @@ structure GeomLiterature (D : KnotData) : Prop where
   std : GeomStandard D
   /-- Futer–Purcell–Schleimer（原稿 [8] Geom. Topol. 2022，定理 1.5(3)；原稿第 599、704 行）：
   覆盖 $M_i$ 的子群 $H\le\Gamma_i$ 对应的覆盖 $\mathbb H^3/H$ 体积无穷、或 $H=\Gamma_i$ 且 $\dim H_1(M_i;\mathbb Q)\ge3$ 时，
-  $H$ 的 Margulis 数至少为 $\log3$。原定理对双曲三维流形陈述，这里限于覆盖 $M_i$ 的流形。 -/
-  margulis_log_three : ∀ i ≤ D.drillCount, ∀ H : Subgroup (D.Γ i),
+  $H$ 的 Margulis 数至少为 $\log3$。原定理对双曲三维流形陈述，这里限于覆盖 $M_i$ 的流形，并以 $M_i$ 双曲为条件
+  （$M_i$ 双曲是本文推出的结论，`Proposition91.lean` 的 `s4c_hypM_le`，不作无条件给定）。
+  FPS 定理 1.5(3) 的证明依赖 tameness，要求基本群有限生成；核 $\ker(\pi_1\to H_1)$ 一般不是有限生成（待查）。
+  原稿第 599 行同样对整个核引用。位移形式对两元生成的子群是否仍可得到，待查。 -/
+  margulis_log_three : ∀ i ≤ D.drillCount, D.hypM i → ∀ H : Subgroup (D.Γ i),
     (D.InfVol i H ∨ (H = ⊤ ∧ 3 ≤ D.b1 i)) → MargulisSub D H (Real.log 3)
-  /-- Futer–Purcell–Schleimer（原稿 [8]，定理 1.5(4)；原稿第 720 行）：$\dim H_1(M_i;\mathbb Q)\ge1$ 时，整个群 $\Gamma_i$ 的 Margulis 数至少为 $0.292$。 -/
-  margulis_0292 : ∀ i ≤ D.drillCount, 1 ≤ D.b1 i → MargulisSub D (⊤ : Subgroup (D.Γ i)) (292 / 1000)
+  /-- Futer–Purcell–Schleimer（原稿 [8]，定理 1.5(4)；原稿第 720 行）：$\dim H_1(M_i;\mathbb Q)\ge1$ 时，整个群 $\Gamma_i$ 的 Margulis 数至少为 $0.292$。
+  以 $M_i$ 双曲为条件（同 `margulis_log_three`）。 -/
+  margulis_0292 : ∀ i ≤ D.drillCount, D.hypM i → 1 ≤ D.b1 i → MargulisSub D (⊤ : Subgroup (D.Γ i)) (292 / 1000)
   /-- 管面积定理（原稿 [8]，定理 4.21；原稿第 652 行）：完备有限体积双曲流形里长 $\ell$ 的闭测地线的最大嵌入管半径 $R$
   满足 $2\pi\ell\ge h_1(R)$。这里对每次钻孔的测地线陈述。同处引用的引理 4.22（$h_1$ 的单峰性）不进前提，
   `tubeH1_unimodal` 已证。 -/
@@ -856,13 +863,11 @@ structure GeomLiterature (D : KnotData) : Prop where
   原稿第 680 行）：完备有限体积双曲三维流形里钻去一条简单闭测地线，所得流形有完备有限体积双曲结构。
   这里对每次钻孔陈述（$M_{i+1}$ 是 $M_i$ 钻去第 $i$ 条测地线）。 -/
   gmm_drill : ∀ i < D.drillCount, D.hypM i → D.drillSimple i → D.hypM (i + 1)
-  /-- Jørgensen 不等式（原稿 [12] Amer. J. Math. 1976，出处待查）：$\langle A_l,B_m\rangle$ 离散且非初等时，
-  $|\operatorname{tr}^2A-4|+|\operatorname{tr}[A,B]-2|\ge1$。$A_l$ 是抛物元，$\operatorname{tr}A_l=2$，故第一项为零，
-  得 $|\operatorname{tr}[A_l,B_m]-2|\ge1$。`JorgDisc` 是「离散且非初等」的不透明谓词。 -/
-  jorgensen_ineq : ∀ l m : ℝ, D.JorgDisc l m → 1 ≤ |(jorgComm l m).trace - 2|
-  /-- 原稿第 704 行「由 Jørgensen 不等式 [12]，腰长为 $1$ 的尖点邻域总可同时嵌入（……对应矩阵最短平移参数 $l,m$ 满足 $|lm|\ge1$）」
-  的给定部分：未嵌入时存在 $|lm|<1$ 的抛物对，它生成离散非初等群，Jørgensen 不等式适用于它。出处待查。 -/
-  jorgensen_pair : ¬ D.cuspEmbeds 1 → ∃ l m : ℝ, |l * m| < 1 ∧ D.JorgDisc l m
+  /-- Jørgensen 不等式（原稿 [12] Amer. J. Math. 1976，出处待查）：$\langle A,B\rangle$ 离散且非初等时，
+  $|\operatorname{tr}^2A-4|+|\operatorname{tr}[A,B]-2|\ge1$。这里 $A=A_l$、$B=B_m$（`jorgA`、`jorgB`，$l,m\in\mathbb C$）。
+  `JorgDisc` 是「离散且非初等」的不透明谓词。$A_l$ 是抛物元，$\operatorname{tr}A_l=2$，故第一项为零，
+  得 $|\operatorname{tr}[A_l,B_m]-2|\ge1$；字段保留原式，这一步在证明里做。 -/
+  jorgensen_ineq : ∀ l m : ℂ, D.JorgDisc l m → 1 ≤ ‖(jorgA l).trace ^ 2 - 4‖ + ‖(jorgComm l m).trace - 2‖
 
 /-- 原稿引用的全部文献定理，按节分组；第 8、9 节的标准事实在 `geom.std`。 -/
 structure LiteraturePremises (D : KnotData) : Prop where
@@ -933,6 +938,17 @@ structure AuthorAssertions (D : KnotData) : Prop where
   /-- 原稿第 744 行「两球冠在冠心距 $2\beta$ 处重叠面积最大」：重叠面积随冠心角距单调不增。原稿只断言、没写理由；
   由透镜面积公式对冠心角距求导可验证，出处待查。 -/
   cap_overlap_antitone : ∀ ϑ₁ ϑ₂ : ℝ, 0 ≤ ϑ₁ → ϑ₁ ≤ ϑ₂ → ϑ₂ ≤ π → D.capOverlap ϑ₂ ≤ D.capOverlap ϑ₁
+  /-- 作者断言（原稿第 704 行括号）：「否则两扩张极限球相交处两不交换抛物元位移均小于 $\log3$」整段。
+  腰长 $2/\sqrt3$ 的截面不能同时嵌入时，两个扩张极限球交于一点 $x$；它们的最短抛物元不动点不同，所以不交换；
+  过 $x$ 的极限球面上两者的平移长都小于腰长，而 $2\sinh(d/2)$ 等于平移长。这条给定把上述论证整段放进来，没有拆开；
+  `margulis_embedding` 检验的只是 $2\sinh(d/2)<2/\sqrt3\Rightarrow d<\log3$ 的数值换算。以 $P$ 双曲为条件（同 `jorgensen_pair`）。出处待查。 -/
+  horoball_overlap : D.hypM D.drillCount → ¬ D.cuspEmbeds (2 / Real.sqrt 3) → ∃ (g h : D.ΓP) (x : D.HPt), ¬ Commute g h ∧
+    2 * Real.sinh (dist (g • x) x / 2) < 2 / Real.sqrt 3 ∧ 2 * Real.sinh (dist (h • x) x / 2) < 2 / Real.sqrt 3
+  /-- 作者断言（原稿第 704 行「由 Jørgensen 不等式 [12]，腰长为 $1$ 的尖点邻域总可同时嵌入（……对应矩阵最短平移参数 $l,m$ 满足 $|lm|\ge1$）」）：
+  它装的是括号里只写了结论的极限球计算与规范化，即将两抛物不动点置为 $\infty$ 与 $0$ 后的参数 $l,m\in\mathbb C$；
+  未嵌入时存在 $|lm|<1$ 的抛物对，它生成离散非初等群。它与 `jorgensen_ineq` 合起来逻辑等价于 `cuspEmbeds 1`，
+  机器检验到的只有迹恒等式 `jorgComm_trace` 与由它推出矛盾的那一步。以 $P$ 双曲为条件。出处待查。 -/
+  jorgensen_pair : D.hypM D.drillCount → ¬ D.cuspEmbeds 1 → ∃ l m : ℂ, ‖l * m‖ < 1 ∧ D.JorgDisc l m
 
 open Classical in
 /-- 作者写了论证、本项目尚未转写的断言（第 8、9 节）。与之对应的构造、作者断言、标准事实分别在 `ConstructionFacts`、

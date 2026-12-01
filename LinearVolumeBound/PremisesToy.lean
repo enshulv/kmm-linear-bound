@@ -103,9 +103,11 @@ noncomputable instance toyDiscMetric : MetricSpace ToyΓ where
     rw [if_neg hne] at h'
     linarith [Real.log_pos (by norm_num : (1 : ℝ) < 3)]
 
-/-- 玩具群的左乘作用是等距的。 -/
-theorem toyIso : IsIsometricSMul ToyΓ ToyΓ := by
-  sorry
+/-- 玩具群的左乘作用是等距的：离散度量下 $gx=gy\iff x=y$，两边距离都是 $0$ 或都是 $\log3$。 -/
+theorem toyIso : IsIsometricSMul ToyΓ ToyΓ :=
+  ⟨fun g => Isometry.of_dist_eq fun x y => by
+    show (if g * x = g * y then (0:ℝ) else Real.log 3) = (if x = y then (0:ℝ) else Real.log 3)
+    simp [mul_left_cancel_iff]⟩
 
 /-- 玩具群的共轭作用，作为 $\partial\mathbb H^3$ 上的作用。 -/
 abbrev toyBdryAct : MulAction ToyΓ ToyΓ := MulAction.compHom ToyΓ MulAut.conj
@@ -552,7 +554,7 @@ theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
 - 每次钻孔的测地线 $\ell=1/10$，提升轴对取 $r=2$、$\theta=\pi$、$p=\pi/2$。这时对一切 $n\ge1$ 有 $S^2\ge1/3$，
   $h_1(2)\approx0.12\le2\pi\ell$；位移取 $\cosh d=2S^2+1$ 的解（`toyDisp`）。
 - 群 $\Gamma_i$ 取 `ToyΓ`，提升轴 $X=(M,1)$、$Y=\gamma X\gamma^{-1}$，$\gamma=(N,1)$；$M,N$ 是 $SL(2,\mathbb Z)$ 中的 $\begin{pmatrix}1&2\\0&1\end{pmatrix}$、$\begin{pmatrix}1&0\\2&1\end{pmatrix}$。
-  $\mathbb H^3$ 的点取 `ToyΓ`，度量离散（不同点距离为 $\log3$），作用是左乘。等距性 `toyIso` 尚未证明（`sorry`）。
+  $\mathbb H^3$ 的点取 `ToyΓ`，度量离散（不同点距离为 $\log3$），作用是左乘。等距性 `toyIso` 由离散度量下左乘消去证明。
 - 18 个顶层网点（每尖点 6 个，$H=\frac{28}{10}a$）加 1 个非顶层网点。每点 4 个邻点，第 0、1 个邻点的距离落在 $[L,s)$，
   构成唯一的例外点对；连通分量点数为 $2,1,1$。混合剖分 $M=37$：36 个四面体各有一个理想角（每尖点 12 个），
   另 1 个四面体的 4 个角都落在非顶层网点上（链环 4 个顶点）。真顶点 $0$，$T=0$。
@@ -828,9 +830,6 @@ theorem s4d_log3_le_toyDisp (n : ℕ) (hn : 1 ≤ n) : Real.log 3 ≤ toyDisp n 
     rw [Real.le_sqrt (by norm_num : (0 : ℝ) ≤ 4 / 3) hy]
     nlinarith
   linarith
-
-theorem s4d_fin3_cases (g : Fin 3) (hg : g ≠ 2) : g = 0 ∨ g = 1 := by
-  fin_cases g <;> simp_all
 
 open Matrix in
 theorem s4d_toy2_model (n : ℕ) (hn : 1 ≤ n) :
@@ -1138,14 +1137,6 @@ theorem s4d_toy2_nbr_dist (h₁ h₂ : Fin 4) (hne : h₁ ≠ h₂) : lenL ≤ t
   · have hn : ¬ toyDist₂ h₁ h₂ < sepS := fun hd => hc ((s4d_toy2_lt_iff h₁ h₂).1 ⟨hne, hd⟩)
     linarith [not_lt.1 hn, s4d_lenL_le_sepS]
 
-theorem s4d_toy2_lift (n : ℕ) (hn : 1 ≤ n) :
-    ¬ (n = 0 ∨ (0 : Fin 3) = 1 ∨ (0 : Fin 3) = 2 ∨ (1 : Fin 3) = 2) := by
-  rintro (h | h | h | h)
-  · omega
-  · exact absurd h (by decide)
-  · exact absurd h (by decide)
-  · exact absurd h (by decide)
-
 theorem s4d_unred_toy1 (a r N : ℕ) :
     ‖toyData.Junred a r N‖ = ‖qBracket (qOf a r) N‖ *
       ‖laurentEval (toyData.coeffP N) (qOf a r ^ 2)‖ := by
@@ -1347,7 +1338,6 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
       commute_fix := sorry
       fix_stab_commute := sorry
       model_placement := sorry
-      horoball_overlap := sorry
       deep_vol := sorry }
 
 /-- `toyData` 每个网点落 6 个四面体角。 -/
@@ -1551,8 +1541,8 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                         rfl (fun _ _ => rfl) (fun i hi => absurd hi (Nat.not_lt_zero i))
                         (fun i hi => absurd hi (Nat.not_lt_zero i)) (fun _ _ _ _ _ => trivial)
                         s4d_toy1_reduced (fun _ => trivial),
-                      margulis_log_three := fun _ _ _ _ => sorry,
-                      margulis_0292 := fun _ _ _ => sorry,
+                      margulis_log_three := fun _ _ _ _ _ => sorry,
+                      margulis_0292 := fun _ _ _ _ => sorry,
                       tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
                       adams := fun i hi h => s4d_toy1_adams i hi h,
                       deBlois := fun _ _ => trivial,
@@ -1560,8 +1550,7 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                       martelli_alm := rfl,
                       matveev_ideal := fun _ => rfl,
                       gmm_drill := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      jorgensen_ineq := fun _ _ h => h.elim,
-                      jorgensen_pair := fun h => (h trivial).elim } },
+                      jorgensen_ineq := fun _ _ h => h.elim } },
           { geom := { drill_volume_increment := fun i hi => absurd hi (Nat.not_lt_zero i),
                       top_separated := fun _ => trivial,
                       net_covers := fun _ => trivial,
@@ -1602,7 +1591,9 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy1 a r N⟩,
                       link_b2 := rfl },
           { racah_pow_two := fun a _ => ⟨1, fun r hr _ col _ => (abs_sum_qMin_eq_sixjAbs a (by omega) col).symm⟩,
-            cap_overlap_antitone := n3g_toy_cap_antitone hS toyData rfl },
+            cap_overlap_antitone := n3g_toy_cap_antitone hS toyData rfl,
+            horoball_overlap := fun _ h => (h trivial).elim,
+            jorgensen_pair := fun _ h => (h trivial).elim },
           { link_components := rfl,
             drilled_length := fun i hi => absurd hi (Nat.not_lt_zero i),
             final_systole := trivial,
@@ -1648,8 +1639,8 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                         rfl (fun _ _ => rfl) (fun _ _ _ => trivial)
                         (fun _ _ ρ h => (h ()).le) (fun _ _ hw _ hle => hle.trans hw)
                         s4d_toy2_reduced (fun _ => trivial),
-                      margulis_log_three := fun _ _ _ _ => sorry,
-                      margulis_0292 := fun _ _ _ => sorry,
+                      margulis_log_three := fun _ _ _ _ _ => sorry,
+                      margulis_0292 := fun _ _ _ _ => sorry,
                       tube_area := fun _ _ _ => s4d_toy2_tube,
                       adams := fun i hi h => s4d_toy2_adams i hi h,
                       deBlois := fun _ _ => trivial,
@@ -1657,8 +1648,7 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                       martelli_alm := rfl,
                       matveev_ideal := fun _ => rfl,
                       gmm_drill := fun _ _ _ _ => trivial,
-                      jorgensen_ineq := fun _ _ h => h.elim,
-                      jorgensen_pair := fun _ => sorry } },
+                      jorgensen_ineq := fun _ _ h => h.elim } },
           { geom := { drill_volume_increment := fun i hi _ z₀ h0 h1 hB => s4d_toy2_drill i hi z₀ h0 h1 hB,
                       top_separated := fun _ => trivial,
                       net_covers := fun _ => trivial,
@@ -1706,7 +1696,12 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy2 a r N⟩,
                       link_b2 := rfl },
           { racah_pow_two := fun a _ => ⟨1, fun r hr _ col _ => (abs_sum_qMin_eq_sixjAbs a (by omega) col).symm⟩,
-            cap_overlap_antitone := n3g_toy_cap_antitone hS toyData₂ rfl },
+            cap_overlap_antitone := n3g_toy_cap_antitone hS toyData₂ rfl,
+            horoball_overlap := fun _ h => (h le_rfl).elim,
+            jorgensen_pair := fun _ h => (h (by
+              show (1 : ℝ) ≤ 2 / Real.sqrt 3
+              rw [le_div_iff₀ (by linarith [s4d_sqrt3_bounds.1])]
+              linarith [s4d_sqrt3_bounds.2])).elim },
           { link_components := rfl,
             drilled_length := fun _ _ => s4d_toy_drilled,
             final_systole := trivial,
