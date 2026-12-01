@@ -1,6 +1,8 @@
 module
 
 public import LinearVolumeBound.KnotPremises
+public import LinearVolumeBound.Lemma81Group
+public import LinearVolumeBound.CuspGeometry
 
 /-!
 # 引理 8.1 与命题 9.1 的拼接（原稿第 591 至 652 行、第 662 至 789 行）
@@ -185,19 +187,21 @@ theorem margulis_pair {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n :
   have hcusp : 1 ≤ D.cusps i := by
     rw [lit.std.cusps_succ i hi.le]
     omega
-  have hb1 : 1 ≤ D.KlB1 (D.groupM i) := le_trans hcusp (au.b1_ge_cusps i hi.le hcusp)
-  have hinf : D.KlInfVol (D.kerGroup pr n) := au.kernel_infinite_volume i hi pr n hn hb1
-  have hmar := lit.margulis_log_three (D.kerGroup pr n) (Or.inl hinf)
-  have h : Real.log 3 ≤ max (D.KlDisp (D.kerA pr n) (D.midPt pr)) (D.KlDisp (D.kerB pr n) (D.midPt pr)) :=
-    hmar (D.kerA pr n) (D.kerB pr n) (D.midPt pr) (au.lift_noncommuting i hi pr n hn)
-  rw [(au.displacement_rewrite i hi pr n hn).1, (au.displacement_rewrite i hi pr n hn).2] at h
+  have hb1 : 1 ≤ D.b1 i := le_trans hcusp (b1_ge_cusps D lit.std i hi.le)
+  have hinf : D.InfVol i (D.kerH i) := kernel_infinite_volume D lit.std hi.le hb1
+  have hmar := lit.margulis_log_three i hi.le (D.kerH i) (Or.inl hinf)
+  have h : Real.log 3 ≤ max (dist (D.kerA pr n • D.midPt pr) (D.midPt pr))
+      (dist (D.kerB pr n • D.midPt pr) (D.midPt pr)) :=
+    hmar ⟨D.kerA pr n, kerA_mem D con hi pr n⟩ ⟨D.kerB pr n, kerB_mem D con hi pr n⟩ (D.midPt pr)
+      (lift_noncommuting D lit.std hi pr hn)
+  rw [(displacement_rewrite D pr n).1, (displacement_rewrite D pr n).2] at h
   exact h
 
 /-- 式 (8.1)：「$S^2=A^2+(C\sin p-B\cos p)^2\ge\sinh^2(\frac12\log3)=\frac13$」。 -/
 theorem eight_one {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) {n : ℕ} (hn : 1 ≤ n) :
     1 / 3 ≤ sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr) := by
   have hm := margulis_pair D lit au con asr thm hi pr hn
-  obtain ⟨-, -, -, -, -, hFw, hBw⟩ := au.model_placement i hi pr n hn
+  obtain ⟨-, -, -, -, -, hFw, hBw⟩ := lit.std.model_placement i hi pr n hn
   have hF := helix_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
   have hB := helixInv_halfTurn_sSq n (D.len i) (D.pairTheta pr) (D.pairR pr) (D.pairP pr)
   have h3 : 0 ≤ Real.log 3 := Real.log_nonneg (by norm_num)
@@ -224,7 +228,7 @@ theorem pairR_gt_tubeR0 {i : ℕ} (hi : i < D.drillCount) (pr : D.LiftPair i) : 
   push_neg at hcon
   have hℓ0 : 0 ≤ D.len i := (con.drilled_length i hi).1.le
   have hℓ1 : D.len i ≤ lenL := (con.drilled_length i hi).2.le
-  obtain ⟨hr0, hθ0, hθ1, hp0, hp1, -, -⟩ := au.model_placement i hi pr 1 le_rfl
+  obtain ⟨hr0, hθ0, hθ1, hp0, hp1, -, -⟩ := lit.std.model_placement i hi pr 1 le_rfl
   obtain ⟨n, hn, hlt⟩ := exists_sSq_lt (D.len i) (D.pairR pr) (D.pairTheta pr) (D.pairP pr)
     hℓ0 hℓ1 hr0 hcon hθ0 hθ1 hp0 hp1
   have hn1 : 1 ≤ n := by
@@ -345,9 +349,9 @@ theorem drill_count_bound : (D.drillCount : ℝ) ≤ D.volK / (v3 - 7 / 25) := b
 /-! ### 第二步：尖点与紧部分离网（第 702 至 714 行） -/
 
 /-- 原稿第 704 行：「当至少有 $3$ 个尖点时，$b_1(P)\ge3$」：由 $b_1(M)\ge k$（第 595 行，`b1_ge_cusps`）取 $M=P$ 推出。 -/
-theorem b1_ge_three : 3 ≤ D.cusps D.drillCount → 3 ≤ D.KlB1 D.groupP := by
+theorem b1_ge_three : 3 ≤ D.cusps D.drillCount → 3 ≤ D.b1 D.drillCount := by
   intro h
-  exact le_trans h (au.b1_ge_cusps D.drillCount le_rfl (by omega))
+  exact le_trans h (b1_ge_cusps D lit.std D.drillCount le_rfl)
 
 /-- 原稿第 704 行：「因 $We^{s/2}$ 在两种情形下分别为 $1$ 与 $16/15\le2/\sqrt3$」：所选腰长扩张 $s/2$ 后仍可同时嵌入。 -/
 theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
@@ -357,15 +361,15 @@ theorem top_embeds : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) := by
       unfold KnotData.waist waistOf
       rw [if_pos h]
     rw [hW, e1]
-    exact au.jorgensen_embedding
+    exact jorgensen_embedding D lit
   · have hW : D.waist = 16 * latA / 5 := by
       unfold KnotData.waist waistOf
       rw [if_neg (by omega)]
     have h3 : 3 ≤ D.cusps D.drillCount := by omega
-    have hM : MargulisAt D D.groupP (Real.log 3) :=
-      lit.margulis_log_three D.groupP (Or.inr (b1_ge_three D lit au con asr thm h3))
+    have hM : MargulisSub D (⊤ : Subgroup (D.Γ D.drillCount)) (Real.log 3) :=
+      lit.margulis_log_three D.drillCount le_rfl ⊤ (Or.inr ⟨rfl, b1_ge_three D lit au con asr thm h3⟩)
     rw [hW, e2]
-    exact lit.std.embeds_mono (2 / Real.sqrt 3) (16 / 15) (au.margulis_embedding hM) (by norm_num) hle
+    exact lit.std.embeds_mono (2 / Real.sqrt 3) (16 / 15) (margulis_embedding D lit.std hM) (by norm_num) hle
 
 /-- 原稿第 704 行：「所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
 theorem top_sep_holds : D.topSep := by
@@ -373,7 +377,7 @@ theorem top_sep_holds : D.topSep := by
 
 /-- 原稿第 706 行：「$n=\lfloor H/a\rfloor\ge2$……每个尖点商截面含 $3n\ge6$ 个网点」。 -/
 theorem top_count_ge_six (c : D.Cusp) : 6 ≤ D.topCount c := by
-  obtain ⟨hcnt, -⟩ := au.top_count c
+  obtain ⟨hcnt, -⟩ := con.top_count c
   obtain ⟨h2n, -, -⟩ := row_count_and_spacing s4c_latA_pos (s4c_waist_ge D) (lit.std.reduced_basis c).2
   rw [hcnt]
   omega
@@ -469,7 +473,7 @@ theorem planarCovSq_lt_band (c : D.Cusp) {z : ℝ} (h0 : zMinus ≤ z) (h1 : z �
 
 /-- 原稿第 714 行：网点的 $s$-球覆盖有限体积部分的紧部与高度带；深部不在内（同 `KnotData.netCovers`）。 -/
 theorem net_covers_holds : D.netCovers := by
-  exact au.net_covers (au.band_covered (fun c z h0 h1 => planarCovSq_lt_band D lit au con asr thm c h0 h1))
+  exact au.net_covers (band_covered D lit.std (fun c z h0 h1 => planarCovSq_lt_band D lit au con asr thm c h0 h1))
 
 /-! ### 第三步：等变 Delaunay 剖分（第 716 至 718 行） -/
 
@@ -480,12 +484,11 @@ theorem delaunay_small_holds : D.delaunaySmall := by
     (fun c => planarCovSq_lt_band D lit au con asr thm c (by unfold zMinus zPlus; norm_num) le_rfl)
 
 /-- 原稿第 718 行：「$b_1(P)>0$」：由 `b1_ge_cusps` 与 `cusps_succ` 推出。 -/
-theorem b1_pos : 0 < D.KlB1 D.groupP := by
+theorem b1_pos : 0 < D.b1 D.drillCount := by
   have hc : 1 ≤ D.cusps D.drillCount := by
     rw [lit.std.cusps_succ D.drillCount le_rfl]
     omega
-  have h := au.b1_ge_cusps D.drillCount le_rfl hc
-  show 0 < D.KlB1 (D.groupM D.drillCount)
+  have h := b1_ge_cusps D lit.std D.drillCount le_rfl
   omega
 
 /-- 原稿第 718 行：混合剖分的每条有限边落在半径至多 $s$ 的空支撑球上。 -/
@@ -498,13 +501,14 @@ theorem support_balls_holds : D.supportBalls := by
 /-! ### 第四步：核心体积与邻点数上界（第 720 至 758 行） -/
 
 /-- 原稿第 720 行：「因 $s<0.292$，由 [8, 定理 1.5(4)]，在 $v$ 处位移小于 $s$ 的覆盖变换彼此交换」。 -/
-theorem short_commute_P : ShortCommute D D.groupP sepS := by
+theorem short_commute_P : ShortCommuteP D sepS := by
   intro g h x hg hh
   by_contra hc
-  have hM : 292 / 1000 ≤ max (D.KlDisp g x) (D.KlDisp h x) :=
-    lit.margulis_0292 D.groupP (by have := b1_pos D lit au con asr thm; omega) g h x hc
+  have hM : 292 / 1000 ≤ max (dist (g • x) x) (dist (h • x) x) :=
+    lit.margulis_0292 D.drillCount le_rfl (by have := b1_pos D lit au con asr thm; omega)
+      ⟨g, Subgroup.mem_top g⟩ ⟨h, Subgroup.mem_top h⟩ x hc
   have hs := sepS_lt_0292
-  have : max (D.KlDisp g x) (D.KlDisp h x) < 292 / 1000 :=
+  have : max (dist (g • x) x) (dist (h • x) x) < 292 / 1000 :=
     max_lt (lt_trans hg hs) (lt_trans hh hs)
   linarith
 
@@ -884,7 +888,7 @@ theorem T_le_payment : (D.T : ℝ) ≤ 103 / (2 * coreE) * (Fintype.card D.NetPt
 /-- 原稿第 782 行：「有 $1$ 或 $2$ 个尖点时（$W=3a$）有 $Q>11/50$；至少 $3$ 个尖点时（$W=16a/5$）有 $Q>13/50$」：深尖点体积的下界。 -/
 theorem deep_vol_gt (c : D.Cusp) :
     (D.cusps D.drillCount ≤ 2 → 11 / 50 < D.deepVol c) ∧ (3 ≤ D.cusps D.drillCount → 13 / 50 < D.deepVol c) := by
-  have hb := au.deep_cusp_vol c
+  have hb := deep_cusp_vol D lit.std c
   refine ⟨fun h => ?_, fun h => ?_⟩
   · have hW : D.waist = 3 * latA := by
       unfold KnotData.waist waistOf
@@ -934,7 +938,7 @@ theorem volume_budget :
   have hcount : ∀ c : D.Cusp, (D.topCount c : ℝ)
       = ∑ v, (if D.topCusp v = some c then (1 : ℝ) else 0) := by
     intro c
-    rw [← (au.top_count c).2, Finset.card_filter]
+    rw [← (con.top_count c).2, Finset.card_filter]
     push_cast
     rfl
   have hfib : ∑ c, (D.topCount c : ℝ) * (π * (Real.sinh (2 * lenL) - 2 * lenL) - coreE)

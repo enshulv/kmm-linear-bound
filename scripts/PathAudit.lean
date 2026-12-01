@@ -410,7 +410,16 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.ConstructionFacts.final_systole, "原稿第 700 行：构造的终止条件"⟩,
   ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.ConstructionFacts.final_systole, "原稿第 700 行：构造的终止条件"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_cover, "原稿第 714 行：高度带被顶层开 s 球覆盖（经 planarCovSq_lt_band 与 net_covers_holds 接入主链）"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eight_one, "原稿第 607 至 610 行：式 (8.1)，经 pairR_gt_tubeR0 接入主链"⟩
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eight_one, "原稿第 607 至 610 行：式 (8.1)，经 pairR_gt_tubeR0 接入主链"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.lift_noncommuting, "原稿第 597 行：$A$ 与 $Y^{-1}AY$ 不交换（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.displacement_rewrite, "原稿第 599 行：改写回 $X,Y$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kerA_mem, "原稿第 597 行：$A$ 落在有理同调映射的核里（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kernel_infinite_volume, "原稿第 599 行：核对应无穷体积覆盖（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b1_ge_cusps, "原稿第 595 行：$b_1\\ge k$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_covered, "原稿第 714 行：高度带被顶层开 $s$ 球覆盖（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.deep_cusp_vol, "原稿第 782 行：深尖点体积下界（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.margulis_embedding, "原稿第 704 行括号：Margulis 数 $\\log3$ 推出腰长 $2/\\sqrt3$ 的嵌入（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.model_placement, "原稿第 597、601、607 行：轴对放置，取 $\\le$ 方向（标准事实）"⟩
 ]
 
 def forbidClaims : List ForbidClaim := [

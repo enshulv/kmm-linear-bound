@@ -9,6 +9,13 @@ public import LinearVolumeBound.GeomStandardDefs
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Topology.MetricSpace.IsometricSMul
+public import Mathlib.GroupTheory.Index
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.GroupTheory.GroupAction.FixedPoints
+public import Mathlib.Algebra.Group.Pointwise.Set.Basic
+public import Mathlib.LinearAlgebra.Matrix.Notation
+public import LinearVolumeBound.UpperHalfSpace
 
 /-!
 # 纽结数据与主定理的前提结构
@@ -41,7 +48,8 @@ public import Mathlib.Data.Fintype.Pi
   $q=e^{2\pi ia/r}$。
 - 第 9 节第一步：钻孔序列 $M_0=S^3\setminus K,\ M_1,\ldots,M_j=P$ 的体积、尖点数、所钻测地线长度与管半径。
   $V_K$ 定义为 $M_0$ 的体积（`volK`）。
-- 引理 8.1：每次钻孔时测地线的提升轴对、螺旋元的位移；Klein 群、其元素、交换关系与位移（只为陈述 Margulis 数）。
+- 引理 8.1：每次钻孔时测地线的提升轴对与螺旋元 `pairG₁`、`pairG₂`；$\pi_1(M_i)$ 作为 $\mathbb H^3$ 上的等距群 `Γ`，
+  有理同调映射 `hur` 与它的核 `kerH`，轴对上的 $A=XY^{-1}$、$B=Y^{-1}AY$ 与位移 `dispFwd`、`dispBwd`。
 - 第 9 节第二至五步：尖点、网点、邻点在 Poincaré 球模型里的坐标、核心体积、深尖点体积、剖分计数。
 - 定性的中间断言（「顶层极限球间距至少为 $s$」「网覆盖」「Delaunay 分解存在」等）用不透明命题字段表示，
   前提结构只断言它们之间的推出关系；数值部分由第 8、9 节已证的定理接上。
@@ -139,6 +147,16 @@ theorem v3_bounds : 1 < v3 ∧ v3 < 51 / 50 := by
 theorem waistOf_values : waistOf 1 = 3 * latA ∧ waistOf 2 = 3 * latA ∧ waistOf 3 = 16 * latA / 5 := by
   refine ⟨?_, ?_, ?_⟩ <;> simp [waistOf]
 
+/-- Jørgensen 不等式用的规范化抛物元 $A_l=\begin{pmatrix}1&l\\0&1\end{pmatrix}$。 -/
+noncomputable def jorgA (l : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, l; 0, 1]
+
+/-- 规范化抛物元 $B_m=\begin{pmatrix}1&0\\m&1\end{pmatrix}$。 -/
+noncomputable def jorgB (m : ℝ) : Matrix (Fin 2) (Fin 2) ℝ := !![1, 0; m, 1]
+
+/-- 换位子 $A_lB_mA_l^{-1}B_m^{-1}$，写成 $A_{-l}$、$B_{-m}$ 的乘积。 -/
+noncomputable def jorgComm (l m : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
+  jorgA l * jorgB m * jorgA (-l) * jorgB (-m)
+
 /-! ### 纽结数据 -/
 
 /-- 一个双曲纽结 $K$ 在原稿第 2、8、9 节的证明里出现的全部对象：不透明数据，加上理想剖分的组合数据与两条组合约束
@@ -199,32 +217,34 @@ structure KnotData where
   pairTheta : ∀ {i : ℕ}, LiftPair i → ℝ
   /-- 两轴夹角之半 $p$。 -/
   pairP : ∀ {i : ℕ}, LiftPair i → ℝ
-  /-- $d(X^nx,Y^nx)$，$X,Y$ 是两轴上的本原共轭螺旋元，$x$ 是公垂中点。 -/
-  dispFwd : ∀ {i : ℕ}, LiftPair i → ℕ → ℝ
-  /-- $d(X^{-n}x,Y^{-n}x)$。 -/
-  dispBwd : ∀ {i : ℕ}, LiftPair i → ℕ → ℝ
-  /-- 无挠离散 Klein 群（双曲三维流形的覆盖）。 -/
-  Kl : Type
-  /-- 商流形体积无穷。 -/
-  KlInfVol : Kl → Prop
-  /-- $\dim H_1(\,\cdot\,;\mathbb Q)$。 -/
-  KlB1 : Kl → ℕ
-  /-- 群元素。 -/
-  KlElt : Kl → Type
-  /-- 两元素交换。 -/
-  KlComm : ∀ {G : Kl}, KlElt G → KlElt G → Prop
-  /-- 双曲空间的点。 -/
+  /-- 双曲空间 $\mathbb H^3$（各 $M_i$ 的普适覆盖）的点。 -/
   HPt : Type
-  /-- 元素在一点的位移 $d(gx,x)$。 -/
-  KlDisp : ∀ {G : Kl}, KlElt G → HPt → ℝ
-  /-- $\pi_1(M_i)$。 -/
-  groupM : ℕ → Kl
-  /-- 有理同调映射的核对应的覆盖（原稿第 599 行）。 -/
-  kerGroup : ∀ {i : ℕ}, LiftPair i → ℕ → Kl
-  /-- $A=XY^{-1}$。 -/
-  kerA : ∀ {i : ℕ} (pr : LiftPair i) (n : ℕ), KlElt (kerGroup pr n)
-  /-- $Y^{-1}AY=Y^{-1}X$。 -/
-  kerB : ∀ {i : ℕ} (pr : LiftPair i) (n : ℕ), KlElt (kerGroup pr n)
+  [hptMetric : MetricSpace HPt]
+  /-- $\pi_1(M_i)$，作为 $\mathbb H^3$ 上的覆盖变换群。 -/
+  Γ : ℕ → Type
+  [Γgroup : ∀ i, Group (Γ i)]
+  [Γact : ∀ i, MulAction (Γ i) HPt]
+  [Γiso : ∀ i, IsIsometricSMul (Γ i) HPt]
+  /-- $\mathbb H^3$ 的理想边界。 -/
+  Bdry : Type
+  [Γbdry : ∀ i, MulAction (Γ i) Bdry]
+  /-- $H_1(M_i;\mathbb Q)$。 -/
+  H1 : ℕ → Type
+  [h1Add : ∀ i, AddCommGroup (H1 i)]
+  [h1Mod : ∀ i, Module ℚ (H1 i)]
+  /-- 有理同调映射 $\pi_1(M_i)\to H_1(M_i;\mathbb Q)$（原稿第 597、599 行）。 -/
+  hur : ∀ i, Γ i →* Multiplicative (H1 i)
+  /-- 「子群 $H$ 对应的覆盖 $\mathbb H^3/H$ 体积无穷」。 -/
+  InfVol : ∀ i, Subgroup (Γ i) → Prop
+  /-- 紧核的 $b_0$、$b_2$、$b_3$（$b_1$ 由 `H1` 定义，见 `KnotData.b1`）。 -/
+  coreB0 : ℕ → ℕ
+  coreB2 : ℕ → ℕ
+  coreB3 : ℕ → ℕ
+  /-- 两条提升轴上的本原螺旋元 $g_1,g_2$；原稿的 $X=g_1^n$、$Y=g_2^n$。 -/
+  pairG₁ : ∀ {i : ℕ}, LiftPair i → Γ i
+  pairG₂ : ∀ {i : ℕ}, LiftPair i → Γ i
+  /-- 不透明谓词「$\langle A_l,B_m\rangle$ 离散且非初等」（$A_l,B_m$ 见 `jorgA`、`jorgB`，Jørgensen 不等式的适用条件）。 -/
+  JorgDisc : ℝ → ℝ → Prop
   /-- 公垂中点 $x$。 -/
   midPt : ∀ {i : ℕ}, LiftPair i → HPt
   /-- 「腰长为 $w$ 的尖点截面可同时嵌入 $P$」。 -/
@@ -295,8 +315,6 @@ structure KnotData where
   minIdealTets : ℕ
   /-- 「普适覆盖中不同顶层极限球间距至少为 $s$，极限球内部不交」（原稿第 704 行）。 -/
   topSep : Prop
-  /-- 「整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」（原稿第 714 行）。 -/
-  bandCovered : Prop
   /-- 「网点的 $s$-球覆盖有限体积部分的紧部与高度带」（原稿第 714 行）。原文只断言紧部与高度带被覆盖；
   深部（高度超过 $z_+$ 的尖点区域）只说最近网点必属本顶层，不说被覆盖。 -/
   netCovers : Prop
@@ -326,6 +344,9 @@ structure KnotData where
 attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype KnotData.tetFintype
 
 attribute [instance] KnotData.edgeFintype KnotData.faceFintype
+
+attribute [instance] KnotData.hptMetric KnotData.Γgroup KnotData.Γact KnotData.Γiso KnotData.Γbdry
+  KnotData.h1Add KnotData.h1Mod
 
 /-- 有限网点 $v$ 的邻点数 $k_v$，即 `Nbr v` 的元素个数（原稿第 760 行的 $k_v$）。 -/
 def KnotData.kv (D : KnotData) (v : D.NetPt) : ℕ := Fintype.card (D.Nbr v)
@@ -484,7 +505,36 @@ noncomputable def jN (N : ℕ) : ℂ := jNOf D.coeffP N
 noncomputable def U (a r : ℕ) : ℂ := stateSumOf D.tetEdge D.faceEdge (qBracket (qOf a r)) r
 
 /-- 外部 $P=M_j$ 的基本群。 -/
-def groupP : D.Kl := D.groupM D.drillCount
+abbrev ΓP : Type := D.Γ D.drillCount
+
+/-- $b_1(M_i)=\dim_{\mathbb Q}H_1(M_i;\mathbb Q)$。 -/
+noncomputable def b1 (i : ℕ) : ℕ := Module.finrank ℚ (D.H1 i)
+
+/-- 有理同调映射的核 $\ker(\pi_1(M_i)\to H_1(M_i;\mathbb Q))$（原稿第 599 行）。 -/
+def kerH (i : ℕ) : Subgroup (D.Γ i) := (D.hur i).ker
+
+/-- $X^n$，$X=$ `pairG₁` 给出的提升轴螺旋元（原稿第 597 行）。 -/
+def pairX {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : D.Γ i := D.pairG₁ pr ^ n
+
+/-- $Y^n$，$Y=$ `pairG₂` 给出的提升轴螺旋元（原稿第 597 行）。 -/
+def pairY {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : D.Γ i := D.pairG₂ pr ^ n
+
+/-- 引理 8.1 的 $A=XY^{-1}$（原稿第 597 行）。 -/
+def kerA {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : D.Γ i := D.pairX pr n * (D.pairY pr n)⁻¹
+
+/-- 引理 8.1 的 $Y^{-1}AY$，即 $Y^{-1}X$（原稿第 597 行）。 -/
+def kerB {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : D.Γ i := (D.pairY pr n)⁻¹ * D.kerA pr n * D.pairY pr n
+
+/-- $d(X^nx,Y^nx)$，$x$ 是公垂中点（原稿第 599 行）。 -/
+noncomputable def dispFwd {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : ℝ :=
+  dist (D.pairX pr n • D.midPt pr) (D.pairY pr n • D.midPt pr)
+
+/-- $d(X^{-n}x,Y^{-n}x)$（原稿第 599 行）。 -/
+noncomputable def dispBwd {i : ℕ} (pr : D.LiftPair i) (n : ℕ) : ℝ :=
+  dist ((D.pairX pr n)⁻¹ • D.midPt pr) ((D.pairY pr n)⁻¹ • D.midPt pr)
+
+/-- 群元素 $g$ 在 $\partial\mathbb H^3$ 上的不动点集。 -/
+def fixSet {i : ℕ} (g : D.Γ i) : Set D.Bdry := MulAction.fixedBy D.Bdry g
 
 /-- 外部 $P$ 的腰长 $W$。 -/
 noncomputable def waist : ℝ := waistOf (D.cusps D.drillCount)
@@ -523,6 +573,10 @@ noncomputable def topLattice (c : D.Cusp) : Set (ℝ × ℝ) :=
 /-- 顶层网点的平面覆盖半径的平方（原稿第 706 至 709 行）。 -/
 noncomputable def planarCovSq (c : D.Cusp) : ℝ := covRadSq (D.topLattice c)
 
+/-- 原稿第 714 行「整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」，在上半空间模型里陈述。 -/
+def BandCovered : Prop := ∀ (c : D.Cusp) (w : ℝ × ℝ) (z : ℝ), zMinus ≤ z → z ≤ zPlus →
+  ∃ w₀ ∈ D.topLattice c, uhsDist (w, z) (w₀, 1) < sepS
+
 /-- 混合剖分的四面体数 $M$。 -/
 def mixedTetra : ℕ := Fintype.card D.Tet
 
@@ -547,15 +601,15 @@ end KnotData
 
 /-! ### 前提里用到的谓词 -/
 
-/-- 群 $G$ 的 Margulis 数至少为 $\mu$，用位移形式（原稿第 599 行的说法）：两个不交换元素在任一点的位移不同时小于 $\mu$。
+/-- 子群 $H\le\Gamma_i$ 的 Margulis 数至少为 $\mu$，用位移形式（原稿第 599 行的说法）：$H$ 中两个不交换元素在任一点的位移不同时小于 $\mu$。
 文献（Futer–Purcell–Schleimer 定义 1.4）用薄部形式：$\epsilon$-薄部的每个分支是管或尖点。位移形式由薄部形式推出：
 两元在 $x$ 处位移都小于 $\epsilon<\mu(M)$ 时，它们都保持薄部原像里含 $x$ 的分支，该分支的稳定子是阿贝尔群，所以两元交换。 -/
-def MargulisAt (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
-  MargulisAtOf (fun g h : D.KlElt G => D.KlComm g h) (fun g x => D.KlDisp g x) μ
+def MargulisSub (D : KnotData) {i : ℕ} (H : Subgroup (D.Γ i)) (μ : ℝ) : Prop :=
+  MargulisAtOf (fun g h : H => Commute (g : D.Γ i) h) (fun (g : H) (x : D.HPt) => dist ((g : D.Γ i) • x) x) μ
 
-/-- 群 $G$ 里在一点位移都小于 $\mu$ 的两个元素交换。 -/
-def ShortCommute (D : KnotData) (G : D.Kl) (μ : ℝ) : Prop :=
-  ShortCommuteOf (fun g h : D.KlElt G => D.KlComm g h) (fun g x => D.KlDisp g x) μ
+/-- $\Gamma_P$ 里在一点位移都小于 $\mu$ 的两个元素交换。 -/
+def ShortCommuteP (D : KnotData) (μ : ℝ) : Prop :=
+  ShortCommuteOf (fun g h : D.ΓP => Commute g h) (fun (g : D.ΓP) (x : D.HPt) => dist (g • x) x) μ
 
 /-- 命题 2.1 对一个固定的 $a$ 的假设，取 `D.sixj`。 -/
 def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : Prop := SixjBoundAtOf D.sixj c a Ca ba r₀
@@ -569,6 +623,7 @@ def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : 
 数据成立；透镜面积 $O$ 不在任何字段里，由 `lens_overlap` 推出。三角剖分以不透明谓词 `IsSphereTriangulation`、
 `IsTorusTriangulation` 代表，这里只写面数公式的一般形式，「链环是这样的三角剖分」是 `ConstructionFacts` 的字段。 -/
 
+open Pointwise in
 /-- 第 8、9 节用到的标准事实，连同第 9 节第一步钻孔与尖点计数、晶格与拓扑的标准事实。 -/
 structure GeomStandard (D : KnotData) : Prop where
   /-- 标准事实（平面晶格的覆盖半径）：以 $b_1,b_2$ 为基的平面晶格沿对角线 $b_1b_2$ 剖分成全等三角形，平面上每一点落在
@@ -644,6 +699,45 @@ structure GeomStandard (D : KnotData) : Prop where
   字段以 $P$（即 $M_j$）双曲为条件：不可约依赖双曲性。$P$ 双曲由 `Proposition91.lean` 的 `s4c_hypM_le` 推出，不作为前提。
   原稿只断言。出处待查。 -/
   irreducible_orientable : D.hypM D.drillCount → D.irredOrient
+  /-- 标准事实（Hurewicz 定理与万有系数：$H_1(M;\mathbb Q)=\pi_1^{\rm ab}\otimes\mathbb Q$，所以 $\pi_1$ 的像张成全空间）。
+  出处：Hatcher, *Algebraic Topology*，定理 2A.1，节号待核。 -/
+  hur_span : ∀ i ≤ D.drillCount,
+    Submodule.span ℚ (Set.range fun g : D.Γ i => Multiplicative.toAdd (D.hur i g)) = ⊤
+  /-- 标准事实（原稿第 599 行「对应无穷体积覆盖」）：指数为 $0$（无穷）的子群对应无穷次覆盖，体积无穷。出处待查。 -/
+  infVol_of_index : ∀ i ≤ D.drillCount, ∀ H : Subgroup (D.Γ i), H.index = 0 → D.InfVol i H
+  /-- 标准事实（原稿第 595 行「紧核 Euler 示性数为 $0$」，边界全是环面）：$b_0-b_1+b_2-b_3=0$。出处待查。 -/
+  core_euler : ∀ i ≤ D.drillCount, D.coreB0 i + D.coreB2 i = D.b1 i + D.coreB3 i
+  /-- 标准事实（紧核连通）。出处待查。 -/
+  core_b0 : ∀ i ≤ D.drillCount, D.coreB0 i = 1
+  /-- 标准事实（紧核的边界非空，三维流形的 $H_3$ 为零）。出处待查。 -/
+  core_b3 : ∀ i ≤ D.drillCount, D.coreB3 i = 0
+  /-- 标准事实（原稿第 595 行「由同调长正合列，边界基本类在二阶有理同调中张成 $k-1$ 维空间」）：$k\le b_2+1$。出处待查。 -/
+  boundary_span : ∀ i ≤ D.drillCount, D.cusps i ≤ D.coreB2 i + 1
+  /-- 标准事实（原稿第 597 行「二者不交换」，作者只写了结论、没写理由）：无挠离散群里交换的非平凡斜驶元同轴，
+  两条提升轴不同，所以 $X^n$ 与 $Y^n$ 不交换。出处待查（候选 Ratcliffe 第 5.5 节）。 -/
+  pair_noncomm : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    ¬ Commute (D.pairX pr n) (D.pairY pr n)
+  /-- 标准事实（无挠离散群里交换的非平凡元不动点集相同），以原稿第 597 行套用的 $A$、$B=Y^{-1}AY$ 陈述。出处待查。 -/
+  commute_fix : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    Commute (D.kerA pr n) (D.kerB pr n) → D.fixSet (D.kerB pr n) = D.fixSet (D.kerA pr n)
+  /-- 标准事实（原稿第 597 行「双曲元轴稳定子与抛物元不动点稳定子皆为阿贝尔群」），以作者套用的 $Y^{-1}$ 与 $A$ 陈述。出处待查。 -/
+  fix_stab_commute : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    (D.pairY pr n)⁻¹ • D.fixSet (D.kerA pr n) = D.fixSet (D.kerA pr n) →
+      Commute (D.pairY pr n)⁻¹ (D.kerA pr n)
+  /-- 标准事实（原稿第 597、601、607 行）：轴对可用等距放到 `HyperboloidModel.lean` 的标准位置，$Y=\rho X\rho^{-1}$，
+  双曲面模型距离 $\cosh d=-\langle u,v\rangle$。只取证明链用到的方向（$\le$），参数取值范围是放置时的约定。出处待查。 -/
+  model_placement : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    0 ≤ D.pairR pr ∧ 0 ≤ D.pairTheta pr ∧ D.pairTheta pr ≤ π ∧ 0 ≤ D.pairP pr ∧ D.pairP pr ≤ π ∧
+    Real.cosh (D.dispFwd pr n) ≤ -lorentzInner (helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
+        (halfTurn (D.pairP pr) *ᵥ helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr)) ∧
+    Real.cosh (D.dispBwd pr n) ≤ -lorentzInner (helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
+        (halfTurn (D.pairP pr) *ᵥ helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
+  /-- 标准事实加几何（原稿第 704 行括号）：腰长 $2/\sqrt3$ 的截面不能同时嵌入时，两个扩张极限球交于一点 $x$；
+  它们的最短抛物元不动点不同，所以不交换；过 $x$ 的极限球面上两者的平移长都小于腰长，而 $2\sinh(d/2)$ 等于平移长。出处待查。 -/
+  horoball_overlap : ¬ D.cuspEmbeds (2 / Real.sqrt 3) → ∃ (g h : D.ΓP) (x : D.HPt), ¬ Commute g h ∧
+    2 * Real.sinh (dist (g • x) x / 2) < 2 / Real.sqrt 3 ∧ 2 * Real.sinh (dist (h • x) x / 2) < 2 / Real.sqrt 3
+  /-- 标准事实加构造（原稿第 782 行）：上半空间体积元 $dx\,dy\,dz/z^3$；深部是晶格基本域（面积 $WH$）乘 $(z_+,\infty)$。 -/
+  deep_vol : ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * ∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)
 
 /-- 原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」：由 `cusps_zero` 与 `cusps_drill` 归纳得出。 -/
 theorem GeomStandard.cusps_succ {D : KnotData} (std : GeomStandard D) :
@@ -732,10 +826,12 @@ structure GeomLiterature (D : KnotData) : Prop where
   /-- 第 8、9 节用到的标准事实。 -/
   std : GeomStandard D
   /-- Futer–Purcell–Schleimer（原稿 [8] Geom. Topol. 2022，定理 1.5(3)；原稿第 599、704 行）：
-  无穷体积、或 $\dim H_1(M;\mathbb Q)\ge3$ 的双曲三维流形，Margulis 数至少为 $\log3$。 -/
-  margulis_log_three : ∀ G : D.Kl, (D.KlInfVol G ∨ 3 ≤ D.KlB1 G) → MargulisAt D G (Real.log 3)
-  /-- Futer–Purcell–Schleimer（原稿 [8]，定理 1.5(4)；原稿第 720 行）：$\dim H_1(M;\mathbb Q)\ge1$ 时 Margulis 数至少为 $0.292$。 -/
-  margulis_0292 : ∀ G : D.Kl, 1 ≤ D.KlB1 G → MargulisAt D G (292 / 1000)
+  覆盖 $M_i$ 的子群 $H\le\Gamma_i$ 对应的覆盖 $\mathbb H^3/H$ 体积无穷、或 $H=\Gamma_i$ 且 $\dim H_1(M_i;\mathbb Q)\ge3$ 时，
+  $H$ 的 Margulis 数至少为 $\log3$。原定理对双曲三维流形陈述，这里限于覆盖 $M_i$ 的流形。 -/
+  margulis_log_three : ∀ i ≤ D.drillCount, ∀ H : Subgroup (D.Γ i),
+    (D.InfVol i H ∨ (H = ⊤ ∧ 3 ≤ D.b1 i)) → MargulisSub D H (Real.log 3)
+  /-- Futer–Purcell–Schleimer（原稿 [8]，定理 1.5(4)；原稿第 720 行）：$\dim H_1(M_i;\mathbb Q)\ge1$ 时，整个群 $\Gamma_i$ 的 Margulis 数至少为 $0.292$。 -/
+  margulis_0292 : ∀ i ≤ D.drillCount, 1 ≤ D.b1 i → MargulisSub D (⊤ : Subgroup (D.Γ i)) (292 / 1000)
   /-- 管面积定理（原稿 [8]，定理 4.21；原稿第 652 行）：完备有限体积双曲流形里长 $\ell$ 的闭测地线的最大嵌入管半径 $R$
   满足 $2\pi\ell\ge h_1(R)$。这里对每次钻孔的测地线陈述。同处引用的引理 4.22（$h_1$ 的单峰性）不进前提，
   `tubeH1_unimodal` 已证。 -/
@@ -749,7 +845,7 @@ structure GeomLiterature (D : KnotData) : Prop where
   /-- Boyer–Rolfsen–Wiest（原稿 [3] Ann. Inst. Fourier 2005，arXiv 版定理 1.1(1) 及其后一段；原稿第 718 行）：
   紧、连通、$P^2$-不可约且 $b_1>0$ 的三维流形的基本群可左序。可定向且不可约蕴含 $P^2$-不可约。$P$ 不紧，
   用于 $P$ 时换成它的紧核（与 $P$ 同伦等价，基本群相同）。 -/
-  boyer_rolfsen_wiest : 0 < D.KlB1 D.groupP → D.irredOrient → D.leftOrd
+  boyer_rolfsen_wiest : 0 < D.b1 D.drillCount → D.irredOrient → D.leftOrd
   /-- Martelli（原稿 [14] B. Martelli, AGT 2010，定理 7.5；原稿第 774 行）：对每个紧三维流形 $M$，
   $c^{\rm alm}(M)=c(M)$（几乎单 spine 的最少真顶点数等于单 spine 的）。用于 $P$ 的紧核。 -/
   martelli_alm : D.complexityAlm = D.complexity
@@ -760,6 +856,13 @@ structure GeomLiterature (D : KnotData) : Prop where
   原稿第 680 行）：完备有限体积双曲三维流形里钻去一条简单闭测地线，所得流形有完备有限体积双曲结构。
   这里对每次钻孔陈述（$M_{i+1}$ 是 $M_i$ 钻去第 $i$ 条测地线）。 -/
   gmm_drill : ∀ i < D.drillCount, D.hypM i → D.drillSimple i → D.hypM (i + 1)
+  /-- Jørgensen 不等式（原稿 [12] Amer. J. Math. 1976，出处待查）：$\langle A_l,B_m\rangle$ 离散且非初等时，
+  $|\operatorname{tr}^2A-4|+|\operatorname{tr}[A,B]-2|\ge1$。$A_l$ 是抛物元，$\operatorname{tr}A_l=2$，故第一项为零，
+  得 $|\operatorname{tr}[A_l,B_m]-2|\ge1$。`JorgDisc` 是「离散且非初等」的不透明谓词。 -/
+  jorgensen_ineq : ∀ l m : ℝ, D.JorgDisc l m → 1 ≤ |(jorgComm l m).trace - 2|
+  /-- 原稿第 704 行「由 Jørgensen 不等式 [12]，腰长为 $1$ 的尖点邻域总可同时嵌入（……对应矩阵最短平移参数 $l,m$ 满足 $|lm|\ge1$）」
+  的给定部分：未嵌入时存在 $|lm|<1$ 的抛物对，它生成离散非初等群，Jørgensen 不等式适用于它。出处待查。 -/
+  jorgensen_pair : ¬ D.cuspEmbeds 1 → ∃ l m : ℝ, |l * m| < 1 ∧ D.JorgDisc l m
 
 /-- 原稿引用的全部文献定理，按节分组；第 8、9 节的标准事实在 `geom.std`。 -/
 structure LiteraturePremises (D : KnotData) : Prop where
@@ -815,6 +918,11 @@ structure ConstructionFacts (D : KnotData) : Prop where
   triangulation_minimal : D.T = D.minIdealTets
   /-- 原稿第 774 行：$c^{\rm alm}$ 的定义（几乎单 spine 真顶点数的最小值）用于坍缩所得的 spine：$c^{\rm alm}(P)$ 不超过它的真顶点数。 -/
   spine_complexity : D.isSpine → D.complexityAlm ≤ D.trueVerts
+  /-- 原稿第 597 行「两共轭螺旋元」（构造）：两条提升轴是同一条测地线的提升，$Y$ 与 $X$ 共轭。 -/
+  pair_conj : ∀ i < D.drillCount, ∀ pr : D.LiftPair i, ∃ γ : D.Γ i, D.pairG₂ pr = γ * D.pairG₁ pr * γ⁻¹
+  /-- 原稿第 706 行「每个尖点商截面含 $3n$ 个网点」（构造，原稿没写理由）：$n=\lfloor H/a\rfloor$；这些点就是该尖点的顶层网点。 -/
+  top_count : ∀ c : D.Cusp, D.topCount c = 3 * (⌊D.latH c / latA⌋).toNat ∧
+    (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c
 
 /-- 作者断言：作者写了结论、没写理由，又不是教科书结果。本形式化照作者的结论使用，不机器验证。 -/
 structure AuthorAssertions (D : KnotData) : Prop where
@@ -830,28 +938,6 @@ open Classical in
 /-- 作者写了论证、本项目尚未转写的断言（第 8、9 节）。与之对应的构造、作者断言、标准事实分别在 `ConstructionFacts`、
 `AuthorAssertions`、`GeomStandard` 里。本形式化未机器验证这些字段。 -/
 structure GeomAuthor (D : KnotData) : Prop where
-  /-- 原稿第 595 行：「$M$ 的紧核具有 $k\ge1$ 个环面边界……得 $b_1(M)\ge k\ge1$」。 -/
-  b1_ge_cusps : ∀ i ≤ D.drillCount, 1 ≤ D.cusps i → D.cusps i ≤ D.KlB1 (D.groupM i)
-  /-- 原稿第 597 行：「二者不交换……若 $A$ 与 $Y^{-1}AY$ 交换……进而 $X,Y$ 交换，矛盾」：$A$ 与 $Y^{-1}AY$ 不交换。 -/
-  lift_noncommuting : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
-    ¬ D.KlComm (D.kerA pr n) (D.kerB pr n)
-  /-- 原稿第 599 行：「有理同调映射的核在 $\Gamma$ 中指数无穷，对应无穷体积覆盖」（指数无穷来自 $b_1(M)\ge1$）。 -/
-  kernel_infinite_volume : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
-    1 ≤ D.KlB1 (D.groupM i) → D.KlInfVol (D.kerGroup pr n)
-  /-- 原稿第 599 行：「改写回 $X,Y$」：$A$ 在 $x$ 的位移是 $d(X^{-1}x,Y^{-1}x)$，$Y^{-1}AY$ 的是 $d(Xx,Yx)$。 -/
-  displacement_rewrite : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
-    D.KlDisp (D.kerA pr n) (D.midPt pr) = D.dispBwd pr n ∧ D.KlDisp (D.kerB pr n) (D.midPt pr) = D.dispFwd pr n
-  /-- 原稿第 597、601、607 行：「$r\ge0$ 为两轴半距」「选取空间定向使螺旋转角 $\theta\in[0,\pi]$……夹角为 $2p$（$0\le p\le\pi$）」
-  「在双曲面模型中，令第一空间坐标沿公垂方向」：轴对可放进 `HyperboloidModel.lean` 的标准位置，
-  $X^{\pm n}x$、$Y^{\pm n}x$ 的距离由模型里的 Minkowski 内积给出（$\cosh d=-\langle\cdot,\cdot\rangle$）。 -/
-  model_placement : ∀ i < D.drillCount, ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
-    0 ≤ D.pairR pr ∧ 0 ≤ D.pairTheta pr ∧ D.pairTheta pr ≤ π ∧ 0 ≤ D.pairP pr ∧ D.pairP pr ≤ π ∧
-    Real.cosh (D.dispFwd pr n) =
-      -lorentzInner (helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
-        (halfTurn (D.pairP pr) *ᵥ helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr)) ∧
-    Real.cosh (D.dispBwd pr n) =
-      -lorentzInner (helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
-        (halfTurn (D.pairP pr) *ᵥ helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
   /-- 原稿第 674 至 680 行：Hodgson–Kerckhoff（原稿 [11] Ann. of Math. 2005，定理 6.2、6.5）的体积增量公式，
   连同第 680 行作者对已有尖点的流形「沿长度趋于无穷的斜率……取极限即得同一公式，细节从略」的推广：
   管半径大于 $0.531$ 时，每次钻孔的体积增量不超过 $\frac k4\int_{B^{-1}(2\pi\ell)}^1N/D\,dz'$（$B^{-1}$ 取递减支）。
@@ -859,30 +945,17 @@ structure GeomAuthor (D : KnotData) : Prop where
   drill_volume_increment : ∀ i < D.drillCount, 531 / 1000 < D.tube i → ∀ z₀ : ℝ,
     Real.sqrt (Real.sqrt 5 - 2) ≤ z₀ → z₀ ≤ 1 → hkB z₀ = 2 * π * D.len i →
       D.vol (i + 1) - D.vol i ≤ tubeK / 4 * ∫ z in z₀..1, hkN z / hkD z
-  /-- 原稿第 704 行：「由 Jørgensen 不等式 [12]，腰长为 $1$ 的尖点邻域总可同时嵌入（将两抛物不动点置为 $\infty$ 与 $0$，
-  对应矩阵最短平移参数 $l,m$ 满足 $|lm|\ge1$）」。Jørgensen 不等式本身（原稿 [12] Amer. J. Math. 1976）没有单列字段。 -/
-  jorgensen_embedding : D.cuspEmbeds 1
-  /-- 原稿第 704 行：「由 [8, 定理 1.5] 可用 Margulis 数 $\log3$ 将同时嵌入的腰长提至 $2/\sqrt3$
-  （否则两扩张极限球相交处两不交换抛物元位移均小于 $\log3$）」。 -/
-  margulis_embedding : MargulisAt D D.groupP (Real.log 3) → D.cuspEmbeds (2 / Real.sqrt 3)
   /-- 原稿第 704 行：「因 $We^{s/2}$……所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
   top_separated : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) → D.topSep
-  /-- 原稿第 706 行：「每个尖点商截面含 $3n$ 个网点」，$n=\lfloor H/a\rfloor$；这些点就是该尖点的顶层网点。 -/
-  top_count : ∀ c : D.Cusp, D.topCount c = 3 * (⌊D.latH c / latA⌋).toNat ∧
-    (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c
-  /-- 原稿第 714 行：「点 $(w,z')$ 到顶层点 $(w_0,1)$ 距离不超过 $s$ 等价于 $|w-w_0|^2\le2z'\cosh s-z'^2-1$……
-  知整个高度带 $[z_-,z_+]$ 被顶层开 $s$-球覆盖」。 -/
-  band_covered : (∀ c : D.Cusp, ∀ z : ℝ, zMinus ≤ z → z ≤ zPlus →
-      D.planarCovSq c < 2 * z * Real.cosh sepS - z ^ 2 - 1) → D.bandCovered
   /-- 原稿第 714 行：「而紧部覆盖由网的极大性保证。对深度超过 $z_+$ 的尖点区域，最近网点必属本顶层」。 -/
-  net_covers : D.bandCovered → D.netCovers
+  net_covers : D.BandCovered → D.netCovers
   /-- 原稿第 716 行：「每个紧三维胞均有半径不超过 $s$ 的空外接球……非紧胞……（取球心在平坦空圆心正上方高度 $z_+$ 处，
   结合前文覆盖估计即得半径小于 $s$ 且底端在 $z_-$ 以上的空球）」。 -/
   delaunay_small : D.netCovers → D.delaunayExists →
     (∀ c : D.Cusp, D.planarCovSq c < 2 * zPlus * Real.cosh sepS - zPlus ^ 2 - 1) → D.delaunaySmall
   /-- 原稿第 720 行：「任一抛物元在高度不超过 $1$ 的网点处位移亦至少为 $s$（因 $W\ge a$）……在 $v$ 处位移小于 $s$ 的覆盖变换
   彼此交换，若非平凡则必属同一双曲轴的循环稳定子；又所有闭测地线长不小于 $L=s/2$，故此类非平凡元至多为本原元 $g$ 与 $g^{-1}$」。 -/
-  short_elements : ShortCommute D D.groupP sepS → D.systoleP → latA ≤ D.waist → D.shortCyclic
+  short_elements : ShortCommuteP D sepS → D.systoleP → latA ≤ D.waist → D.shortCyclic
   /-- 原稿第 720 行「因此 $D_v\cap B(v,L)$ 至多被两个距 $v$ 至少 $L/2$ 的垂直平分面各切去一个球缺。在距心 $x\ge L/2$ 的球面上，
   单球缺所占立体角至多为 $2\pi(1-\tanh(L/2)/\tanh x)$」：核心体积不小于整球减两个这样的球缺。 -/
   core_ge_integral : D.shortCyclic → ∀ v : D.NetPt,
@@ -923,8 +996,6 @@ structure GeomAuthor (D : KnotData) : Prop where
   /-- 原稿第 768 行：「随后在每个穿孔面的特征圆盘内将剩余环带向边界坍缩……得一几乎单骨架」：坍缩所得的多面体是 $P$ 的
   几乎单 spine（「按森林由根至叶依次接入，补分量保持为边界环面的乘积领」）。 -/
   collapse_is_spine : D.isSpine
-  /-- 原稿第 782 行：「因平坦晶格面积至少为 $\sqrt3W^2/2$，高度 $z_+$ 以上的深尖点体积至少为 $Q=\sqrt3W^2/(4z_+^2)$」。 -/
-  deep_cusp_vol : ∀ c : D.Cusp, Real.sqrt 3 * D.waist ^ 2 / (4 * zPlus ^ 2) ≤ D.deepVol c
   /-- 原稿第 782 行：「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交（顶层球顶至多 $e^L<z_+$，非顶层网点高度至多 $z_-$，
   其 $L$-球亦不及 $z_+$）」。 -/
   deep_disjoint : Real.exp lenL < zPlus → zMinus * Real.exp lenL < zPlus → D.deepDisjoint

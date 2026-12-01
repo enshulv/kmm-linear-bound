@@ -14,7 +14,7 @@ public import LinearVolumeBound.MainShort
   状态和 $U_r=1$；Detcherry–Kalfagianni–Yang 公式右边是 $\frac1r\sum_{N=1}^{(r-1)/2}|q^N-q^{-N}|^2=1$（`s4d_toy_dky`）。
   $6j$-符号的模取 `sixjAbs`。
 - 不钻孔（$j=0$），$V_K=10$，一个尖点；引理 8.1 与第一步的字段都只对 $i<j$ 断言，空成立。
-  Klein 群元素的类型取空类型，Margulis 数的两个字段空成立。
+  群取 `ToyΓ`，提升轴对取空类型，Margulis 数的两个字段（`MargulisSub`）只对子群陈述，空成立。
 - 一个尖点、6 个顶层网点（$H=\frac{27}{10}a$，$n=\lfloor H/a\rfloor=2$），每点 4 个邻点，
   在 Poincaré 球里位于 $\pm\tanh s\,e_1$、$\pm\tanh s\,e_2$；两两距离都大于 $s$，没有例外边。
   混合剖分 $M=12=2b$：12 个四面体各有一个理想角、三个角落在网点上，每个网点落 6 个角（链环 5 个顶点），
@@ -79,6 +79,63 @@ noncomputable def toyCapOverlap (ϑ : ℝ) : ℝ :=
 def toyCorner (t : Fin 12) (i : Fin 4) : Fin 6 ⊕ Unit :=
   if i = 0 then Sum.inr () else Sum.inl ⟨(t.val + i.val - 1) % 6, Nat.mod_lt _ (by norm_num)⟩
 
+/-- 玩具群 $SL(2,\mathbb Z)\times\mathbb Z^3$（设计 3.2 的选择）。 -/
+abbrev ToyΓ : Type := Matrix.SpecialLinearGroup (Fin 2) ℤ × Multiplicative (Fin 3 → ℤ)
+
+/-- 玩具的离散度量：不同点距离为 $\log3$，同一点距离为 $0$。 -/
+noncomputable instance toyDiscMetric : MetricSpace ToyΓ where
+  dist x y := if x = y then 0 else Real.log 3
+  dist_self x := by simp
+  dist_comm x y := by
+    by_cases h : x = y
+    · subst h
+      rfl
+    · simp [h, Ne.symm h]
+  dist_triangle x y z := by
+    show (if x = z then (0 : ℝ) else Real.log 3) ≤
+      (if x = y then (0 : ℝ) else Real.log 3) + (if y = z then (0 : ℝ) else Real.log 3)
+    have hl : 0 < Real.log 3 := Real.log_pos (by norm_num)
+    split_ifs <;> first | linarith | simp_all
+  eq_of_dist_eq_zero := by
+    intro x y h
+    by_contra hne
+    have h' : (if x = y then (0 : ℝ) else Real.log 3) = 0 := h
+    rw [if_neg hne] at h'
+    linarith [Real.log_pos (by norm_num : (1 : ℝ) < 3)]
+
+/-- 玩具群的左乘作用是等距的。 -/
+theorem toyIso : IsIsometricSMul ToyΓ ToyΓ := by
+  sorry
+
+/-- 玩具群的共轭作用，作为 $\partial\mathbb H^3$ 上的作用。 -/
+abbrev toyBdryAct : MulAction ToyΓ ToyΓ := MulAction.compHom ToyΓ MulAut.conj
+
+/-- 玩具的有理同调映射用的坐标映射 $\mathbb Z^3\to\mathbb Q^3$。 -/
+noncomputable def toyPiCast : (Fin 3 → ℤ) →+ (Fin 3 → ℚ) where
+  toFun f k := (f k : ℚ)
+  map_zero' := by
+    ext k
+    simp
+  map_add' f g := by
+    ext k
+    simp
+
+/-- 玩具的有理同调映射：投影到 $\mathbb Z^3$ 再映到 $\mathbb Q^3$（设计 3.2）。 -/
+noncomputable def toyHur : ToyΓ →* Multiplicative (Fin 3 → ℚ) :=
+  toyPiCast.toMultiplicative.comp (MonoidHom.snd _ _)
+
+/-- 玩具的 $SL(2,\mathbb Z)$ 元素 $\begin{pmatrix}1&2\\0&1\end{pmatrix}$。 -/
+def toyM : Matrix.SpecialLinearGroup (Fin 2) ℤ := ⟨!![1, 2; 0, 1], by simp [Matrix.det_fin_two_of]⟩
+
+/-- 玩具的 $SL(2,\mathbb Z)$ 元素 $\begin{pmatrix}1&0\\2&1\end{pmatrix}$。 -/
+def toyN : Matrix.SpecialLinearGroup (Fin 2) ℤ := ⟨!![1, 0; 2, 1], by simp [Matrix.det_fin_two_of]⟩
+
+/-- 玩具的提升轴螺旋元 $X=(M,1)$。 -/
+def toyX : ToyΓ := (toyM, 1)
+
+/-- 玩具的共轭元 $\gamma=(N,1)$，$Y=\gamma X\gamma^{-1}$。 -/
+def toyG : ToyΓ := (toyN, 1)
+
 /-- 玩具模型。 -/
 noncomputable def toyData : KnotData where
   coeffP := fun _ => Finsupp.single 0 1
@@ -107,19 +164,25 @@ noncomputable def toyData : KnotData where
   pairR := fun e => Empty.elim e
   pairTheta := fun e => Empty.elim e
   pairP := fun e => Empty.elim e
-  dispFwd := fun e _ => Empty.elim e
-  dispBwd := fun e _ => Empty.elim e
-  Kl := Unit
-  KlInfVol := fun _ => False
-  KlB1 := fun _ => 1
-  KlElt := fun _ => Empty
-  KlComm := fun _ _ => True
-  HPt := Unit
-  KlDisp := fun g _ => Empty.elim g
-  groupM := fun _ => ()
-  kerGroup := fun _ _ => ()
-  kerA := fun e _ => Empty.elim e
-  kerB := fun e _ => Empty.elim e
+  pairG₁ := fun e => Empty.elim e
+  pairG₂ := fun e => Empty.elim e
+  JorgDisc := fun _ _ => False
+  HPt := ToyΓ
+  hptMetric := toyDiscMetric
+  Γ := fun _ => ToyΓ
+  Γgroup := fun _ => inferInstance
+  Γact := fun _ => inferInstance
+  Γiso := fun _ => toyIso
+  Bdry := ToyΓ
+  Γbdry := fun _ => toyBdryAct
+  H1 := fun _ => Fin 3 → ℚ
+  h1Add := fun _ => inferInstance
+  h1Mod := fun _ => inferInstance
+  hur := fun _ => toyHur
+  InfVol := fun _ _ => True
+  coreB0 := fun _ => 1
+  coreB2 := fun _ => 2
+  coreB3 := fun _ => 0
   midPt := fun e => Empty.elim e
   cuspEmbeds := fun _ => True
   Cusp := Unit
@@ -155,7 +218,6 @@ noncomputable def toyData : KnotData where
   complexityAlm := 0
   minIdealTets := 0
   topSep := True
-  bandCovered := True
   netCovers := True
   delaunayExists := True
   delaunaySmall := True
@@ -484,13 +546,13 @@ theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
 
 /-! ### 非退化见证 `toyData₂`
 
-`toyData` 在几个维度上退化（不钻孔、体积为常数、全是顶层点、没有例外点对、群元素类型为空）。`toyData₂` 补上这些维度：
+`toyData` 在几个维度上退化（不钻孔、体积为常数、全是顶层点、没有例外点对、提升轴对为空）。`toyData₂` 补上这些维度：
 
 - 钻孔 $j=2$，3 个尖点（腰长 $W=16a/5$，走 `margulis_embedding` 一支）；体积 $10,\ 10.1,\ 10.2$ 严格递增。
 - 每次钻孔的测地线 $\ell=1/10$，提升轴对取 $r=2$、$\theta=\pi$、$p=\pi/2$。这时对一切 $n\ge1$ 有 $S^2\ge1/3$，
   $h_1(2)\approx0.12\le2\pi\ell$；位移取 $\cosh d=2S^2+1$ 的解（`toyDisp`）。
-- 核群（下标 $n\ge1$）有三个元素：0、1 不交换，2 与一切交换且位移为 0；元素 0 在点 `false` 处位移为 0。
-  这样 Margulis 字段要用到 `max`，换成 `min` 时就不成立。$\pi_1(M_i)$ 取下标 0 的群，其中元素两两交换。
+- 群 $\Gamma_i$ 取 `ToyΓ`，提升轴 $X=(M,1)$、$Y=\gamma X\gamma^{-1}$，$\gamma=(N,1)$；$M,N$ 是 $SL(2,\mathbb Z)$ 中的 $\begin{pmatrix}1&2\\0&1\end{pmatrix}$、$\begin{pmatrix}1&0\\2&1\end{pmatrix}$。
+  $\mathbb H^3$ 的点取 `ToyΓ`，度量离散（不同点距离为 $\log3$），作用是左乘。等距性 `toyIso` 尚未证明（`sorry`）。
 - 18 个顶层网点（每尖点 6 个，$H=\frac{28}{10}a$）加 1 个非顶层网点。每点 4 个邻点，第 0、1 个邻点的距离落在 $[L,s)$，
   构成唯一的例外点对；连通分量点数为 $2,1,1$。混合剖分 $M=37$：36 个四面体各有一个理想角（每尖点 12 个），
   另 1 个四面体的 4 个角都落在非顶层网点上（链环 4 个顶点）。真顶点 $0$，$T=0$。
@@ -548,20 +610,26 @@ noncomputable def toyData₂ : KnotData where
   pairR := fun _ => 2
   pairTheta := fun _ => π
   pairP := fun _ => π / 2
-  dispFwd := fun _ n => toyDisp n
-  dispBwd := fun _ n => toyDisp n
-  Kl := ℕ
-  KlInfVol := fun G => G ≠ 0
-  KlB1 := fun _ => 3
-  KlElt := fun _ => Fin 3
-  KlComm := fun {G} g h => G = 0 ∨ g = h ∨ g = 2 ∨ h = 2
-  HPt := Bool
-  KlDisp := fun {G} g x => if g = 2 ∨ (g = 0 ∧ x = false) then 0 else toyDisp G
-  groupM := fun _ => 0
-  kerGroup := fun _ n => n
-  kerA := fun _ _ => 0
-  kerB := fun _ _ => 1
-  midPt := fun _ => true
+  pairG₁ := fun _ => toyX
+  pairG₂ := fun _ => toyG * toyX * toyG⁻¹
+  JorgDisc := fun _ _ => False
+  HPt := ToyΓ
+  hptMetric := toyDiscMetric
+  Γ := fun _ => ToyΓ
+  Γgroup := fun _ => inferInstance
+  Γact := fun _ => inferInstance
+  Γiso := fun _ => toyIso
+  Bdry := ToyΓ
+  Γbdry := fun _ => toyBdryAct
+  H1 := fun _ => Fin 3 → ℚ
+  h1Add := fun _ => inferInstance
+  h1Mod := fun _ => inferInstance
+  hur := fun _ => toyHur
+  InfVol := fun _ _ => True
+  coreB0 := fun _ => 1
+  coreB2 := fun _ => 2
+  coreB3 := fun _ => 0
+  midPt := fun _ => (1 : ToyΓ)
   cuspEmbeds := fun w => w ≤ 2 / Real.sqrt 3
   Cusp := Fin 3
   latH := fun _ => 28 / 10 * latA
@@ -596,7 +664,6 @@ noncomputable def toyData₂ : KnotData where
   complexityAlm := 0
   minIdealTets := 0
   topSep := True
-  bandCovered := True
   netCovers := True
   delaunayExists := True
   delaunaySmall := True
@@ -764,25 +831,6 @@ theorem s4d_log3_le_toyDisp (n : ℕ) (hn : 1 ≤ n) : Real.log 3 ≤ toyDisp n 
 
 theorem s4d_fin3_cases (g : Fin 3) (hg : g ≠ 2) : g = 0 ∨ g = 1 := by
   fin_cases g <;> simp_all
-
-theorem s4d_toy2_disp_one (G : ℕ) (x : Bool) : toyData₂.KlDisp (G := G) (1 : Fin 3) x = toyDisp G := by
-  simp [toyData₂]
-
-/-- 玩具模型 `toyData₂` 的 Margulis 数：任一 $\mu\le\log3$ 都成立（非交换的两元之一位移为 $\mathrm{toyDisp}\ge\log 3$）。 -/
-theorem s4d_toy2_margulis (G : ℕ) (μ : ℝ) (hμ : μ ≤ Real.log 3) : MargulisAt toyData₂ G μ := by
-  unfold MargulisAt MargulisAtOf
-  intro g h x hnc
-  change ¬ (G = 0 ∨ g = h ∨ g = (2 : Fin 3) ∨ h = (2 : Fin 3)) at hnc
-  have hG : G ≠ 0 := fun h0 => hnc (Or.inl h0)
-  have hgh : g ≠ h := fun e => hnc (Or.inr (Or.inl e))
-  have hg2 : g ≠ (2 : Fin 3) := fun e => hnc (Or.inr (Or.inr (Or.inl e)))
-  have hh2 : h ≠ (2 : Fin 3) := fun e => hnc (Or.inr (Or.inr (Or.inr e)))
-  have hT : Real.log 3 ≤ toyDisp G := s4d_log3_le_toyDisp G (Nat.one_le_iff_ne_zero.2 hG)
-  rcases s4d_fin3_cases g hg2 with rfl | rfl <;> rcases s4d_fin3_cases h hh2 with rfl | rfl
-  · exact absurd rfl hgh
-  · exact le_max_of_le_right (by change μ ≤ toyDisp G; linarith)
-  · exact le_max_of_le_left (by change μ ≤ toyDisp G; linarith)
-  · exact absurd rfl hgh
 
 open Matrix in
 theorem s4d_toy2_model (n : ℕ) (hn : 1 ≤ n) :
@@ -1288,7 +1336,19 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
         exact ⟨Real.arccos_nonneg _, Real.arccos_le_pi_div_two.2 hx0, Real.cos_arccos (by linarith) hx1⟩
       sphere_triangulation_faces := hsl
       torus_triangulation_faces := htl
-      poincare_distance := hpd }
+      poincare_distance := hpd
+      hur_span := sorry
+      infVol_of_index := sorry
+      core_euler := sorry
+      core_b0 := sorry
+      core_b3 := sorry
+      boundary_span := sorry
+      pair_noncomm := sorry
+      commute_fix := sorry
+      fix_stab_commute := sorry
+      model_placement := sorry
+      horoball_overlap := sorry
+      deep_vol := sorry }
 
 /-- `toyData` 每个网点落 6 个四面体角。 -/
 private theorem n3g_toy1_linkTris (v : toyData.NetPt) : toyData.linkTris v = 6 := by
@@ -1491,29 +1551,19 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                         rfl (fun _ _ => rfl) (fun i hi => absurd hi (Nat.not_lt_zero i))
                         (fun i hi => absurd hi (Nat.not_lt_zero i)) (fun _ _ _ _ _ => trivial)
                         s4d_toy1_reduced (fun _ => trivial),
-                      margulis_log_three := fun _ _ g => Empty.elim g,
-                      margulis_0292 := fun _ _ g => Empty.elim g,
+                      margulis_log_three := fun _ _ _ _ => sorry,
+                      margulis_0292 := fun _ _ _ => sorry,
                       tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
                       adams := fun i hi h => s4d_toy1_adams i hi h,
                       deBlois := fun _ _ => trivial,
                       boyer_rolfsen_wiest := fun _ _ => trivial,
                       martelli_alm := rfl,
                       matveev_ideal := fun _ => rfl,
-                      gmm_drill := fun i hi => absurd hi (Nat.not_lt_zero i) } },
-          { geom := { b1_ge_cusps := fun i hi _ => (by
-                        have h : i ≤ 0 := hi
-                        show i + 1 ≤ 1
-                        omega),
-                      lift_noncommuting := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      kernel_infinite_volume := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      displacement_rewrite := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      model_placement := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      drill_volume_increment := fun i hi => absurd hi (Nat.not_lt_zero i),
-                      jorgensen_embedding := trivial,
-                      margulis_embedding := fun _ => trivial,
+                      gmm_drill := fun i hi => absurd hi (Nat.not_lt_zero i),
+                      jorgensen_ineq := fun _ _ h => h.elim,
+                      jorgensen_pair := fun h => (h trivial).elim } },
+          { geom := { drill_volume_increment := fun i hi => absurd hi (Nat.not_lt_zero i),
                       top_separated := fun _ => trivial,
-                      top_count := s4d_toy1_top,
-                      band_covered := fun _ => trivial,
                       net_covers := fun _ => trivial,
                       delaunay_small := fun _ _ _ => trivial,
                       short_elements := fun _ _ _ => trivial,
@@ -1543,7 +1593,6 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                         rw [s4d_toy1_topNum, show toyData.mixedTetra = 12 by decide]
                         norm_num [toyData]),
                       collapse_is_spine := trivial,
-                      deep_cusp_vol := fun c => (by rw [s4d_toy1_waist]; exact le_rfl),
                       deep_disjoint := fun _ _ => trivial,
                       volume_disjoint := fun _ => (by
                         show ∑ _v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
@@ -1570,7 +1619,9 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
             cusp_link_vertices := fun c => (s4d_toy1_top c).2.symm,
             one_ideal_corner := by decide,
             triangulation_minimal := rfl,
-            spine_complexity := fun _ => le_rfl },
+            spine_complexity := fun _ => le_rfl,
+            pair_conj := fun i hi => absurd hi (Nat.not_lt_zero i),
+            top_count := s4d_toy1_top },
           { knot_hyperbolic := trivial } ⟩
 
 /-- 主定理的见证（有条件）：`SphereCapArea`、`LensFacts` 成立时，存在同时满足全部前提结构的数据。 -/
@@ -1597,34 +1648,19 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                         rfl (fun _ _ => rfl) (fun _ _ _ => trivial)
                         (fun _ _ ρ h => (h ()).le) (fun _ _ hw _ hle => hle.trans hw)
                         s4d_toy2_reduced (fun _ => trivial),
-                      margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
-                      margulis_0292 := fun G _ => s4d_toy2_margulis G _ (by linarith [s4d_one_le_log3]),
+                      margulis_log_three := fun _ _ _ _ => sorry,
+                      margulis_0292 := fun _ _ _ => sorry,
                       tube_area := fun _ _ _ => s4d_toy2_tube,
                       adams := fun i hi h => s4d_toy2_adams i hi h,
                       deBlois := fun _ _ => trivial,
                       boyer_rolfsen_wiest := fun _ _ => trivial,
                       martelli_alm := rfl,
                       matveev_ideal := fun _ => rfl,
-                      gmm_drill := fun _ _ _ _ => trivial } },
-          { geom := { b1_ge_cusps := fun i hi _ => (by
-                        have h : i ≤ 2 := hi
-                        show i + 1 ≤ 3
-                        omega),
-                      lift_noncommuting := fun _ _ _ n hn => s4d_toy2_lift n hn,
-                      kernel_infinite_volume := fun _ _ _ n hn _ => (by
-                        change n ≠ 0
-                        omega),
-                      displacement_rewrite := fun _ _ _ _ _ => ⟨(by simp [toyData₂]), (by simp [toyData₂])⟩,
-                      model_placement := fun _ _ _ n hn => s4d_toy2_model n hn,
-                      drill_volume_increment := fun i hi _ z₀ h0 h1 hB => s4d_toy2_drill i hi z₀ h0 h1 hB,
-                      jorgensen_embedding := (by
-                        show (1 : ℝ) ≤ 2 / Real.sqrt 3
-                        rw [le_div_iff₀ (by positivity)]
-                        linarith [s4d_sqrt3_bounds.2]),
-                      margulis_embedding := fun _ => le_rfl,
+                      gmm_drill := fun _ _ _ _ => trivial,
+                      jorgensen_ineq := fun _ _ h => h.elim,
+                      jorgensen_pair := fun _ => sorry } },
+          { geom := { drill_volume_increment := fun i hi _ z₀ h0 h1 hB => s4d_toy2_drill i hi z₀ h0 h1 hB,
                       top_separated := fun _ => trivial,
-                      top_count := s4d_toy2_topCount,
-                      band_covered := fun _ => trivial,
                       net_covers := fun _ => trivial,
                       delaunay_small := fun _ _ _ => trivial,
                       short_elements := fun _ _ _ => trivial,
@@ -1660,7 +1696,6 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                         rw [toyData₂_topNum, show toyData₂.mixedTetra = 37 by decide]
                         norm_num [toyData₂]),
                       collapse_is_spine := trivial,
-                      deep_cusp_vol := fun c => (by rw [s4d_toy2_waist]; exact le_rfl),
                       deep_disjoint := fun _ _ => trivial,
                       volume_disjoint := fun _ => (by
                         rw [toyData₂_volK.2]
@@ -1686,7 +1721,68 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             cusp_link_vertices := fun c => (s4d_toy2_card c).symm,
             one_ideal_corner := by decide,
             triangulation_minimal := rfl,
-            spine_complexity := fun _ => le_rfl },
+            spine_complexity := fun _ => le_rfl,
+            pair_conj := fun _ _ _ => ⟨toyG, rfl⟩,
+            top_count := s4d_toy2_topCount },
           { knot_hyperbolic := trivial } ⟩
+
+/-! ### 第二批新定义的锚点（在玩具上算值） -/
+
+/-- 锚点：`toyData` 的 $H_1(M_0;\mathbb Q)\cong\mathbb Q^3$，$b_1=3$。 -/
+theorem b1_anchor : toyData.b1 0 = 3 :=
+  (Module.finrank_fintype_fun_eq_card (R := ℚ)).trans (by simp)
+
+/-- 锚点：`toyData₂` 的 $b_1(M_2)=3$（$H_1\cong\mathbb Q^3$）。 -/
+theorem b1_anchor₂ : toyData₂.b1 2 = 3 :=
+  (Module.finrank_fintype_fun_eq_card (R := ℚ)).trans (by simp)
+
+/-- 锚点：`toyData₂` 的 $X^1$ 是提升轴螺旋元 $X$。 -/
+theorem pairX_anchor : toyData₂.pairX (i := 0) () 1 = toyX :=
+  pow_one toyX
+
+/-- 锚点：`toyData₂` 的 $Y^1=\gamma X\gamma^{-1}$。 -/
+theorem pairY_anchor : toyData₂.pairY (i := 0) () 1 = toyG * toyX * toyG⁻¹ :=
+  pow_one _
+
+/-- 锚点：$A=XY^{-1}$，$n=1$。 -/
+theorem kerA_anchor : toyData₂.kerA (i := 0) () 1 = toyX * (toyG * toyX * toyG⁻¹)⁻¹ := by
+  rw [show toyData₂.kerA (i := 0) () 1 = toyData₂.pairX () 1 * (toyData₂.pairY () 1)⁻¹ from rfl,
+    pairX_anchor, pairY_anchor]
+  rfl
+
+theorem conj_inv_mul_aux {G : Type*} [Group G] (y x : G) : y⁻¹ * (x * y⁻¹) * y = y⁻¹ * x := by
+  group
+
+/-- 锚点：$Y^{-1}AY=Y^{-1}X$（群的计算）。 -/
+theorem kerB_anchor : toyData₂.kerB (i := 0) () 1 = (toyG * toyX * toyG⁻¹)⁻¹ * toyX := by
+  rw [show toyData₂.kerB (i := 0) () 1 =
+      (toyData₂.pairY () 1)⁻¹ * toyData₂.kerA () 1 * toyData₂.pairY () 1 from rfl,
+    kerA_anchor, pairY_anchor]
+  exact conj_inv_mul_aux (toyG * toyX * toyG⁻¹) toyX
+
+/-- 锚点：$X\in\ker(\text{hur})$，因为 $X$ 的 $\mathbb Z^3$ 分量为零。 -/
+theorem kerH_anchor : toyX ∈ toyData₂.kerH 0 := by
+  sorry
+
+/-- 锚点：$d(X x,Y x)$ 在 `midPt`（即单位元）处，$X\ne Y$，离散度量取 $\log3$。 -/
+theorem dispFwd_anchor : toyData₂.dispFwd (i := 0) () 1 = Real.log 3 := by
+  sorry
+
+/-- 锚点：$d(X^{-1}x,Y^{-1}x)$ 在单位元处，离散度量取 $\log3$。 -/
+theorem dispBwd_anchor : toyData₂.dispBwd (i := 0) () 1 = Real.log 3 := by
+  sorry
+
+/-- 锚点：$X$ 在共轭作用下的不动点集含 $X$ 自身。 -/
+theorem fixSet_anchor : (toyX : toyData₂.Γ 0) ∈ toyData₂.fixSet (i := 0) toyX := by
+  sorry
+
+/-- 锚点：`toyData₂` 的 $\Gamma$ 中 Margulis 数至少为 $\log3$：两个不交换元素的位移取 $\log3$。 -/
+theorem margulisSub_anchor :
+    MargulisSub toyData₂ (⊤ : Subgroup (toyData₂.Γ 0)) (Real.log 3) := by
+  sorry
+
+/-- 锚点：`toyData₂` 中位移都小于 $2\log3$ 的两个元素未必交换（$X$ 与 $Y$）。 -/
+theorem shortCommuteP_anchor : ¬ ShortCommuteP toyData₂ (2 * Real.log 3) := by
+  sorry
 
 end LinearVolumeBound
