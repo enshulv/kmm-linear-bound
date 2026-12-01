@@ -8,15 +8,15 @@ import Lean
 （沿陈述与证明体里出现的常量展开，只走 `LinearVolumeBound` 之下的声明）里必须含有 `step`。
 闭包不含某一步，说明证明已经换了路线，即使结论仍然成立。
 
-门的强度有三处限制。第一，一条断言只表达「闭包里有这一步」，不表达这一步怎样被使用：一个步骤有多处引用时，
+门的强度有四处限制。第一，一条断言只表达「闭包里有这一步」，不表达这一步怎样被使用：一个步骤有多处引用时，
 表里只钉住至少一处，其余引用处改道时门不报。第二，结构自检（`#path_audit` 的第二段）只检查每个根的可达性：
 每个根要么能从 `main_theorem` 沿断言走到，要么在 `offMainChainRoots` 白名单里。它不检查断言的数学内容。
 第三，表的覆盖不均匀，也不求全。表里列的是原稿步骤的一部分：第 3 节加强分支、第 5 至 7 节的一批步骤与汇总，
-以及第 2、4、4′、8、9 节的命题、引理一级和表中点名的若干步骤。表外的原稿步骤，主链改道时门不会报。
+以及第 2、4、4′、8、9 节的命题、引理一级和表中点名的若干步骤。表外的原稿步骤，主链改道时门不会报。第四，反向断言（`forbidClaims`）只表达「闭包里不含这一步」，用来钉住「某个做法不得再出现」，例如某个求值的旧做法。它只对表里列出的（根，名字）组合起作用：根改用表外的做法，或名字换了，门不报。
 
 断言清单是下面的 `pathClaims` 一张表，每行一条。`origin` 写原稿位置或这一步的用途，报错时用来对照。
-加一条就加一行。`root` 与 `step` 写源码里的名字，`private` 声明也写源码名。
-任何一行不成立、找不到名字、或某个根既不在主链上也不在白名单里，命令报错，`lake env lean` 的退出码非 0。
+加一条就加一行。`root` 与 `step` 写源码里的名字，`private` 声明也写源码名。反向断言清单是 `forbidClaims`，格式与 `pathClaims` 相同，语义相反：`step` 不得出现在 `root` 的依赖闭包里。
+任何一行不成立、找不到名字、或某个根既不在主链上也不在白名单里，命令报错，`lake env lean` 的退出码非 0。反向断言的闭包里含了被禁的名字，同样报错；反向断言的根或被禁的名字找不到，也报错。
 白名单的每一项必须能解析、必须是某条断言的根、必须不在 `main_theorem` 的依赖闭包里，否则同样报错。
 在项目根目录跑：`lake env lean scripts/PathAudit.lean`。
 -/
@@ -27,6 +27,11 @@ namespace PathAudit
 
 /-- 一条路径断言：根 `root` 的依赖闭包里必须含 `step`。 -/
 structure Claim where
+  root : Name
+  step : Name
+  origin : String
+
+structure ForbidClaim where
   root : Name
   step : Name
   origin : String
@@ -219,6 +224,17 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.abs_sEight_sub_le, "原稿第 552 行：八项截断误差"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_centre_sum, "原稿第 550 行：第二行中心截断和"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_two_components, "原稿第 554–559 行：第二行各分量区间"⟩,
+  ⟨`LinearVolumeBound.row_two_components, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
+  ⟨`LinearVolumeBound.row_two_components, `LinearVolumeBound.sEight_849, "原稿第 554 至 559 行：第二行分量含 $S_8(0.849)$"⟩,
+  ⟨`LinearVolumeBound.row_two_components, `LinearVolumeBound.s7b_sEight_1680, "原稿第 554 至 559 行：第二行分量含 $S_8(1.680)$"⟩,
+  ⟨`LinearVolumeBound.row_one_centre_sum, `LinearVolumeBound.s7b_sEight_2603, "原稿第 549 行：第一行中心截断和含 $S_8(2.603)$"⟩,
+  ⟨`LinearVolumeBound.row_one_centre_sum, `LinearVolumeBound.s7b_sEight_0038, "原稿第 549 行：第一行中心截断和含 $S_8(0.038)$"⟩,
+  ⟨`LinearVolumeBound.edge_value_at_rational, `LinearVolumeBound.s7b_sEight_0472, "原稿第 571 行：$4(S_8(0.472)-2\\Lambda(0.472))$ 的区间含 $S_8(0.472)$"⟩,
+  ⟨`LinearVolumeBound.sEight_849, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：$S_8$ 的正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_1680, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：$S_8$ 的正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_2603, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：$S_8$ 的正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0038, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：$S_8$ 的正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0472, `LinearVolumeBound.s7a_sin_reduce_taylor15, "原稿第 561 行：$S_8$ 的正弦归约到 $[-\\pi/2,\\pi/2]$ 后用十五次 Taylor"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_centre_sum, "原稿第 549 行：第一行中心截断和"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_partials_lt, "原稿第 561 行：$|F_s|<11$、$|F_t|<18$"⟩,
   ⟨`LinearVolumeBound.lemma_7_1, `LinearVolumeBound.row_one_rect_logs, "原稿第 561 行：矩形内的两个对数界"⟩,
@@ -369,6 +385,19 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.abs_racahTerm_le, "原稿第 346 行末句：(3.2) 的误差与至多 $r$ 项求和并入多项式前因子"⟩
 ]
 
+def forbidClaims : List ForbidClaim := [
+  ⟨`LinearVolumeBound.sEight_849, `LinearVolumeBound.s7a_sin_approx, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_approx`"⟩,
+  ⟨`LinearVolumeBound.sEight_849, `LinearVolumeBound.s7a_sin_cos_taylor, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_cos_taylor`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_1680, `LinearVolumeBound.s7a_sin_approx, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_approx`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_1680, `LinearVolumeBound.s7a_sin_cos_taylor, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_cos_taylor`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_2603, `LinearVolumeBound.s7a_sin_approx, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_approx`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_2603, `LinearVolumeBound.s7a_sin_cos_taylor, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_cos_taylor`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0038, `LinearVolumeBound.s7a_sin_approx, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_approx`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0038, `LinearVolumeBound.s7a_sin_cos_taylor, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_cos_taylor`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0472, `LinearVolumeBound.s7a_sin_approx, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_approx`"⟩,
+  ⟨`LinearVolumeBound.s7b_sEight_0472, `LinearVolumeBound.s7a_sin_cos_taylor, "原稿第 561 行：$S_8$ 的正弦由十五次 Taylor 求值（`s7a_sin_reduce_taylor15`），不经 `s7a_sin_cos_taylor`"⟩
+]
+
 /-- 主定理的根。结构自检从它出发，沿断言的 `root → step` 边走。 -/
 def mainRoot : Name := `LinearVolumeBound.main_theorem
 
@@ -438,6 +467,13 @@ elab "#path_audit" : command => do
     | some cl, some s =>
       unless cl.contains s do
         problems := problems.push s!"`{c.root}` 的依赖闭包里没有 `{c.step}`（{c.origin}）"
+  for c in forbidClaims do
+    match resolve env c.root, resolve env c.step with
+    | none, _ => problems := problems.push s!"反向断言找不到根 `{c.root}`（{c.origin}）"
+    | some _, none => problems := problems.push s!"反向断言找不到被禁的引理 `{c.step}`（{c.origin}）"
+    | some rf, some s =>
+      if (closureOf env rf).contains s then
+        problems := problems.push s!"`{c.root}` 的依赖闭包里含了被禁的 `{c.step}`（{c.origin}）"
   -- 结构自检：每个根要么从主定理沿断言可达，要么在不在主链上的白名单里
   let reach := mainChainReach
   for r in roots do
@@ -456,7 +492,7 @@ elab "#path_audit" : command => do
       if mainClosure.contains wf then
         problems := problems.push s!"白名单 `{w}` 在 `{mainRoot}` 的依赖闭包里，不应列入白名单"
   if problems.isEmpty then
-    logInfo m!"论证路径检查通过：{pathClaims.length} 条断言"
+    logInfo m!"论证路径检查通过：正向断言 {pathClaims.length} 条，反向断言 {forbidClaims.length} 条"
   else
     throwError m!"论证路径检查发现 {problems.size} 个问题：\n{"\n".intercalate problems.toList}"
 
