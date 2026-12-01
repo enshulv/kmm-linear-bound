@@ -1,6 +1,7 @@
 module
 
 public import LinearVolumeBound.MainShort
+public import LinearVolumeBound.ToyGroup
 
 /-!
 # 前提结构的相容性：玩具模型
@@ -14,7 +15,7 @@ public import LinearVolumeBound.MainShort
   状态和 $U_r=1$；Detcherry–Kalfagianni–Yang 公式右边是 $\frac1r\sum_{N=1}^{(r-1)/2}|q^N-q^{-N}|^2=1$（`s4d_toy_dky`）。
   $6j$-符号的模取 `sixjAbs`。
 - 不钻孔（$j=0$），$V_K=10$，一个尖点；引理 8.1 与第一步的字段都只对 $i<j$ 断言，空成立。
-  群取 `ToyΓ`，提升轴对取空类型，Margulis 数的两个字段（`MargulisSub`）只对子群陈述，空成立。
+  群取 `ToyΓ`（离散度量，左乘作用），提升轴对取空类型；Margulis 数的两个字段对离散度量证明，不空成立。
 - 一个尖点、6 个顶层网点（$H=\frac{27}{10}a$，$n=\lfloor H/a\rfloor=2$），每点 4 个邻点，
   在 Poincaré 球里位于 $\pm\tanh s\,e_1$、$\pm\tanh s\,e_2$；两两距离都大于 $s$，没有例外边。
   混合剖分 $M=12=2b$：12 个四面体各有一个理想角、三个角落在网点上，每个网点落 6 个角（链环 5 个顶点），
@@ -78,65 +79,6 @@ noncomputable def toyCapOverlap (ϑ : ℝ) : ℝ :=
 /-- 玩具模型的混合剖分：第 $t$ 个四面体的第 0 个角落在理想顶点，第 $i=1,2,3$ 个角落在网点 $(t+i-1)\bmod6$。 -/
 def toyCorner (t : Fin 12) (i : Fin 4) : Fin 6 ⊕ Unit :=
   if i = 0 then Sum.inr () else Sum.inl ⟨(t.val + i.val - 1) % 6, Nat.mod_lt _ (by norm_num)⟩
-
-/-- 玩具群 $SL(2,\mathbb Z)\times\mathbb Z^3$（设计 3.2 的选择）。 -/
-abbrev ToyΓ : Type := Matrix.SpecialLinearGroup (Fin 2) ℤ × Multiplicative (Fin 3 → ℤ)
-
-/-- 玩具的离散度量：不同点距离为 $\log3$，同一点距离为 $0$。 -/
-noncomputable instance toyDiscMetric : MetricSpace ToyΓ where
-  dist x y := if x = y then 0 else Real.log 3
-  dist_self x := by simp
-  dist_comm x y := by
-    by_cases h : x = y
-    · subst h
-      rfl
-    · simp [h, Ne.symm h]
-  dist_triangle x y z := by
-    show (if x = z then (0 : ℝ) else Real.log 3) ≤
-      (if x = y then (0 : ℝ) else Real.log 3) + (if y = z then (0 : ℝ) else Real.log 3)
-    have hl : 0 < Real.log 3 := Real.log_pos (by norm_num)
-    split_ifs <;> first | linarith | simp_all
-  eq_of_dist_eq_zero := by
-    intro x y h
-    by_contra hne
-    have h' : (if x = y then (0 : ℝ) else Real.log 3) = 0 := h
-    rw [if_neg hne] at h'
-    linarith [Real.log_pos (by norm_num : (1 : ℝ) < 3)]
-
-/-- 玩具群的左乘作用是等距的：离散度量下 $gx=gy\iff x=y$，两边距离都是 $0$ 或都是 $\log3$。 -/
-theorem toyIso : IsIsometricSMul ToyΓ ToyΓ :=
-  ⟨fun g => Isometry.of_dist_eq fun x y => by
-    show (if g * x = g * y then (0:ℝ) else Real.log 3) = (if x = y then (0:ℝ) else Real.log 3)
-    simp [mul_left_cancel_iff]⟩
-
-/-- 玩具群的共轭作用，作为 $\partial\mathbb H^3$ 上的作用。 -/
-abbrev toyBdryAct : MulAction ToyΓ ToyΓ := MulAction.compHom ToyΓ MulAut.conj
-
-/-- 玩具的有理同调映射用的坐标映射 $\mathbb Z^3\to\mathbb Q^3$。 -/
-noncomputable def toyPiCast : (Fin 3 → ℤ) →+ (Fin 3 → ℚ) where
-  toFun f k := (f k : ℚ)
-  map_zero' := by
-    ext k
-    simp
-  map_add' f g := by
-    ext k
-    simp
-
-/-- 玩具的有理同调映射：投影到 $\mathbb Z^3$ 再映到 $\mathbb Q^3$（设计 3.2）。 -/
-noncomputable def toyHur : ToyΓ →* Multiplicative (Fin 3 → ℚ) :=
-  toyPiCast.toMultiplicative.comp (MonoidHom.snd _ _)
-
-/-- 玩具的 $SL(2,\mathbb Z)$ 元素 $\begin{pmatrix}1&2\\0&1\end{pmatrix}$。 -/
-def toyM : Matrix.SpecialLinearGroup (Fin 2) ℤ := ⟨!![1, 2; 0, 1], by simp [Matrix.det_fin_two_of]⟩
-
-/-- 玩具的 $SL(2,\mathbb Z)$ 元素 $\begin{pmatrix}1&0\\2&1\end{pmatrix}$。 -/
-def toyN : Matrix.SpecialLinearGroup (Fin 2) ℤ := ⟨!![1, 0; 2, 1], by simp [Matrix.det_fin_two_of]⟩
-
-/-- 玩具的提升轴螺旋元 $X=(M,1)$。 -/
-def toyX : ToyΓ := (toyM, 1)
-
-/-- 玩具的共轭元 $\gamma=(N,1)$，$Y=\gamma X\gamma^{-1}$。 -/
-def toyG : ToyΓ := (toyN, 1)
 
 /-- 玩具模型。 -/
 noncomputable def toyData : KnotData where
@@ -207,7 +149,7 @@ noncomputable def toyData : KnotData where
   lensHalfCorner := toyHalfCorner
   lensHalfCenter := toyHalfCenter
   coreVol := fun _ => ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
-  deepVol := fun _ => Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2)
+  deepVol := fun _ => 3 * latA * (27 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ))
   Tet := Fin 12
   tetFintype := inferInstanceAs (Fintype (Fin 12))
   cornerAt := toyCorner
@@ -458,29 +400,15 @@ theorem s4d_core_le : ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2 ≤ len
   rw [intervalIntegral.integral_const, smul_eq_mul, hsinh] at hmono
   linarith
 
-theorem s4d_deep_one : Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 1 / 4 := by
+theorem s4d_integral_Ioi_zPlus : (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)) = 441 / 1250 := by
   have hz : zPlus = 25 / 21 := rfl
-  have hs := s4d_sqrt3_bounds.2
-  have hA : (3 * latA) ^ 2 = 3 / 4 := by
-    rw [mul_pow, s4d_latA_sq]
+  have hpos : (0 : ℝ) < zPlus := by
+    rw [hz]
     norm_num
-  rw [hA, hz, div_le_iff₀ (by norm_num)]
-  nlinarith
-
-theorem s4d_deep_three : 3 * (Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2)) ≤ 1 := by
-  have hz : zPlus = 25 / 21 := rfl
-  have hs := s4d_sqrt3_bounds.2
-  have hB : (16 * latA / 5) ^ 2 = 64 / 75 := by
-    rw [div_pow, mul_pow, s4d_latA_sq]
-    norm_num
-  rw [hB, hz]
-  have hpos : (0 : ℝ) < 4 * (25 / 21) ^ 2 := by norm_num
-  have key : Real.sqrt 3 * (64 / 75) / (4 * (25 / 21) ^ 2) ≤ 1 / 3 := by
-    rw [div_le_iff₀ hpos]
-    nlinarith
-  have : 3 * (Real.sqrt 3 * (64 / 75) / (4 * (25 / 21) ^ 2)) ≤ 3 * (1 / 3) :=
-    mul_le_mul_of_nonneg_left key (by norm_num)
-  linarith
+  have hp : zPlus ^ ((-3 : ℝ) + 1) = (zPlus ^ 2)⁻¹ := by
+    rw [show ((-3 : ℝ) + 1) = -((2 : ℕ) : ℝ) by norm_num, Real.rpow_neg hpos.le, Real.rpow_natCast]
+  rw [integral_Ioi_rpow_of_lt (by norm_num) hpos, hp, hz]
+  norm_num
 
 /-- 玩具模型的 $\mathrm{lenL}\le3/20$：由 $\mathrm{lenL}=\mathrm{sepS}/2$ 与 $\mathrm{sepS}<0.292$ 推出。 -/
 theorem s4d_lenL_le : lenL ≤ 3 / 20 := by
@@ -501,14 +429,16 @@ theorem s4d_toy1_reduced (c : Unit) :
   · nlinarith
 
 theorem s4d_toy1_disjoint : (6 : ℝ) * (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2)
-    + Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10 := by
+    + 3 * latA * (27 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)) ≤ 10 := by
   have h1 := s4d_core_le
-  have h2 := s4d_deep_one
   have hl := s4d_lenL_le
   have hpi := Real.pi_lt_d2
   have hpi0 := Real.pi_pos
   have hlπ : lenL * π ≤ 3 / 20 * 3.15 :=
     mul_le_mul hl hpi.le hpi0.le (by norm_num)
+  have hA : 3 * latA * (27 / 10 * latA) = 27 / 40 := by
+    linear_combination (81 / 10 : ℝ) * s4d_latA_sq
+  rw [hA, s4d_integral_Ioi_zPlus]
   nlinarith
 
 /-- 玩具模型的 `cap` 数值：由公开的面积界。 -/
@@ -653,7 +583,7 @@ noncomputable def toyData₂ : KnotData where
   lensHalfCorner := toyHalfCorner
   lensHalfCenter := toyHalfCenter
   coreVol := fun _ => ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
-  deepVol := fun _ => Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2)
+  deepVol := fun _ => 16 * latA / 5 * (28 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ))
   Tet := Fin 37
   tetFintype := inferInstanceAs (Fintype (Fin 37))
   cornerAt := toyCorner₂
@@ -1018,19 +948,18 @@ theorem s4d_poincare2 (h₁ h₂ : Fin 4) :
   exact s4d_sinh_arsinh_half _
 
 theorem s4d_toy2_disjoint : ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
-    ∑ _c : Fin 3, Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) ≤ 51 / 5 := by
+    ∑ _c : Fin 3, 16 * latA / 5 * (28 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)) ≤ 51 / 5 := by
   have h1 := s4d_core_le
-  have h2 := s4d_deep_three
   have hl := s4d_lenL_le
   have hpi := Real.pi_lt_d2
   have hpi0 := Real.pi_pos
   have hlπ : lenL * π ≤ 3 / 20 * 3.15 := mul_le_mul hl hpi.le hpi0.le (by norm_num)
-  have hEq : (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) =
-      4 * π * ∫ x in (0 : ℝ)..lenL, Real.sinh x ^ 2 := by
-    rw [intervalIntegral.integral_const_mul]
+  have hB : 16 * latA / 5 * (28 / 10 * latA) = 56 / 75 := by
+    linear_combination (224 / 25 : ℝ) * s4d_latA_sq
   simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
-  norm_num
-  linarith [hEq, h1, h2, hlπ]
+  rw [hB, s4d_integral_Ioi_zPlus]
+  push_cast
+  linarith [h1, hlπ]
 
 open Classical in
 theorem s4d_toy1_top (c : toyData.Cusp) :
@@ -1260,6 +1189,29 @@ private theorem n3g_toy_cap_antitone (hS : LensFacts) (D : KnotData) (hcap : D.c
   rw [hcap, n3g_toyCapOverlap_eq, n3g_toyCapOverlap_eq]
   exact hS.lens_antitone _ n3g_alpha_bounds.1 n3g_alpha_bounds.2 ϑ₁ ϑ₂ h0 h12 h2
 
+open Pointwise Matrix in
+def NewStdFacts (D : KnotData) : Prop :=
+  (∀ i ≤ D.drillCount, Submodule.span ℚ (Set.range fun g : D.Γ i => Multiplicative.toAdd (D.hur i g)) = ⊤) ∧
+  (∀ i ≤ D.drillCount, D.hypM i → ∀ H : Subgroup (D.Γ i), H.index = 0 → D.InfVol i H) ∧
+  (∀ i ≤ D.drillCount, D.coreB0 i + D.coreB2 i = D.b1 i + D.coreB3 i) ∧
+  (∀ i ≤ D.drillCount, D.coreB0 i = 1) ∧
+  (∀ i ≤ D.drillCount, D.coreB3 i = 0) ∧
+  (∀ i ≤ D.drillCount, D.cusps i ≤ D.coreB2 i + 1) ∧
+  (∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    ¬ Commute (D.pairX pr n) (D.pairY pr n)) ∧
+  (∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    Commute (D.kerA pr n) (D.kerB pr n) → D.fixSet (D.kerB pr n) = D.fixSet (D.kerA pr n)) ∧
+  (∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    (D.pairY pr n)⁻¹ • D.fixSet (D.kerA pr n) = D.fixSet (D.kerA pr n) →
+      Commute (D.pairY pr n)⁻¹ (D.kerA pr n)) ∧
+  (∀ i < D.drillCount, D.hypM i → ∀ (pr : D.LiftPair i) (n : ℕ), 1 ≤ n →
+    0 ≤ D.pairR pr ∧ 0 ≤ D.pairTheta pr ∧ D.pairTheta pr ≤ π ∧ 0 ≤ D.pairP pr ∧ D.pairP pr ≤ π ∧
+    Real.cosh (D.dispFwd pr n) ≤ -lorentzInner (helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
+        (halfTurn (D.pairP pr) *ᵥ helixPt n (D.len i) (D.pairTheta pr) (D.pairR pr)) ∧
+    Real.cosh (D.dispBwd pr n) ≤ -lorentzInner (helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))
+        (halfTurn (D.pairP pr) *ᵥ helixInvPt n (D.len i) (D.pairTheta pr) (D.pairR pr))) ∧
+  (D.hypM D.drillCount → ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)))
+
 /-- 两个玩具模型共用的标准事实：在 `SphereCapArea` 与 `LensFacts` 成立时，透镜数据取 `toy…` 系列定义的数据满足
 `GeomStandard`，只要两种三角剖分谓词满足面数公式、距离公式成立。 -/
 private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData) (hcap : D.capOverlap = toyCapOverlap) (hext : D.lensExt = toyLensExt)
@@ -1274,8 +1226,9 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
     (tg : ∀ i < D.drillCount, ∀ ρ : ℝ, (∀ pr : D.LiftPair i, ρ < D.pairR pr) → ρ ≤ D.tube i)
     (em : ∀ w w' : ℝ, D.cuspEmbeds w → 0 < w' → w' ≤ w → D.cuspEmbeds w')
     (rb : ∀ c : D.Cusp, |D.latTau c| ≤ D.waist / 2 ∧ Real.sqrt 3 * D.waist / 2 ≤ D.latH c)
-    (io : D.hypM D.drillCount → D.irredOrient) :
+    (io : D.hypM D.drillCount → D.irredOrient) (hn : NewStdFacts D) :
     GeomStandard D := by
+  obtain ⟨hsp, hif, hce, hcb0, hcb3, hbs, hpn, hcf, hfs, hmp, hdv⟩ := hn
   obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
   have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
   have hαπ : Real.arcsin capU < π / 2 := Real.arcsin_lt_pi_div_two.2 hU1
@@ -1328,17 +1281,69 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
       sphere_triangulation_faces := hsl
       torus_triangulation_faces := htl
       poincare_distance := hpd
-      hur_span := sorry
-      infVol_of_index := sorry
-      core_euler := sorry
-      core_b0 := sorry
-      core_b3 := sorry
-      boundary_span := sorry
-      pair_noncomm := sorry
-      commute_fix := sorry
-      fix_stab_commute := sorry
-      model_placement := sorry
-      deep_vol := sorry }
+      hur_span := hsp
+      infVol_of_index := hif
+      core_euler := hce
+      core_b0 := hcb0
+      core_b3 := hcb3
+      boundary_span := hbs
+      pair_noncomm := hpn
+      commute_fix := hcf
+      fix_stab_commute := hfs
+      model_placement := hmp
+      deep_vol := hdv }
+
+theorem toy1_b1 (i : ℕ) : toyData.b1 i = 3 :=
+  Module.finrank_fin_fun ℚ
+
+theorem toy2_b1 (i : ℕ) : toyData₂.b1 i = 3 :=
+  Module.finrank_fin_fun ℚ
+
+theorem toy1_newStd : NewStdFacts toyData := by
+  refine ⟨fun _ _ => toyHur_span, fun _ _ _ _ _ => trivial, fun i _ => ?_, fun _ _ => rfl,
+    fun _ _ => rfl, fun i _ => ?_, fun i hi => absurd hi (Nat.not_lt_zero i),
+    fun i hi => absurd hi (Nat.not_lt_zero i), fun i hi => absurd hi (Nat.not_lt_zero i),
+    fun i hi => absurd hi (Nat.not_lt_zero i), fun _ c => ?_⟩
+  · show 1 + 2 = toyData.b1 i + 0
+    simp [toy1_b1]
+  · obtain rfl := Nat.le_zero.1 ‹i ≤ toyData.drillCount›
+    show 0 + 1 ≤ 2 + 1
+    norm_num
+  · rw [s4d_toy1_waist]
+    rfl
+
+theorem toy2_cosh_le (n : ℕ) (hn : 1 ≤ n) {x : ℝ} (hx : 0 ≤ x) (hxl : x ≤ Real.log 3) :
+    Real.cosh x ≤ Real.cosh (toyDisp n) := by
+  rw [Real.cosh_le_cosh, abs_of_nonneg hx, abs_of_nonneg (hx.trans (hxl.trans (s4d_log3_le_toyDisp n hn)))]
+  exact hxl.trans (s4d_log3_le_toyDisp n hn)
+
+theorem toy2_newStd : NewStdFacts toyData₂ := by
+  refine ⟨fun _ _ => toyHur_span, fun _ _ _ _ _ => trivial, fun i _ => ?_, fun _ _ => rfl,
+    fun _ _ => rfl, fun i _ => ?_, fun _ _ _ _ n hn => toyX_pow_not_commute n hn,
+    fun _ _ _ pr n hn hc => absurd hc (toy_not_commute_kerAB n hn), fun _ _ _ _ n hn h => ?_,
+    fun _ _ _ pr n hn => ?_, fun _ c => ?_⟩
+  · show 1 + 2 = toyData₂.b1 i + 0
+    simp [toy2_b1]
+  · show i + 1 ≤ 2 + 1
+    have hi' : i ≤ 2 := ‹i ≤ toyData₂.drillCount›
+    omega
+  · unfold KnotData.fixSet at h
+    rw [MulAction.smul_fixedBy, inv_inv] at h
+    exact (toy_fix_ne n hn h).elim
+  · have h := s4d_toy2_model n hn
+    have hf : 0 ≤ toyData₂.dispFwd pr n ∧ toyData₂.dispFwd pr n ≤ Real.log 3 :=
+      ⟨dist_nonneg, toyDist_le_log3 _ _⟩
+    have hb : 0 ≤ toyData₂.dispBwd pr n ∧ toyData₂.dispBwd pr n ≤ Real.log 3 :=
+      ⟨dist_nonneg, toyDist_le_log3 _ _⟩
+    exact ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1,
+      (toy2_cosh_le n hn hf.1 hf.2).trans h.2.2.2.2.2.1.le,
+      (toy2_cosh_le n hn hb.1 hb.2).trans h.2.2.2.2.2.2.le⟩
+  · rw [s4d_toy2_waist]
+    rfl
+
+theorem toy_margulis_sub (H : Subgroup ToyΓ) {μ : ℝ} (hμ : μ ≤ Real.log 3) :
+    MargulisAtOf (fun g h : H => Commute (g : ToyΓ) h) (fun (g : H) (x : ToyΓ) => dist ((g : ToyΓ) • x) x) μ :=
+  fun _ _ _ hc => toy_log3_le_max hc _ hμ
 
 /-- `toyData` 每个网点落 6 个四面体角。 -/
 private theorem n3g_toy1_linkTris (v : toyData.NetPt) : toyData.linkTris v = 6 := by
@@ -1540,9 +1545,9 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                         (fun _ h₁ h₂ => s4d_poincare1 h₁ h₂)
                         rfl (fun _ _ => rfl) (fun i hi => absurd hi (Nat.not_lt_zero i))
                         (fun i hi => absurd hi (Nat.not_lt_zero i)) (fun _ _ _ _ _ => trivial)
-                        s4d_toy1_reduced (fun _ => trivial),
-                      margulis_log_three := fun _ _ _ _ _ => sorry,
-                      margulis_0292 := fun _ _ _ _ => sorry,
+                        s4d_toy1_reduced (fun _ => trivial) toy1_newStd,
+                      margulis_log_three := fun _ _ _ H _ => toy_margulis_sub H le_rfl,
+                      margulis_0292 := fun _ _ _ _ => toy_margulis_sub ⊤ (by linarith [s4d_one_le_log3]),
                       tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
                       adams := fun i hi h => s4d_toy1_adams i hi h,
                       deBlois := fun _ _ => trivial,
@@ -1585,7 +1590,7 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                       deep_disjoint := fun _ _ => trivial,
                       volume_disjoint := fun _ => (by
                         show ∑ _v : Fin 6, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
-                          ∑ _c : Unit, Real.sqrt 3 * (3 * latA) ^ 2 / (4 * zPlus ^ 2) ≤ 10
+                          ∑ _c : Unit, 3 * latA * (27 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)) ≤ 10
                         simpa using s4d_toy1_disjoint) } },
           { trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 0 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy1 a r N⟩,
@@ -1638,9 +1643,9 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                         (fun _ h₁ h₂ => s4d_poincare2 h₁ h₂)
                         rfl (fun _ _ => rfl) (fun _ _ _ => trivial)
                         (fun _ _ ρ h => (h ()).le) (fun _ _ hw _ hle => hle.trans hw)
-                        s4d_toy2_reduced (fun _ => trivial),
-                      margulis_log_three := fun _ _ _ _ _ => sorry,
-                      margulis_0292 := fun _ _ _ _ => sorry,
+                        s4d_toy2_reduced (fun _ => trivial) toy2_newStd,
+                      margulis_log_three := fun _ _ _ H _ => toy_margulis_sub H le_rfl,
+                      margulis_0292 := fun _ _ _ _ => toy_margulis_sub ⊤ (by linarith [s4d_one_le_log3]),
                       tube_area := fun _ _ _ => s4d_toy2_tube,
                       adams := fun i hi h => s4d_toy2_adams i hi h,
                       deBlois := fun _ _ => trivial,
@@ -1690,7 +1695,7 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                       volume_disjoint := fun _ => (by
                         rw [toyData₂_volK.2]
                         show ∑ _v : Fin 19, (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) +
-                          ∑ _c : Fin 3, Real.sqrt 3 * (16 * latA / 5) ^ 2 / (4 * zPlus ^ 2) ≤ 51 / 5
+                          ∑ _c : Fin 3, 16 * latA / 5 * (28 / 10 * latA) * (∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)) ≤ 51 / 5
                         exact s4d_toy2_disjoint) } },
           { trivial_color_deletes_B := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_toyJ_cons 2 a r N⟩,
                       unreduced_value := fun a _ => ⟨0, fun r _ _ N _ _ => s4d_unred_toy2 a r N⟩,
@@ -1755,29 +1760,124 @@ theorem kerB_anchor : toyData₂.kerB (i := 0) () 1 = (toyG * toyX * toyG⁻¹)�
     kerA_anchor, pairY_anchor]
   exact conj_inv_mul_aux (toyG * toyX * toyG⁻¹) toyX
 
-/-- 锚点：$X\in\ker(\text{hur})$，因为 $X$ 的 $\mathbb Z^3$ 分量为零。 -/
+/-- 锚点：X 的 Z^3 分量为零，所以 X 属于有理同调映射的核。 -/
 theorem kerH_anchor : toyX ∈ toyData₂.kerH 0 := by
-  sorry
+  show toyHur toyX = 1
+  exact Multiplicative.toAdd.injective (by ext k; simp [toyHur, toyX, toyPiCast])
 
-/-- 锚点：$d(X x,Y x)$ 在 `midPt`（即单位元）处，$X\ne Y$，离散度量取 $\log3$。 -/
+/-- 锚点：元素 (1, e_0) 的 Z^3 分量非零，不在核里，区分核与整群。 -/
+theorem kerH_anchor_not :
+    (((1 : Matrix.SpecialLinearGroup (Fin 2) ℤ), Multiplicative.ofAdd (Pi.single 0 1)) : ToyΓ) ∉
+      toyData₂.kerH 0 := by
+  intro h
+  have h' : toyHur ((1 : Matrix.SpecialLinearGroup (Fin 2) ℤ), Multiplicative.ofAdd (Pi.single 0 1)) = 1 := h
+  have h0 := congrFun (congrArg Multiplicative.toAdd h') 0
+  simp [toyHur, toyPiCast, Pi.single_apply] at h0
+
+/-- 锚点：离散度量下 d(X·1, Y·1) 取 log 3，因为 X ≠ Y。它只检查 X ≠ Y，分不出求逆之误，求逆之误见 disc_dispBwd_anchor。 -/
 theorem dispFwd_anchor : toyData₂.dispFwd (i := 0) () 1 = Real.log 3 := by
-  sorry
+  unfold KnotData.dispFwd KnotData.pairX KnotData.pairY
+  rw [pow_one, pow_one]
+  show dist (toyX * 1) ((toyG * toyX * toyG⁻¹) * 1) = Real.log 3
+  rw [mul_one, mul_one]
+  exact toyDist_ne toyX_ne_toyY
 
-/-- 锚点：$d(X^{-1}x,Y^{-1}x)$ 在单位元处，离散度量取 $\log3$。 -/
+/-- 锚点：离散度量下 d(X⁻¹·1, Y⁻¹·1) 取 log 3，因为 X ≠ Y。它同样分不出求逆之误，求逆之误见 disc_dispBwd_anchor。 -/
 theorem dispBwd_anchor : toyData₂.dispBwd (i := 0) () 1 = Real.log 3 := by
-  sorry
+  unfold KnotData.dispBwd KnotData.pairX KnotData.pairY
+  rw [pow_one, pow_one]
+  show dist (toyX⁻¹ * 1) ((toyG * toyX * toyG⁻¹)⁻¹ * 1) = Real.log 3
+  rw [mul_one, mul_one]
+  exact toyDist_ne (inv_injective.ne toyX_ne_toyY)
 
-/-- 锚点：$X$ 在共轭作用下的不动点集含 $X$ 自身。 -/
+/-- 锚点：X 在共轭作用下的不动点集含 X 自身。 -/
 theorem fixSet_anchor : (toyX : toyData₂.Γ 0) ∈ toyData₂.fixSet (i := 0) toyX := by
-  sorry
+  show toyX * toyX * toyX⁻¹ = toyX
+  simp
 
-/-- 锚点：`toyData₂` 的 $\Gamma$ 中 Margulis 数至少为 $\log3$：两个不交换元素的位移取 $\log3$。 -/
-theorem margulisSub_anchor :
-    MargulisSub toyData₂ (⊤ : Subgroup (toyData₂.Γ 0)) (Real.log 3) := by
-  sorry
+/-- 锚点：Y 不在 X 的不动点集里，因为 X 与 Y 不交换。 -/
+theorem fixSet_anchor_not : (toyG * toyX * toyG⁻¹ : toyData₂.Γ 0) ∉ toyData₂.fixSet (i := 0) toyX := by
+  intro h
+  have h' : toyX * (toyG * toyX * toyG⁻¹) * toyX⁻¹ = toyG * toyX * toyG⁻¹ := h
+  have hc : Commute toyX (toyG * toyX * toyG⁻¹) := mul_inv_eq_iff_eq_mul.1 h'
+  have hn := toyX_pow_not_commute 1 le_rfl
+  rw [pow_one, pow_one] at hn
+  exact hn hc
 
-/-- 锚点：`toyData₂` 中位移都小于 $2\log3$ 的两个元素未必交换（$X$ 与 $Y$）。 -/
+/-- 锚点：`toyData₂` 的 Γ 中 Margulis 数至少为 log 3。 -/
+theorem margulisSub_anchor : MargulisSub toyData₂ (⊤ : Subgroup (toyData₂.Γ 0)) (Real.log 3) :=
+  toy_margulis_sub ⊤ le_rfl
+
+/-- 锚点：位移都小于 2 log 3 的两个元素未必交换（X 与 Y）。 -/
 theorem shortCommuteP_anchor : ¬ ShortCommuteP toyData₂ (2 * Real.log 3) := by
-  sorry
+  intro h
+  have hn := toyX_pow_not_commute 1 le_rfl
+  rw [pow_one, pow_one] at hn
+  have hl : 0 < Real.log 3 := Real.log_pos (by norm_num)
+  unfold ShortCommuteP ShortCommuteOf at h
+  have h1 : dist (toyX * 1) (1 : ToyΓ) < 2 * Real.log 3 :=
+    lt_of_le_of_lt (toyDist_le_log3 _ _) (by linarith)
+  have h2 : dist ((toyG * toyX * toyG⁻¹) * 1) (1 : ToyΓ) < 2 * Real.log 3 :=
+    lt_of_le_of_lt (toyDist_le_log3 _ _) (by linarith)
+  exact hn (h toyX (toyG * toyX * toyG⁻¹) (1 : ToyΓ) h1 h2)
+
+/-- 锚点：位移都严格小于 log 3 的两个元素交换（严格不等号与 ≤ 的区别）。 -/
+theorem shortCommuteP_anchor_log3 : ShortCommuteP toyData₂ (Real.log 3) := by
+  unfold ShortCommuteP ShortCommuteOf
+  intro g h x hg hh
+  exact toy_commute_of_dist_lt hg hh
+
+/-- 非离散小例子：ℝ 上的等距群，X 取负，Y 取平移 2，中点取 1。离散度量分不出求逆之误，这里分得出。 -/
+noncomputable instance discAct : MulAction (ℝ ≃ᵢ ℝ) ℝ where
+  smul g x := g x
+  one_smul _ := rfl
+  mul_smul _ _ _ := rfl
+
+noncomputable instance discIsom : IsIsometricSMul (ℝ ≃ᵢ ℝ) ℝ := ⟨fun g => g.isometry⟩
+
+noncomputable def discData : KnotData :=
+  { toyData₂ with
+    HPt := ℝ
+    hptMetric := inferInstance
+    Γ := fun _ => ℝ ≃ᵢ ℝ
+    Γgroup := fun _ => inferInstance
+    Γact := fun _ => discAct
+    Γiso := fun _ => discIsom
+    Bdry := ℝ
+    Γbdry := fun _ => discAct
+    H1 := fun _ => Unit
+    h1Add := fun _ => inferInstance
+    h1Mod := fun _ => inferInstance
+    hur := fun _ => 1
+    InfVol := fun _ _ => True
+    pairG₁ := fun _ => IsometryEquiv.neg ℝ
+    pairG₂ := fun _ => IsometryEquiv.addRight (2 : ℝ)
+    midPt := fun _ => (1 : ℝ) }
+
+/-- 锚点（非离散）：d(X·1, Y·1) = |−1 − 3| = 4。 -/
+theorem disc_dispFwd_anchor : discData.dispFwd (i := 0) () 1 = 4 := by
+  unfold KnotData.dispFwd KnotData.pairX KnotData.pairY
+  rw [pow_one, pow_one]
+  change dist ((IsometryEquiv.neg ℝ) (1 : ℝ)) ((IsometryEquiv.addRight (2 : ℝ)) (1 : ℝ)) = 4
+  simp [Real.dist_eq]
+  norm_num
+
+/-- 锚点（非离散）：d(X⁻¹·1, Y⁻¹·1) = 0。漏取逆时得到 d(X·1, Y·1) = 4，所以能分出。 -/
+theorem disc_dispBwd_anchor : discData.dispBwd (i := 0) () 1 = 0 := by
+  have hX : (IsometryEquiv.neg ℝ)⁻¹ = IsometryEquiv.neg ℝ := by
+    apply inv_eq_of_mul_eq_one_right
+    ext x
+    simp
+  have hY : (IsometryEquiv.addRight (2 : ℝ))⁻¹ = IsometryEquiv.addRight (-2 : ℝ) := by
+    apply inv_eq_of_mul_eq_one_right
+    ext x
+    simp
+  unfold KnotData.dispBwd KnotData.pairX KnotData.pairY
+  rw [pow_one, pow_one]
+  show dist ((IsometryEquiv.neg ℝ)⁻¹ • (1 : ℝ)) ((IsometryEquiv.addRight (2 : ℝ))⁻¹ • (1 : ℝ)) = 0
+  rw [hX, hY]
+  change dist ((IsometryEquiv.neg ℝ) (1 : ℝ)) ((IsometryEquiv.addRight (-2 : ℝ)) (1 : ℝ)) = 0
+  simp [Real.dist_eq]
+  norm_num
 
 end LinearVolumeBound
