@@ -63,7 +63,7 @@ theorem forest_incidence_ge_three (std : GeomStandard D) (asr : AuthorAssertions
 
 open Classical in
 /-- 原稿第 766 行「单个提升四面体至多含 $3$ 条无环选边」：四个角上的无环图至多 $3$ 条边
-（`SimpleGraph.IsAcyclic.ncard_edgeSet_add_card_connectedComponent`）。用到的给定：`forest_lift_acyclic`。 -/
+（`SimpleGraph.IsAcyclic.ncard_edgeSet_add_one_le_card`）。用到的给定：`forest_lift_acyclic`。 -/
 theorem tet_selected_le_three (con : ConstructionFacts D) :
     ∀ t : D.Tet, (Finset.univ.filter fun i : Fin 6 => D.tetEdgeM t i ∈ D.forestFin).card ≤ 3 := by
   intro t
