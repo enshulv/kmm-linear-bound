@@ -409,8 +409,27 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.cusps_zero, "原稿第 700 行：纽结外部有一个尖点（标准事实）"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.ConstructionFacts.final_systole, "原稿第 700 行：构造的终止条件"⟩,
   ⟨`LinearVolumeBound.main_short, `LinearVolumeBound.ConstructionFacts.final_systole, "原稿第 700 行：构造的终止条件"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_cover, "原稿第 714 行：高度带被顶层开 s 球覆盖（经 planarCovSq_lt_band 与 net_covers_holds 接入主链）"⟩,
-  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eight_one, "原稿第 607 至 610 行：式 (8.1)，经 pairR_gt_tubeR0 接入主链"⟩
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_cover, "原稿第 714 行：高度带被顶层开 s 球覆盖（经 planarCovSq_lt_band 接入；它在 net_covers_holds 与 delaunay_small_holds 里都被用到，net_covers_holds 这一支由下两条断言钉住）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.net_covers_holds, "原稿第 714 行：网点的 $s$ 球覆盖（紧部与高度带；深部不在内）"⟩,
+  ⟨`LinearVolumeBound.net_covers_holds, `LinearVolumeBound.band_cover, "原稿第 714 行「由关于 $z'$ 的凹性知」：net_covers_holds 的覆盖经 planarCovSq_lt_band 取用 band_cover"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.eight_one, "原稿第 607 至 610 行：式 (8.1)，经 pairR_gt_tubeR0 接入主链"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.lift_noncommuting, "原稿第 597 行：$A$ 与 $Y^{-1}AY$ 不交换（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.lift_noncommuting, `LinearVolumeBound.GeomStandard.commute_fix, "原稿第 597 行：交换的 $A$、$Y^{-1}AY$ 不动点集相同（标准事实）"⟩,
+  ⟨`LinearVolumeBound.lift_noncommuting, `LinearVolumeBound.GeomStandard.fix_stab_commute, "原稿第 597 行：$Y^{-1}$ 保持 $\\mathrm{Fix}A$ 时 $Y^{-1}$ 与 $A$ 交换（标准事实）"⟩,
+  ⟨`LinearVolumeBound.lift_noncommuting, `LinearVolumeBound.GeomStandard.pair_noncomm, "原稿第 597 行：$X$ 与 $Y$ 不交换（标准事实）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.displacement_rewrite, "原稿第 599 行：改写回 $X,Y$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kerA_mem, "原稿第 597 行：$A$ 落在有理同调映射的核里（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kernel_infinite_volume, "原稿第 599 行：核对应无穷体积覆盖（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.b1_ge_cusps, "原稿第 595 行：$b_1\\ge k$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.band_covered, "原稿第 714 行：高度带被顶层开 $s$ 球覆盖（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.deep_cusp_vol, "原稿第 782 行：深尖点体积下界（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.margulis_embedding, "原稿第 704 行括号：Margulis 数 $\\log3$ 推出腰长 $2/\\sqrt3$ 的嵌入（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.jorgensen_embedding, "原稿第 704 行：由 Jørgensen 不等式，腰长 $1$ 的截面可同时嵌入（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.jorgComm_trace, "原稿第 704 行：换位子迹 $\\operatorname{tr}[A,B]-2=l^2m^2$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.kerB_mem, "原稿第 597 行：$B=Y^{-1}AY$ 落在有理同调映射的核里（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.band_covered, `LinearVolumeBound.uhsDist_lt_iff_height_one, "原稿第 714 行：点到顶层点距离不超过 $s$ 等价于 $|w-w_0|^2\\le2z'\\cosh s-z'^2-1$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.deep_cusp_vol, `LinearVolumeBound.integral_Ioi_zPlus, "原稿第 782 行：$\\int_{z_+}^\\infty z^{-3}\\,dz=1/(2z_+^2)$（第二批转写）"⟩,
+  ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.model_placement, "原稿第 597、601、607 行：轴对放置，取 $\\le$ 方向（标准事实）"⟩
 ]
 
 def forbidClaims : List ForbidClaim := [
