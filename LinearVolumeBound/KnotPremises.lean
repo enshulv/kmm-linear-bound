@@ -175,9 +175,9 @@ structure KnotData where
   Junred : ℕ → ℕ → ℕ → ℂ
   /-- $TV_r(S^3\setminus L,q)$，$L=K\cup B$，$q=e^{2\pi ia/r}$：[6] 的 Turaev–Viro 不变量（原稿第 103 行）。 -/
   TVr : ℕ → ℕ → ℂ
-  /-- $TV_3$：[6] 定理 2.9 中的因子（原稿第 103 至 107 行）。 -/
+  /-- $TV_3$：[6] 定理 2.9 中的因子，其值见 `Sec2Literature.tv3_pow`。 -/
   TV3 : ℂ
-  /-- 链环外部的第二 Betti 数 $b_2$（原稿第 103 至 107 行）。 -/
+  /-- 链环外部的第二 Betti 数 $b_2$，其值见 `Sec2Standard.link_b2`。 -/
   b2 : ℕ
   /-- 钻孔次数 $j$。 -/
   drillCount : ℕ
@@ -641,8 +641,9 @@ structure GeomStandard (D : KnotData) : Prop where
   基满足 $|\tau|\le W/2$；$H\ge\sqrt3W/2$ 由它与 $\tau^2+H^2\ge W^2$ 推出，原稿未写这一步。 -/
   reduced_basis : ∀ c : D.Cusp, |D.latTau c| ≤ D.waist / 2 ∧ Real.sqrt 3 * D.waist / 2 ≤ D.latH c
   /-- 标准事实（原稿第 718 行「$P$ 不可约可定向」）：完备双曲流形的普适覆盖是 $\mathbb H^3$，故不可约；$S^3$ 里链环的外部可定向。
+  字段以 $P$（即 $M_j$）双曲为条件：不可约依赖双曲性。$P$ 双曲由 `Proposition91.lean` 的 `s4c_hypM_le` 推出，不作为前提。
   原稿只断言。出处待查。 -/
-  irreducible_orientable : D.irredOrient
+  irreducible_orientable : D.hypM D.drillCount → D.irredOrient
 
 /-- 原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」：由 `cusps_zero` 与 `cusps_drill` 归纳得出。 -/
 theorem GeomStandard.cusps_succ {D : KnotData} (std : GeomStandard D) :
@@ -666,7 +667,7 @@ structure Sec2Standard (D : KnotData) : Prop where
   证明链只用模，所以写成模的等式，不受归一化里单位模因子的影响。量词取原稿用到的范围。 -/
   unreduced_value : ∀ a : ℕ, IsPowTwoGe4 a → ∃ r₀ : ℕ, ∀ r : ℕ, r₀ ≤ r → Odd r → ∀ N : ℕ, 1 ≤ N →
     N ≤ (r - 1) / 2 → ‖D.Junred a r N‖ = ‖qBracket (qOf a r) N‖ * ‖laurentEval (D.coeffP N) (qOf a r ^ 2)‖
-  /-- 标准事实（链环外部的同调，原稿第 103 至 107 行）：$b_2=n-1$，其中 $n$ 是分支数，$n=n_B+1$。出处待查。 -/
+  /-- 标准事实（链环外部的同调）：$b_2=n-1$，其中 $n$ 是分支数，$n=n_B+1$。原稿第 103 行只写了指数 $n-1$，$b_2=n-1$ 是作者当已知、没写出的中间步；出处待查。 -/
   link_b2 : D.b2 = D.nB
 
 /-! ### 文献定理
@@ -684,17 +685,17 @@ Dehn 填充序列，单列的字段不会被用到。原稿用到它们的两处
 
 /-- 第 2 节引用的文献定理。 -/
 structure Sec2Literature (D : KnotData) : Prop where
-  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，arXiv:1701.07818，定理 1.1(2)；原稿第 103 至 107 行）：
+  /-- Detcherry–Kalfagianni–Yang（原稿 [6] Quantum Topology 2018，arXiv:1701.07818，定理 1.1(2)；原稿第 103 行未写出这一条，作者当已知，出处待查）：
   $r\ge3$ 为奇数、$A$ 为本原 $2r$ 次单位根、$q=A^2$、$t=A^4=q^2$ 时，$TV_r(S^3\setminus L,q)=2^{n-1}(\eta'_r)^2\sum_{1\le\mathbf i\le(r-1)/2}|J_{L,\mathbf i}(t)|^2$，
   其中 $L=K\cup B$ 有 $n=n_B+1$ 个分支，$2^{n-1}=2^{n_B}$，$(\eta'_r)^2=|q-q^{-1}|^2/r$（$|q|=1$）。 -/
   tv_thm11 : ∀ a r : ℕ, Odd r → 3 ≤ r → (∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) →
     D.TVr a r = 2 ^ D.nB * ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
       ∑ i ∈ colorBox D.nB ((r - 1) / 2), ((‖D.Jmulti a r i‖ ^ 2 : ℝ) : ℂ)
-  /-- Detcherry–Kalfagianni–Yang（原稿 [6]，定理 2.9；原稿第 103 至 107 行）：$TV_r(S^3\setminus L,q)=TV_3\cdot TV'_r$，
+  /-- Detcherry–Kalfagianni–Yang（原稿 [6]，定理 2.9；原稿第 103 行）：$TV_r(S^3\setminus L,q)=TV_3\cdot TV'_r$，
   其中 $TV'_r$ 是定义 2.8 的状态和 $U_r(P;q)$（`KnotData.U`）。 -/
   tv_thm29 : ∀ a r : ℕ, Odd r → 3 ≤ r → (∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) →
     D.TVr a r = D.TV3 * D.U a r
-  /-- Detcherry–Kalfagianni–Yang（原稿 [6]，定理 2.9 中的 $TV_3$；原稿第 103 至 107 行）：有边界的连通流形 $TV_3=2^{b_2}$。 -/
+  /-- Detcherry–Kalfagianni–Yang（原稿 [6]，定理 2.9 中的 $TV_3$；原稿第 103 行只写了因子 $2^{n-1}$，$TV_3$ 的值是作者当已知、没写出的中间步，出处待查）：有边界的连通流形 $TV_3=2^{b_2}$。 -/
   tv3_pow : D.TV3 = 2 ^ D.b2
   /-- Garoufalidis–Lê（原稿 [9] Geom. Topol. 2011，命题 6.1、定理 6.3；原稿第 123 行）：存在 $A_0\ge1$ 与 $D'_0>0$，
   $P_N(K;t)$ 的非零项满足 $|k|\le D'_0N^2$，且 $\sum_k|c_{N,k}|\le A_0^N$。 -/
@@ -702,8 +703,8 @@ structure Sec2Literature (D : KnotData) : Prop where
     (∀ k ∈ (D.coeffP N).support, |(k : ℝ)| ≤ D₀ * (N : ℝ) ^ 2) ∧
       (D.coeffP N).sum (fun _ c => ‖c‖) ≤ A₀ ^ N
 
-/-- 原稿第 103 至 107 行：两式相除得定义 2.8 的状态和 $U_r(P;q)=(\eta'_r)^2\sum_{\mathbf i}|J_{K\cup B,\mathbf i}(q^2)|^2$。
-由 `tv_thm11`、`tv_thm29` 与 `tv3_pow`、`Sec2Standard.link_b2` 得 $TV_3=2^{n_B}$，两边约去非零的 $2^{n_B}$。 -/
+/-- 原稿第 103 行：约去公因子 $2^{n-1}$ 后得 $U_r(P;q)=(\eta'_r)^2\sum_{\mathbf i}|J_{K\cup B,\mathbf i}(q^2)|^2$，即定义 2.8 的状态和。
+原稿只写了因子 $2^{n-1}$，没有写出它的来源：由 `tv_thm11`、`tv_thm29` 与 `tv3_pow`、`Sec2Standard.link_b2` 得 $TV_3=2^{n_B}$，两边约去非零的 $2^{n_B}$。 -/
 theorem Sec2Literature.dky {D : KnotData} (lit : Sec2Literature D) (s2 : Sec2Standard D) :
     ∀ a r : ℕ, Odd r → 3 ≤ r → (∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) →
       D.U a r = ((‖qOf a r - (qOf a r)⁻¹‖ ^ 2 / r : ℝ) : ℂ) *
@@ -781,7 +782,7 @@ structure TheoremPremises (D : KnotData) : Prop where
 
 open Classical in
 /-- 构造：作者对钻孔、网、剖分、骨架的构造按定义满足的性质。构造的存在由 `KnotData` 的数据预设：钻孔的终止性由
-`drillCount` 预设，网、剖分、骨架的存在由 `netSeparated`、`triangulation_minimal` 所依赖的数据预设（见文件头「两处建模预设」）。
+`drillCount` 预设（见文件头「两处建模预设」）；网点、四面体与骨架由 `KnotData` 的数据表示，下面的字段只给出构造满足的性质。
 每个字段的注释写原稿哪一句是它的构造定义。 -/
 structure ConstructionFacts (D : KnotData) : Prop where
   /-- 原稿第 666、700 行（构造）：$P$ 是 $K$ 与钻去的 $j$ 条闭测地线组成的链环的外部，$B$ 有 $j$ 个分支。 -/

@@ -18,7 +18,7 @@ $K\subset S^3$，有 $L(K)\le C_*\left\lfloor\frac{103}{2E}\left(V_K-\frac15\rig
 
 前提照 `main_short`：文献定理 `LiteraturePremises`、作者未形式化的论证 `AuthorArgumentsUnverified`、第 2 节的纽结理论标准事实
 `Sec2Standard`、作者断言 `AuthorAssertions`、构造 `ConstructionFacts`、定理前提 `TheoremPremises`。
-两组前提可同时满足的见证是 `exists_premises`（`PremisesToy.lean`），它以 `SphereCapArea`（球冠面积）与 `LensFacts`（透镜面积公式、透镜面积随冠心角距单调）为条件，不是无条件的存在性。$L(K)$ 的写法见 `MainShort.lean` 的 `LLe`。
+前提结构可同时满足的见证是 `exists_premises`（`PremisesToy.lean`），它以 `SphereCapArea`（球冠面积）与 `LensFacts`（透镜面积公式、透镜面积随冠心角距单调）为条件，不是无条件的存在性。$L(K)$ 的写法见 `MainShort.lean` 的 `LLe`。
 
 ## Lean 的约定值
 
@@ -115,7 +115,7 @@ theorem cStar_floor_lt_of_nonneg_witness : 0 ≤ ⌊103 / (2 * coreE) * ((10 : �
 
 /-- **定理 1.2**（第 72、802 行）：$L(K)\le C_*\left\lfloor\frac{103}{2E}\left(V_K-\frac15\right)\right\rfloor<25000V_K$。
 $E$ 在 Lean 中写作 `coreE`，与第 66 行的式子相等见 `coreE_eq_theorem12`。
-两组前提可同时满足的见证 `exists_premises` 以 `SphereCapArea`、`LensFacts` 为条件（见 `PremisesToy.lean`）。 -/
+前提结构可同时满足的见证 `exists_premises` 以 `SphereCapArea`、`LensFacts` 为条件（见 `PremisesToy.lean`）。 -/
 theorem theorem_1_2 (D : KnotData) (lit : LiteraturePremises D) (au : AuthorArgumentsUnverified D)
     (s2 : Sec2Standard D) (asr : AuthorAssertions D) (con : ConstructionFacts D) (thm : TheoremPremises D) :
     LLe D (cStar * ((⌊103 / (2 * coreE) * (D.volK - 1 / 5)⌋ : ℤ) : ℝ)) ∧

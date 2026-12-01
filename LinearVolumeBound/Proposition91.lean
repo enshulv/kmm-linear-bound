@@ -467,7 +467,7 @@ theorem planarCovSq_lt_band (c : D.Cusp) {z : ℝ} (h0 : zMinus ≤ z) (h1 : z �
     D.planarCovSq c < 2 * z * Real.cosh sepS - z ^ 2 - 1 := by
   exact lt_trans (planarCovSq_lt D lit au con asr thm c) (band_cover h0 h1)
 
-/-- 原稿第 714 行：网点的 $s$-球覆盖全部有限体积部分。 -/
+/-- 原稿第 714 行：网点的 $s$-球覆盖有限体积部分的紧部与高度带；深部不在内（同 `KnotData.netCovers`）。 -/
 theorem net_covers_holds : D.netCovers := by
   exact au.net_covers (au.band_covered (fun c z h0 h1 => planarCovSq_lt_band D lit au con asr thm c h0 h1))
 
@@ -490,7 +490,9 @@ theorem b1_pos : 0 < D.KlB1 D.groupP := by
 
 /-- 原稿第 718 行：混合剖分的每条有限边落在半径至多 $s$ 的空支撑球上。 -/
 theorem support_balls_holds : D.supportBalls := by
-  exact con.support_balls (lit.boyer_rolfsen_wiest (b1_pos D lit au con asr thm) lit.std.irreducible_orientable)
+  exact con.support_balls
+    (lit.boyer_rolfsen_wiest (b1_pos D lit au con asr thm)
+      (lit.std.irreducible_orientable (s4c_hypM_le D lit au con asr thm D.drillCount le_rfl)))
     (delaunay_small_holds D lit au con asr thm)
 
 /-! ### 第四步：核心体积与邻点数上界（第 720 至 758 行） -/
@@ -595,7 +597,7 @@ theorem excEdges_le (v : D.NetPt) : (D.excEdgeCount v : ℝ) ≤ 7 / 8 * D.kv v 
 /-- 原稿第 744 行：「两球冠在冠心距 $2\beta$ 处重叠面积最大，由球面等腰三角形与 Gauss–Bonnet 公式（两小圆弧张角各 $2\arccos t$，
 两角外转角各 $2\arcsin v_0$，测地曲率积分各 $2c\arccos t$），得球面透镜面积 $O=2\pi-4\arcsin v_0-4c\arccos t$」。
 三个量由直角三角形的边角关系与小圆的弧长、测地曲率推出（$c=\cos\alpha$、$v_0=\sin\beta/\sin\alpha$、$t=\tan\beta/\tan\alpha$），
-再由 Gauss–Bonnet 公式拼成 $O$；重叠面积的单调性是标准事实 `cap_overlap_antitone`。 -/
+再由 Gauss–Bonnet 公式拼成 $O$；重叠面积的单调性是作者断言 `AuthorAssertions.cap_overlap_antitone`，原稿只断言。 -/
 theorem lens_overlap : ∀ ϑ : ℝ, 2 * Real.arcsin capSinBeta ≤ ϑ → ϑ ≤ π → D.capOverlap ϑ ≤ lensArea := by
   intro ϑ h1 h2
   obtain ⟨hb0, hbU, hU1⟩ := n3g_cap_bounds

@@ -1235,7 +1235,7 @@ private theorem n3g_toy_std (hC : SphereCapArea) (hS : LensFacts) (D : KnotData)
     (tg : ∀ i < D.drillCount, ∀ ρ : ℝ, (∀ pr : D.LiftPair i, ρ < D.pairR pr) → ρ ≤ D.tube i)
     (em : ∀ w w' : ℝ, D.cuspEmbeds w → 0 < w' → w' ≤ w → D.cuspEmbeds w')
     (rb : ∀ c : D.Cusp, |D.latTau c| ≤ D.waist / 2 ∧ Real.sqrt 3 * D.waist / 2 ≤ D.latH c)
-    (io : D.irredOrient) :
+    (io : D.hypM D.drillCount → D.irredOrient) :
     GeomStandard D := by
   obtain ⟨hU0, hU1⟩ := n3g_capU_bounds
   have hsinα : Real.sin (Real.arcsin capU) = capU := Real.sin_arcsin (by linarith) hU1.le
@@ -1466,7 +1466,7 @@ theorem s4d_toy_dky (nB a r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r)
 
 /-! ### 玩具模型 `toyData` 的前提结构 -/
 
-/-- 玩具模型的 Turaev–Viro 分解（原稿第 103 至 107 行）：`TVr` 与 `TV3` 取 $2^{n_B}$ 倍的 DKY 右端，于是 `tv_thm29`
+/-- 玩具模型的 Turaev–Viro 分解（`Sec2Literature.tv_thm29` 的玩具实例）：`TVr` 与 `TV3` 取 $2^{n_B}$ 倍的 DKY 右端，于是 `tv_thm29`
 由 `s4d_toy_dky` 推出。 -/
 private theorem s4d_toy_tv29 (nB a r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r)
     (hA : ∃ A : ℂ, IsPrimitiveRoot A (2 * r) ∧ A ^ 2 = qOf a r) :
@@ -1475,7 +1475,7 @@ private theorem s4d_toy_tv29 (nB a r : ℕ) (hodd : Odd r) (hr3 : 3 ≤ r)
         (qBracket (qOf a r)) r := by
   rw [s4d_toy_dky nB a r hodd hr3 hA, mul_assoc]
 
-/-- 两组前提相容（有条件）：关于单位球面面积测度的事实 `SphereCapArea`、`LensFacts` 成立时，玩具模型同时满足
+/-- 前提结构相容（有条件）：关于单位球面面积测度的事实 `SphereCapArea`、`LensFacts` 成立时，玩具模型同时满足
 文献定理、标准事实、作者断言、构造与作者论证的全部字段。条件与纽结数据无关，为真的依据见文件头。 -/
 theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
     LiteraturePremises toyData ∧ AuthorArgumentsUnverified toyData ∧ Sec2Standard toyData ∧
@@ -1490,7 +1490,7 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
                         (fun _ h₁ h₂ => s4d_poincare1 h₁ h₂)
                         rfl (fun _ _ => rfl) (fun i hi => absurd hi (Nat.not_lt_zero i))
                         (fun i hi => absurd hi (Nat.not_lt_zero i)) (fun _ _ _ _ _ => trivial)
-                        s4d_toy1_reduced trivial,
+                        s4d_toy1_reduced (fun _ => trivial),
                       margulis_log_three := fun _ _ g => Empty.elim g,
                       margulis_0292 := fun _ _ g => Empty.elim g,
                       tube_area := fun i hi => absurd hi (Nat.not_lt_zero i),
@@ -1596,7 +1596,7 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
                         (fun _ h₁ h₂ => s4d_poincare2 h₁ h₂)
                         rfl (fun _ _ => rfl) (fun _ _ _ => trivial)
                         (fun _ _ ρ h => (h ()).le) (fun _ _ hw _ hle => hle.trans hw)
-                        s4d_toy2_reduced trivial,
+                        s4d_toy2_reduced (fun _ => trivial),
                       margulis_log_three := fun G _ => s4d_toy2_margulis G _ le_rfl,
                       margulis_0292 := fun G _ => s4d_toy2_margulis G _ (by linarith [s4d_one_le_log3]),
                       tube_area := fun _ _ _ => s4d_toy2_tube,
