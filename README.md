@@ -1,6 +1,6 @@
 # KMM 体积猜想之线性上界：Lean 4 形式化验证
 
-本仓库用 [Lean 4](https://lean-lang.org/) 与 [Mathlib](https://github.com/leanprover-community/mathlib4) 形式化验证原稿《KMM 体积猜想之线性上界》的定理 1.2：对双曲纽结 $`K`$，$`L(K)<25000\,V_K`$，以及短版 $`L(K)<34800\,V_K`$。$`L(K)`$ 与 $`V_K`$ 的定义见原稿第 34 行（第 1 节）。
+本仓库用 [Lean 4](https://lean-lang.org/) 与 [Mathlib](https://github.com/leanprover-community/mathlib4) 形式化验证原稿《KMM 体积猜想之线性上界》的定理 1.2：对双曲纽结 $`K`$，$`L(K)\lt 25000\,V_K`$，以及短版 $`L(K)\lt 34800\,V_K`$。$`L(K)`$ 与 $`V_K`$ 的定义见原稿第 34 行（第 1 节）。
 
 - 作者发表的文章：<https://zhuanlan.zhihu.com/p/2108384038931256669>
 - 原稿：[`原稿/线性体积上界.md`](原稿/线性体积上界.md)，保持作者交付时的原样。GitHub 的公式渲染有限制，原稿有些公式在这里显示不全，完整排版请看上面作者发表的文章。
