@@ -5,6 +5,7 @@ Set-Location (Split-Path $PSScriptRoot -Parent)
 
 $steps = @(
     @{ Name = '编译 LinearVolumeBound'; Cmd = { lake build } },
+    @{ Name = '编译辅助论证';           Cmd = { lake build LinearVolumeBound.LensAreaAux LinearVolumeBound.DrillVolumeAux } },
     @{ Name = '编译审计工具与样本';     Cmd = { lake build Audit } },
     @{ Name = '审计自测';               Cmd = { lake env lean scripts/AuditSelfTest.lean } },
     @{ Name = '审计本项目';             Cmd = { lake env lean scripts/RunAudit.lean } },
