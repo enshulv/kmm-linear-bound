@@ -23,7 +23,8 @@ public import LinearVolumeBound.Collapse
 `matveev` 由文献字段与作者字段拼出。
 
 没有被用到的字段：`link_components`、`reduced_basis` 的 $|\tau|\le W/2$ 在本文件的拼接里没有被用到，只起说明作用。
-`adams` 只被 `drill_count_bound` 用到，`drill_count_bound` 不在命题 9.1 的推导链上（钻孔的终止性由数据预设，见下段）。
+`adams` 被 `drill_count_bound` 与 `volume_budget`（取 $\mathrm{vol}\ge0$）用到；`drill_count_bound` 不在命题 9.1 的推导链上
+（钻孔的终止性由数据预设，见下段）。
 
 钻孔次数 $j$ 是数据 `drillCount`，所以原稿第 700 行「$j$ 必有限」在本模型里以数据的形式预设；
 `drill_count_bound` 陈述的是原稿同一句给出的定量内容 $j\le V_K/(v_3-7/25)$。
