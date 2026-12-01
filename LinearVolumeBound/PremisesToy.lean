@@ -1637,7 +1637,7 @@ theorem premises_consistent (hC : SphereCapArea) (hS : LensFacts) :
             cap_overlap_antitone := n3g_toy_cap_antitone hS toyData rfl,
             horoball_overlap := fun _ h => (h trivial).elim,
             delaunay_center_not_deep := sorry,
-            dihedral_lt_pi := fun _ _ _ => Real.pi_pos,
+            dihedral_lt_pi := fun _ _ _ _ => Real.pi_pos,
             collapse_kills := toy_collapse_kills _ rfl,
             jorgensen_pair := fun _ h => (h trivial).elim },
           { link_components := rfl,
@@ -1734,7 +1734,7 @@ theorem premises_consistent₂ (hC : SphereCapArea) (hS : LensFacts) :
             cap_overlap_antitone := n3g_toy_cap_antitone hS toyData₂ rfl,
             horoball_overlap := fun _ h => (h le_rfl).elim,
             delaunay_center_not_deep := sorry,
-            dihedral_lt_pi := fun _ _ _ => Real.pi_pos,
+            dihedral_lt_pi := fun _ _ _ _ => Real.pi_pos,
             collapse_kills := toy_collapse_kills _ rfl,
             jorgensen_pair := fun _ h => (h (by
               show (1 : ℝ) ≤ 2 / Real.sqrt 3

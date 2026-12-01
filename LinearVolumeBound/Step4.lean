@@ -26,7 +26,7 @@ theorem poincare_distance (std : GeomStandard D) (con : ConstructionFacts D) (hP
     Real.sinh (D.nbrDist h₁ h₂ / 2) =
       ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2)) := by
   rw [con.nbr_pos_coord v h₁, con.nbr_pos_coord v h₂]
-  exact std.ball_dist hP _ _ _
+  exact std.ball_dist hP v h₁ h₂
 
 /-- 原稿第 728 行「$0<b\le c\le p_0:=\tanh s$」：邻点在以 $v$ 为原点的 Poincaré 球模型里的欧氏模在 $(0,\tanh s]$ 内。
 用到的给定：`nbr_pos_coord`、`GeomStandard.ball_norm`、`nbr_pos`，以及支撑球 `SupportBalls`（三角不等式 $d(v,h)\le2\rho\le2s$）。 -/

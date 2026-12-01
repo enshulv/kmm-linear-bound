@@ -6,6 +6,7 @@ public import LinearVolumeBound.StateSum
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LinearVolumeBound.Section9Packing
 public import LinearVolumeBound.GeomStandardDefs
+public import LinearVolumeBound.KnotGenericDefs
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Data.Fintype.Pi
@@ -275,7 +276,9 @@ structure KnotData where
   nbrPt : ∀ {v : NetPt}, Nbr v → HPt
   /-- 邻点在以 $v$ 为原点的 Poincaré 球模型里的坐标（原稿第 728 行的 $be$、$cf$）。 -/
   nbrPos : ∀ {v : NetPt}, Nbr v → EuclideanSpace ℝ (Fin 3)
-  /-- `ballCoord o x`：点 $x$ 在以 $o$ 为原点的 Poincaré 球模型里的坐标（原稿第 728 行「在以 $v$ 为原点的 Poincaré 球模型中」）。 -/
+  /-- `ballCoord o x`：点 $x$ 在以 $o$ 为原点的 Poincaré 球模型里的坐标（原稿第 728 行「在以 $v$ 为原点的 Poincaré 球模型中」）。
+  取 Poincaré 球坐标是构造（邻点的坐标由 `ConstructionFacts.nbr_pos_coord` 给定），不是标准事实；标准事实 `ball_dist`、`ball_norm`、`ball_sphere`
+  只陈述球模型的公式。 -/
   ballCoord : HPt → HPt → EuclideanSpace ℝ (Fin 3)
   /-- 两个角半径 $\alpha$ 的球冠在冠心角距 $\vartheta$ 时的重叠面积。 -/
   capOverlap : ℝ → ℝ
@@ -339,7 +342,8 @@ structure KnotData where
   IsParabolic : Γ drillCount → Prop
   /-- 「$x$ 在双曲元 $g$ 的轴上」（不透明谓词）。 -/
   OnAxis : Γ drillCount → HPt → Prop
-  /-- 商流形 $P$ 的 Delaunay 胞（按等变类取代表）。 -/
+  /-- 商流形 $P$ 的 Delaunay 胞（按等变类取代表）。原稿的「非紧胞」是每个尖点一整个凸包；这里把这个凸包按多边形分块，
+  每块当作一个胞（建模选择，不改原稿的论证）。 -/
   Cell : Type
   [cellFintype : Fintype Cell]
   /-- 胞是否紧（原稿第 716 行「紧胞」与「非紧胞」）。 -/
@@ -467,10 +471,6 @@ theorem jNOf_anchor : jNOf (fun _ => Finsupp.single 1 1) 4 = Complex.I := by
 theorem topNumOf_anchor : topNumOf (![some (), none, some ()] : Fin 3 → Option Unit) = 2 := by
   decide
 
-/-- 锚点用的距离：$d(0,1)=d(1,0)=1/10$，其余不同点对为 $1$，对角为 $0$。 -/
-noncomputable def anchorDist (i j : Fin 3) : ℝ :=
-  if i = j then 0 else if (i : ℕ) + j = 1 then 1 / 10 else 1
-
 /-- 锚点：阈值 $1/2$ 下恰有一对例外点。 -/
 theorem excEdgeCountOf_anchor : excEdgeCountOf anchorDist (1 / 2) = 1 := by
   unfold excEdgeCountOf
@@ -525,267 +525,6 @@ theorem sixjBoundAtOf_anchor :
     simp
   · intro h
     have := h 3 le_rfl ⟨1, rfl⟩ (fun _ => 0) hadm
-    norm_num at this
-
-/-- 各点在群作用下的轨道之并：$\{\gamma\cdot b_i\}$。 -/
-def orbitUnionOf {ι G X : Type} (act : G → X → X) (base : ι → X) : Set X :=
-  {x | ∃ (i : ι) (γ : G), x = act γ (base i)}
-
-/-- 距离严格小于 $s$ 的点对连边的图。 -/
-def excGraphOf {ι : Type} (d : ι → ι → ℝ) (s : ℝ) : SimpleGraph ι :=
-  SimpleGraph.fromRel fun a b => d a b < s
-
-/-- 图的连通分量个数。 -/
-noncomputable def chainCountOf {ι : Type} (G : SimpleGraph ι) : ℕ := Nat.card G.ConnectedComponent
-
-open Classical in
-/-- 图的第 $i$ 个连通分量的点数（分量按 `Finite.equivFin` 编号）。 -/
-noncomputable def chainSizeOf {ι : Type} [Finite ι] (G : SimpleGraph ι) (i : Fin (chainCountOf G)) : ℕ :=
-  Nat.card {h : ι // G.connectedComponentMk h = (Finite.equivFin G.ConnectedComponent).symm i}
-
-/-- 「$S$ 的每个点处位移小于 $s$ 的非平凡元至多为某个非 `par` 元 $g$ 与 $g^{-1}$」。 -/
-def ShortCyclicOf {G X : Type} [Group G] (act : G → X → X) (d : X → X → ℝ) (S : Set X) (par : G → Prop) (s : ℝ) :
-    Prop :=
-  ∀ x ∈ S, ∃ g : G, (g ≠ 1 → ¬ par g) ∧ ∀ h : G, h ≠ 1 → d (act h x) x < s → h = g ∨ h = g⁻¹
-
-/-- 「每个基点与它的每个邻点共处于一颗半径至多为 $s$、内部不含 $S$ 的点的球面上」。 -/
-def SupportBallsOf {ι X : Type} {N : ι → Type} (d : X → X → ℝ) (base : ι → X) (nbr : ∀ v, N v → X) (S : Set X)
-    (s : ℝ) : Prop :=
-  ∀ (v : ι) (h : N v), ∃ (c : X) (ρ : ℝ), ρ ≤ s ∧ d c (base v) = ρ ∧ d c (nbr v h) = ρ ∧ ∀ y ∈ S, ρ ≤ d c y
-
-/-- 「不同基点的轨道相距至少 $s$」。 -/
-def SeparatedOf {ι G X : Type} (act : G → X → X) (d : X → X → ℝ) (base : ι → X) (s : ℝ) : Prop :=
-  ∀ v w : ι, v ≠ w → ∀ γ : G, s ≤ d (base v) (act γ (base w))
-
-/-- 「非平凡、非 `par` 的元素长度至少为 $L$」。 -/
-def SystoleOf {G : Type} [One G] (par : G → Prop) (len : G → ℝ) (L : ℝ) : Prop :=
-  ∀ g : G, g ≠ 1 → ¬ par g → L ≤ len g
-
-/-- 某个平移之后高度大于 $z$ 的点。 -/
-def DeepLiftOf {G X : Type} (act : G → X → X) (h : X → ℝ) (z : ℝ) : Set X :=
-  {x | ∃ γ : G, z < h (act γ x)}
-
-/-- 「满足 `outside` 的点离 $S$ 的某点严格小于 $s$」。 -/
-def NetCoversOf {X : Type} (S : Set X) (outside : X → Prop) (d : X → X → ℝ) (s : ℝ) : Prop :=
-  ∀ x, outside x → ∃ y ∈ S, d x y < s
-
-/-- 两族集合两两的交测度为零。 -/
-def NullInterOf {ι κ α : Type} [MeasurableSpace α] (μ : MeasureTheory.Measure α) (A : ι → Set α) (B : κ → Set α) :
-    Prop :=
-  ∀ i k, μ (A i ∩ B k) = 0
-
-/-- 「一族集合的平移像与另一员不同时，两者的点相距至少 $s$」。 -/
-def SphereSepOf {ι G X : Type} (act : G → X → X) (sph : ι → Set X) (d : X → X → ℝ) (s : ℝ) : Prop :=
-  ∀ (c c' : ι) (γ : G), act γ '' sph c' ≠ sph c → ∀ x ∈ sph c, ∀ y ∈ act γ '' sph c', s ≤ d x y
-
-/-- 「每个紧胞的外接球内部不含 $S$ 的点，胞顶点属于 $S$ 且在球面上」。 -/
-def DelaunayExistsOf {T X : Type} (compact : T → Prop) (center : T → X) (rad : T → ℝ) (vert : T → Set X) (S : Set X)
-    (d : X → X → ℝ) : Prop :=
-  ∀ t, compact t → (∀ y ∈ S, rad t ≤ d (center t) y) ∧ ∀ p ∈ vert t, p ∈ S ∧ d (center t) p = rad t
-
-/-- 「紧胞半径不超过 $s$；非紧胞半径小于 $s$、球心在高度 $z_+$ 时底端高于 $z_-$、内部不含 $S$ 的点」。 -/
-def DelaunaySmallOf {T X : Type} (compact : T → Prop) (center : T → X) (rad : T → ℝ) (S : Set X) (d : X → X → ℝ)
-    (s zm zp : ℝ) : Prop :=
-  ∀ t, (compact t → rad t ≤ s) ∧
-    (¬ compact t → rad t < s ∧ zm < zp * Real.exp (-rad t) ∧ ∀ y ∈ S, rad t ≤ d (center t) y)
-
-/-- 锚点用的作用：$\mathbb Z$ 在 $\mathbb R$ 上平移。 -/
-def anchorShift (g : Multiplicative ℤ) (x : ℝ) : ℝ := x + ((Multiplicative.toAdd g : ℤ) : ℝ)
-
-/-- 锚点用的距离 $|x-y|$。 -/
-def anchorAbsDist (x y : ℝ) : ℝ := |x - y|
-
-/-- 锚点：$0$ 的平移轨道含 $2$，不含 $1/2$。 -/
-theorem orbitUnionOf_anchor :
-    (2 : ℝ) ∈ orbitUnionOf anchorShift (fun _ : Unit => (0 : ℝ)) ∧
-      (1 / 2 : ℝ) ∉ orbitUnionOf anchorShift (fun _ : Unit => (0 : ℝ)) := by
-  refine ⟨⟨(), Multiplicative.ofAdd 2, by norm_num [anchorShift]⟩, ?_⟩
-  rintro ⟨_, γ, h⟩
-  have h1 : (2 * Multiplicative.toAdd γ : ℝ) = 1 := by
-    unfold anchorShift at h
-    linarith
-  have h2 : 2 * Multiplicative.toAdd γ = 1 := by exact_mod_cast h1
-  omega
-
-/-- 锚点：距离恰为阈值的点对不连边，小于阈值的连边，自身不连边。 -/
-theorem excGraphOf_anchor :
-    ¬ (excGraphOf anchorDist (1 / 10)).Adj 0 1 ∧ (excGraphOf anchorDist (1 / 2)).Adj 0 1 ∧
-      ¬ (excGraphOf anchorDist (1 / 2)).Adj 0 0 := by
-  unfold excGraphOf
-  simp only [SimpleGraph.fromRel_adj]
-  norm_num [anchorDist]
-
-/-- 锚点：三点完全图连通，一个分量，分量有 $3$ 个点。 -/
-theorem chainOf_anchor :
-    chainCountOf (⊤ : SimpleGraph (Fin 3)) = 1 ∧ ∀ i, chainSizeOf (⊤ : SimpleGraph (Fin 3)) i = 3 := by
-  have hsub : Subsingleton (⊤ : SimpleGraph (Fin 3)).ConnectedComponent :=
-    SimpleGraph.subsingleton_connectedComponent_iff.2 SimpleGraph.connected_top.preconnected
-  refine ⟨?_, fun i => ?_⟩
-  · unfold chainCountOf
-    exact Nat.card_eq_one_iff_unique.2 ⟨hsub, ⟨(⊤ : SimpleGraph (Fin 3)).connectedComponentMk 0⟩⟩
-  · unfold chainSizeOf
-    rw [Nat.card_congr (Equiv.subtypeUnivEquiv fun _ => Subsingleton.elim _ _)]
-    simp
-
-/-- 锚点：步长 $1$ 的平移群里，阈值 $3/2$ 时只有 $\pm1$ 短，成立；阈值 $5/2$ 时 $\pm2$ 也短，不成立。 -/
-theorem shortCyclicOf_anchor :
-    ShortCyclicOf anchorShift anchorAbsDist {0} (fun _ => False) (3 / 2) ∧
-      ¬ ShortCyclicOf anchorShift anchorAbsDist {0} (fun _ => False) (5 / 2) := by
-  constructor
-  · intro x hx
-    rw [Set.mem_singleton_iff] at hx
-    subst hx
-    refine ⟨Multiplicative.ofAdd 1, fun _ h => h, fun h hne hd => ?_⟩
-    unfold anchorShift anchorAbsDist at hd
-    simp only [zero_add, sub_zero] at hd
-    rw [abs_lt] at hd
-    obtain ⟨h1, h2⟩ := hd
-    have h3r : ((-2 : ℤ) : ℝ) < ((Multiplicative.toAdd h : ℤ) : ℝ) := by push_cast; linarith
-    have h4r : ((Multiplicative.toAdd h : ℤ) : ℝ) < ((2 : ℤ) : ℝ) := by push_cast; linarith
-    have h3 : -2 < Multiplicative.toAdd h := Int.cast_lt.mp h3r
-    have h4 : Multiplicative.toAdd h < 2 := Int.cast_lt.mp h4r
-    have h5 : Multiplicative.toAdd h ≠ 0 := fun e => hne (by rw [← ofAdd_toAdd h, e]; rfl)
-    rcases (show Multiplicative.toAdd h = 1 ∨ Multiplicative.toAdd h = -1 by omega) with e | e
-    · left
-      rw [← ofAdd_toAdd h, e]
-    · right
-      rw [← ofAdd_toAdd h, e]
-      rfl
-  · intro hS
-    obtain ⟨g, -, hg⟩ := hS 0 rfl
-    have key : ∀ n : ℤ, n ≠ 0 → |(n : ℝ)| < 5 / 2 →
-        n = Multiplicative.toAdd g ∨ n = -Multiplicative.toAdd g := by
-      intro n hn hlt
-      have hne : Multiplicative.ofAdd n ≠ 1 := fun e => hn (by simpa using congrArg Multiplicative.toAdd e)
-      rcases hg (Multiplicative.ofAdd n) hne (by simpa [anchorShift, anchorAbsDist] using hlt) with e | e
-      · left
-        have := congrArg Multiplicative.toAdd e
-        simpa using this
-      · right
-        have := congrArg Multiplicative.toAdd e
-        simp only [toAdd_ofAdd, toAdd_inv] at this
-        exact this
-    have k1 := key 1 one_ne_zero (by norm_num)
-    have k2 := key 2 two_ne_zero (by norm_num)
-    omega
-
-/-- 锚点：$0$ 与邻点 $2$ 共处于以 $1$ 为心、半径 $1$ 的球面上，$0$、$2$ 都在球面上不算在球内，成立；半径上限取 $1/2$ 时不成立。 -/
-theorem supportBallsOf_anchor :
-    SupportBallsOf (N := fun _ : Unit => Unit) anchorAbsDist (fun _ => 0) (fun _ _ => 2) {0, 2} 1 ∧
-      ¬ SupportBallsOf (N := fun _ : Unit => Unit) anchorAbsDist (fun _ => 0) (fun _ _ => 2) {0, 2} (1 / 2) := by
-  constructor
-  · intro _ _
-    refine ⟨1, 1, le_rfl, by norm_num [anchorAbsDist], by norm_num [anchorAbsDist], fun y hy => ?_⟩
-    rcases hy with rfl | rfl <;> norm_num [anchorAbsDist]
-  · intro h
-    obtain ⟨c, ρ, hρ, h0, h2, -⟩ := h () ()
-    simp only [anchorAbsDist, sub_zero] at h0 h2
-    have t := abs_sub_le (0 : ℝ) c 2
-    rw [abs_sub_comm 0 c, sub_zero, h0, h2] at t
-    norm_num at t
-    linarith
-
-/-- 锚点：两个基点 $0$、$1$ 相距恰为 $1$，阈值 $1$ 时成立。 -/
-theorem separatedOf_anchor : SeparatedOf (fun (_ : Unit) (x : ℝ) => x) anchorAbsDist ![(0 : ℝ), 1] 1 := by
-  intro v w hvw _
-  fin_cases v <;> fin_cases w <;> simp_all [anchorAbsDist]
-
-/-- 锚点：步长 $1$ 的平移群里长度取 $|n|$，下界 $1$ 成立，$3/2$ 不成立。 -/
-theorem systoleOf_anchor :
-    SystoleOf (fun _ : Multiplicative ℤ => False) (fun g => |((Multiplicative.toAdd g : ℤ) : ℝ)|) 1 ∧
-      ¬ SystoleOf (fun _ : Multiplicative ℤ => False) (fun g => |((Multiplicative.toAdd g : ℤ) : ℝ)|) (3 / 2) := by
-  constructor
-  · intro g hg _
-    have hn : Multiplicative.toAdd g ≠ 0 := fun e => hg (by rw [← ofAdd_toAdd g, e]; rfl)
-    have h1 : (1 : ℤ) ≤ |Multiplicative.toAdd g| := Int.one_le_abs hn
-    have h2 : (1 : ℝ) ≤ ((|Multiplicative.toAdd g| : ℤ) : ℝ) := by exact_mod_cast h1
-    rwa [Int.cast_abs] at h2
-  · intro h
-    have := h (Multiplicative.ofAdd 1) (by decide) (fun h => h)
-    norm_num at this
-
-/-- 锚点：高度函数取恒等、群平凡时，高度恰为 $1$ 的点不在 $z=1$ 的深部，高度 $2$ 的点在。 -/
-theorem deepLiftOf_anchor :
-    (1 : ℝ) ∉ DeepLiftOf (fun (_ : Unit) (x : ℝ) => x) id 1 ∧ (2 : ℝ) ∈ DeepLiftOf (fun (_ : Unit) (x : ℝ) => x) id 1 := by
-  refine ⟨fun ⟨_, h⟩ => lt_irrefl _ h, ⟨(), by norm_num⟩⟩
-
-/-- 锚点：$S=\{0\}$、阈值 $1$；只要求覆盖 $|x|<1/2$ 的点时成立，要求覆盖 $|x|<2$ 的点时不成立（$x=3/2$）。 -/
-theorem netCoversOf_anchor :
-    NetCoversOf {(0 : ℝ)} (fun x => |x| < 1 / 2) anchorAbsDist 1 ∧
-      ¬ NetCoversOf {(0 : ℝ)} (fun x => |x| < 2) anchorAbsDist 1 := by
-  constructor
-  · intro x hx
-    exact ⟨0, rfl, by unfold anchorAbsDist; rw [sub_zero]; linarith⟩
-  · intro h
-    obtain ⟨y, hy, hd⟩ := h (3 / 2) (by norm_num)
-    rw [Set.mem_singleton_iff] at hy
-    subst hy
-    norm_num [anchorAbsDist] at hd
-
-/-- 锚点：$[0,1]\cap[1,2]$ 的 Lebesgue 测度为 $0$，$[0,2]\cap[1,3]$ 的不为 $0$。 -/
-theorem nullInterOf_anchor :
-    NullInterOf MeasureTheory.volume (fun _ : Unit => Set.Icc (0 : ℝ) 1) (fun _ : Unit => Set.Icc (1 : ℝ) 2) ∧
-      ¬ NullInterOf MeasureTheory.volume (fun _ : Unit => Set.Icc (0 : ℝ) 2) (fun _ : Unit => Set.Icc (1 : ℝ) 3) := by
-  constructor
-  · intro _ _
-    rw [Set.Icc_inter_Icc, Real.volume_Icc]
-    norm_num
-  · intro h
-    have := h () ()
-    rw [Set.Icc_inter_Icc, Real.volume_Icc] at this
-    norm_num at this
-
-/-- 锚点：同一集合里的两点相距 $1/10$ 也不受约束；两个不同集合 $\{0\}$、$\{1/2\}$ 相距 $1/2<1$ 时不成立。 -/
-theorem sphereSepOf_anchor :
-    SphereSepOf (fun (_ : Unit) (x : ℝ) => x) (fun _ : Unit => ({0, 1 / 10} : Set ℝ)) anchorAbsDist 1 ∧
-      ¬ SphereSepOf (fun (_ : Unit) (x : ℝ) => x) ![({0} : Set ℝ), {1 / 2}] anchorAbsDist 1 := by
-  constructor
-  · intro _ _ _ h
-    exact absurd (Set.image_id' _) h
-  · intro h
-    have hne : (fun x : ℝ => x) '' ({1 / 2} : Set ℝ) ≠ ({0} : Set ℝ) := by
-      rw [Set.image_id']
-      intro e
-      have : (1 / 2 : ℝ) ∈ ({0} : Set ℝ) := e ▸ rfl
-      norm_num at this
-    have := h 0 1 () hne 0 rfl (1 / 2) ⟨1 / 2, rfl, rfl⟩
-    norm_num [anchorAbsDist] at this
-
-/-- 锚点：球心 $0$、半径 $1$。$S=\{1,5\}$、顶点 $\{1\}$ 时成立；$S=\{1/2\}$（球内有点）时不成立；顶点 $\{5\}$（不在球面上）时不成立。 -/
-theorem delaunayExistsOf_anchor :
-    DelaunayExistsOf (fun _ : Unit => True) (fun _ => (0 : ℝ)) (fun _ => 1) (fun _ => {1}) {1, 5} anchorAbsDist ∧
-      ¬ DelaunayExistsOf (fun _ : Unit => True) (fun _ => (0 : ℝ)) (fun _ => 1) (fun _ => ∅) {1 / 2} anchorAbsDist ∧
-      ¬ DelaunayExistsOf (fun _ : Unit => True) (fun _ => (0 : ℝ)) (fun _ => 1) (fun _ => {5}) {1, 5} anchorAbsDist := by
-  refine ⟨fun _ _ => ⟨fun y hy => ?_, fun p hp => ?_⟩, fun h => ?_, fun h => ?_⟩
-  · rcases hy with rfl | rfl <;> norm_num [anchorAbsDist]
-  · rw [Set.mem_singleton_iff] at hp
-    subst hp
-    exact ⟨Or.inl rfl, by norm_num [anchorAbsDist]⟩
-  · have := (h () trivial).1 (1 / 2) rfl
-    norm_num [anchorAbsDist] at this
-  · have := ((h () trivial).2 5 rfl).2
-    norm_num [anchorAbsDist] at this
-
-/-- 锚点：阈值 $s=1$、$z_-=1/2$、$z_+=2$。紧胞半径恰为 $1$、非紧胞半径 $1/2$ 时成立；非紧胞半径恰为 $1$ 时不成立。 -/
-theorem delaunaySmallOf_anchor :
-    DelaunaySmallOf (fun t : Bool => t = true) (fun _ => (0 : ℝ)) (fun t => if t then 1 else 1 / 2) {10}
-        anchorAbsDist 1 (1 / 2) 2 ∧
-      ¬ DelaunaySmallOf (fun t : Bool => t = true) (fun _ => (0 : ℝ)) (fun _ => 1) {10} anchorAbsDist 1 (1 / 2) 2 := by
-  constructor
-  · intro t
-    cases t
-    · refine ⟨fun h => absurd h (by decide), fun _ => ⟨by norm_num, ?_, fun y hy => ?_⟩⟩
-      · have he : (1 : ℝ) - 1 / 2 ≤ Real.exp (-(1 / 2)) := by
-          have := Real.add_one_le_exp (-(1 / 2 : ℝ))
-          linarith
-        simp only [Bool.false_eq_true, ↓reduceIte]
-        linarith
-      · rw [Set.mem_singleton_iff] at hy
-        subst hy
-        norm_num [anchorAbsDist]
-    · exact ⟨fun _ => by norm_num, fun h => absurd rfl h⟩
-  · intro h
-    have := ((h false).2 (by decide)).1
     norm_num at this
 
 namespace KnotData
@@ -896,6 +635,75 @@ def DelaunayExists : Prop :=
 且内部不含网点提升。 -/
 def DelaunaySmall : Prop :=
   DelaunaySmallOf D.cellCompact D.cellCenter D.cellRad D.NetLift (fun x y : D.HPt => dist x y) sepS zMinus zPlus
+
+/-! 刻画定理：每条把承重的 `KnotData` 层定义接回原稿的展开式。右端照原稿写出，证明是 `rfl` 或 `Iff.rfl`，
+所以定义被误改时这里编译失败；锚点只打在通用定义上，接线由这些定理钉住。 -/
+
+/-- 刻画定理（原稿第 714 行「网」）：网的提升是各网点提升在 $\Gamma_P$ 下的轨道之并。 -/
+theorem netLift_eq : D.NetLift = {x | ∃ (v : D.NetPt) (γ : D.ΓP), x = γ • D.netBase v} := rfl
+
+/-- 刻画定理（原稿第 782 行「深部」）：尖点 $c$ 的深部是某个 $\Gamma_P$ 平移之后该尖点高度大于 $z_+$ 的点。 -/
+theorem deepLift_eq (c : D.Cusp) : D.DeepLift c = {x | ∃ γ : D.ΓP, zPlus < D.horoHeight c (γ • x)} := rfl
+
+/-- 刻画定理（原稿第 704、706 行「顶层极限球」）：尖点 $c$ 的基准顶层极限球面是该尖点高度为 $1$ 的点。 -/
+theorem topSphere_eq (c : D.Cusp) : D.TopSphere c = {x | D.horoHeight c x = 1} := rfl
+
+/-- 刻画定理（原稿第 714 行「紧部覆盖由网的极大性保证」，深部除外）：不在任何深部里的点离某个网点提升小于 $s$。 -/
+theorem netCovers_iff : D.NetCovers ↔
+    ∀ x : D.HPt, (∀ c : D.Cusp, x ∉ D.DeepLift c) → ∃ y ∈ D.NetLift, dist x y < sepS :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 716 行）：每个紧胞的外接球内部不含网点提升，胞顶点是网点提升且在球面上。 -/
+theorem delaunayExists_iff : D.DelaunayExists ↔
+    ∀ t : D.Cell, D.cellCompact t →
+      (∀ y ∈ D.NetLift, D.cellRad t ≤ dist (D.cellCenter t) y) ∧
+        ∀ p ∈ D.cellVert t, p ∈ D.NetLift ∧ dist (D.cellCenter t) p = D.cellRad t :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 716 行）：紧胞半径不超过 $s$；非紧胞半径小于 $s$、底端 $z_+e^{-r}$ 严格高于 $z_-$、球内不含网点提升。 -/
+theorem delaunaySmall_iff : D.DelaunaySmall ↔
+    ∀ t : D.Cell, (D.cellCompact t → D.cellRad t ≤ sepS) ∧
+      (¬ D.cellCompact t → D.cellRad t < sepS ∧ zMinus < zPlus * Real.exp (-D.cellRad t) ∧
+        ∀ y ∈ D.NetLift, D.cellRad t ≤ dist (D.cellCenter t) y) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 736 行「例外图：两个邻点距离严格小于 $s$ 时连边」）：两个不同的邻点相邻，当且仅当它们的提升距离严格小于 $s$。 -/
+theorem excGraph_adj_iff (v : D.NetPt) (h₁ h₂ : D.Nbr v) : (D.excGraph v).Adj h₁ h₂ ↔
+    h₁ ≠ h₂ ∧ (dist (D.nbrPt h₁) (D.nbrPt h₂) < sepS ∨ dist (D.nbrPt h₂) (D.nbrPt h₁) < sepS) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 720 行）：网上每点处位移小于 $s$ 的非平凡元至多为一个非抛物元 $g$ 与 $g^{-1}$。 -/
+theorem shortCyclic_iff : D.ShortCyclic ↔
+    ∀ x ∈ D.NetLift, ∃ g : D.ΓP, (g ≠ 1 → ¬ D.IsParabolic g) ∧
+      ∀ h : D.ΓP, h ≠ 1 → dist (h • x) x < sepS → h = g ∨ h = g⁻¹ :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 718 行）：每个邻点都落在某颗半径至多为 $s$、内部不含网点提升的空球面上。 -/
+theorem supportBalls_iff : D.SupportBalls ↔
+    ∀ (v : D.NetPt) (h : D.Nbr v), ∃ (c : D.HPt) (ρ : ℝ), ρ ≤ sepS ∧
+      dist c (D.netBase v) = ρ ∧ dist c (D.nbrPt h) = ρ ∧ ∀ y ∈ D.NetLift, ρ ≤ dist c y :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 714 行「$s$-分离网」）：不同网点的提升，与任一覆盖变换的像，相距至少 $s$。 -/
+theorem netSeparated_iff : D.NetSeparated ↔
+    ∀ v w : D.NetPt, v ≠ w → ∀ γ : D.ΓP, sepS ≤ dist (D.netBase v) (γ • D.netBase w) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 704 行）：不同顶层极限球的提升之间距离至少为 $s$。 -/
+theorem topSep_iff : D.TopSep ↔
+    ∀ (c c' : D.Cusp) (γ : D.ΓP), (fun x => γ • x) '' D.TopSphere c' ≠ D.TopSphere c →
+      ∀ x ∈ D.TopSphere c, ∀ y ∈ (fun x => γ • x) '' D.TopSphere c', sepS ≤ dist x y :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 782 行）：核心区域与深部在 $P$ 里的测度为零的交。 -/
+theorem deepDisjoint_iff : D.DeepDisjoint ↔
+    ∀ (v : D.NetPt) (c : D.Cusp), D.volP (D.coreRegion v ∩ D.deepRegion c) = 0 :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 700 行「闭测地线长度均不小于 $L$」）：非平凡非抛物元的平移长至少为 $L$。 -/
+theorem systole_iff : D.Systole ↔
+    ∀ g : D.ΓP, g ≠ 1 → ¬ D.IsParabolic g → lenL ≤ D.transLen g :=
+  Iff.rfl
 
 /-- 尖点 $c$ 的平移格：基 $(W,0)$、$(\tau,H)$（原稿第 706 行）。 -/
 noncomputable def cuspLat (c : D.Cusp) : AddSubgroup (ℝ × ℝ) := AddSubgroup.closure {(D.waist, 0), (D.latTau c, D.latH c)}
@@ -1058,13 +866,16 @@ structure GeomStandard (D : KnotData) : Prop where
   sphere_triangulation_faces : ∀ p f : ℕ, D.IsSphereTriangulation p f → f + 4 = 2 * p
   /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的环面三角剖分有 $2p$ 个三角形。出处同上。 -/
   torus_triangulation_faces : ∀ p f : ℕ, D.IsTorusTriangulation p f → f = 2 * p
-  /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：以任一点 $o$ 为原点的 Poincaré 球坐标里，
-  $\sinh(d(x,y)/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。以 $P$ 双曲为条件（$P$ 双曲是本文推出的结论，不作无条件给定）。
+  /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：以网点 $v$ 的提升 $\tilde v$ 为原点的
+  Poincaré 球坐标里，邻点提升 $x,y$ 满足 $\sinh(d(x,y)/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。本文用到的实例：只对 $o=\tilde v$、
+  $x,y$ 为邻点提升陈述；一般形式是 Poincaré 球模型的距离公式，对任意 $o,x,y$ 成立。球坐标的构造见 `ConstructionFacts.nbr_pos_coord`。
+  以 $P$ 双曲为条件（$P$ 双曲是本文推出的结论，不作无条件给定）。
   出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，第 4.5 节（节号待查）。 -/
-  ball_dist : D.hypM D.drillCount → ∀ o x y : D.HPt,
-    Real.sinh (dist x y / 2) =
-      ‖D.ballCoord o x - D.ballCoord o y‖ /
-        Real.sqrt ((1 - ‖D.ballCoord o x‖ ^ 2) * (1 - ‖D.ballCoord o y‖ ^ 2))
+  ball_dist : D.hypM D.drillCount → ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v),
+    Real.sinh (dist (D.nbrPt h₁) (D.nbrPt h₂) / 2) =
+      ‖D.ballCoord (D.netBase v) (D.nbrPt h₁) - D.ballCoord (D.netBase v) (D.nbrPt h₂)‖ /
+        Real.sqrt ((1 - ‖D.ballCoord (D.netBase v) (D.nbrPt h₁)‖ ^ 2) *
+          (1 - ‖D.ballCoord (D.netBase v) (D.nbrPt h₂)‖ ^ 2))
   /-- 标准事实（原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」的起点）：纽结外部有一个尖点。 -/
   cusps_zero : D.cusps 0 = 1
   /-- 标准事实（钻去一条简单闭测地线多一个尖点，原稿第 700 行）：$i<j$ 时钻孔一次，尖点数加一。 -/
@@ -1124,17 +935,23 @@ structure GeomStandard (D : KnotData) : Prop where
   /-- 标准事实加构造（原稿第 782 行）：上半空间体积元 $dx\,dy\,dz/z^3$；深部是晶格基本域（面积 $WH$）乘 $(z_+,\infty)$。
   以 $P$ 双曲为条件（体积元 $dx\,dy\,dz/z^3$ 是 $P$ 的双曲体积元；$P$ 双曲是本文推出的结论，不作无条件给定）。 -/
   deep_vol : D.hypM D.drillCount → ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * ∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)
-  /-- 标准事实（原稿第 728 行「$0<b\le c\le\tanh s$」的来源，Poincaré 球模型原点处的距离公式）：
-  以 $o$ 为原点的 Poincaré 球坐标的欧氏模长是 $\tanh(d(o,x)/2)$。以 $P$ 双曲为条件。
+  /-- 标准事实（原稿第 728 行「$0<b\le c\le\tanh s$」的来源，Poincaré 球模型原点处的距离公式）：以网点 $v$ 的提升 $\tilde v$ 为原点的
+  Poincaré 球坐标里，邻点提升 $x$ 的欧氏模长是 $\tanh(d(\tilde v,x)/2)$。本文用到的实例：只对 $o=\tilde v$、$x$ 为邻点提升陈述；
+  一般形式是 Poincaré 球模型的距离公式，对任意 $o,x$ 成立。以 $P$ 双曲为条件。
   出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，第 4.5 节（节号待查）。 -/
-  ball_norm : D.hypM D.drillCount → ∀ o x : D.HPt, ‖D.ballCoord o x‖ = Real.tanh (dist o x / 2)
-  /-- 标准事实（原稿第 728 行「支撑 $v$ 与 $cf$ 的空球在该模型中为过原点的欧氏球」）：以 $o$ 为原点，以 $c$ 为心、
-  半径 $\rho=d(c,o)$ 的双曲球是过原点的欧氏球，其直径向量 $w$ 满足 $|w|=\tanh\rho$；点 $x$ 在球内当且仅当 $|x|^2<x\cdot w$，
-  在球面上当且仅当 $|x|^2=x\cdot w$。以 $P$ 双曲为条件。出处：Ratcliffe，第 4.5 节（节号待查）。 -/
-  ball_sphere : D.hypM D.drillCount → ∀ o c : D.HPt, ∃ w : EuclideanSpace ℝ (Fin 3),
-    ‖w‖ = Real.tanh (dist c o) ∧ ∀ x : D.HPt,
-      (dist c x < dist c o ↔ ‖D.ballCoord o x‖ ^ 2 < inner ℝ (D.ballCoord o x) w) ∧
-      (dist c x = dist c o ↔ ‖D.ballCoord o x‖ ^ 2 = inner ℝ (D.ballCoord o x) w)
+  ball_norm : D.hypM D.drillCount → ∀ (v : D.NetPt) (h : D.Nbr v),
+    ‖D.ballCoord (D.netBase v) (D.nbrPt h)‖ = Real.tanh (dist (D.netBase v) (D.nbrPt h) / 2)
+  /-- 标准事实（原稿第 728 行「支撑 $v$ 与 $cf$ 的空球在该模型中为过原点的欧氏球」）：以网点 $v$ 的提升 $o=\tilde v$ 为原点，
+  以 $c$ 为心、半径 $\rho=d(c,o)$ 的双曲球是过原点的欧氏球，其直径向量 $w$ 满足 $|w|=\tanh\rho$；点 $x$ 在球内当且仅当
+  $|x|^2<x\cdot w$，在球面上当且仅当 $|x|^2=x\cdot w$。本文用到的实例：$o=\tilde v$，$c$ 任意，球内与球面的判别只对网的提升
+  $x\in$ `NetLift` 陈述；一般形式是 Poincaré 球模型的距离公式，对一切点成立。以 $P$ 双曲为条件。
+  出处：Ratcliffe，第 4.5 节（节号待查）。 -/
+  ball_sphere : D.hypM D.drillCount → ∀ (v : D.NetPt) (c : D.HPt), ∃ w : EuclideanSpace ℝ (Fin 3),
+    ‖w‖ = Real.tanh (dist c (D.netBase v)) ∧ ∀ x ∈ D.NetLift,
+      (dist c x < dist c (D.netBase v) ↔
+        ‖D.ballCoord (D.netBase v) x‖ ^ 2 < inner ℝ (D.ballCoord (D.netBase v) x) w) ∧
+      (dist c x = dist c (D.netBase v) ↔
+        ‖D.ballCoord (D.netBase v) x‖ ^ 2 = inner ℝ (D.ballCoord (D.netBase v) x) w)
   /-- 标准事实（原稿第 736 行「相隔 $j$ 步的两点距离至少为 $|j|L$」的来源）：非平凡双曲元 $g$ 的 $k$ 次幂把任一点移动至少 $|k|\ell(g)$。
   以 $P$ 双曲为条件。出处：Ratcliffe，第 5 章（节号待查）。 -/
   trans_disp : D.hypM D.drillCount → ∀ (g : D.ΓP), g ≠ 1 → ¬ D.IsParabolic g → ∀ (x : D.HPt) (k : ℤ),
@@ -1159,11 +976,12 @@ structure GeomStandard (D : KnotData) : Prop where
     (fun y => γ • y) '' D.TopSphere c = D.TopSphere c → D.IsParabolic γ
   /-- 标准事实（原稿第 720 行「抛物元在高度 $z$ 处的位移」）：在尖点 $c$ 的图卡区域里作水平平移 $b$ 的元素 $p$，
   在全空间是同一个上半空间平移，任一点 $y$ 处位移满足 $\cosh d(y,py)=1+|b|^2/(2z^2)$，$z$ 是 $y$ 的高度。
-  以 $P$ 双曲为条件。出处：Ratcliffe，第 4.5、5.5 节（节号待查）。 -/
-  para_disp : D.hypM D.drillCount → ∀ (c : D.Cusp) (p : D.ΓP) (b : ℝ × ℝ), (D.cuspRegion c).Nonempty →
+  前件要求区域含开集：与平移在一个非空集上相同的等距，只有在开集上相同时才是这个平移。本文用到的实例：只对网的提升 $y\in$ `NetLift`
+  陈述。以 $P$ 双曲为条件。出处：Ratcliffe，第 4.5、5.5 节（节号待查）。 -/
+  para_disp : D.hypM D.drillCount → ∀ (c : D.Cusp) (p : D.ΓP) (b : ℝ × ℝ), (interior (D.cuspRegion c)).Nonempty →
     (∀ x ∈ D.cuspRegion c, p • x ∈ D.cuspRegion c ∧
       D.cuspChart c (p • x) = (((D.cuspChart c x).1.1 + b.1, (D.cuspChart c x).1.2 + b.2), (D.cuspChart c x).2)) →
-    ∀ y : D.HPt, Real.cosh (dist y (p • y)) = 1 + (b.1 ^ 2 + b.2 ^ 2) / (2 * D.horoHeight c y ^ 2)
+    ∀ y ∈ D.NetLift, Real.cosh (dist y (p • y)) = 1 + (b.1 ^ 2 + b.2 ^ 2) / (2 * D.horoHeight c y ^ 2)
   /-- 标准事实（上半空间里高度的对数是 $1$-Lipschitz 函数，即 Busemann 函数的 Lipschitz 性；同 `log_ratio_le_uhsDist`）：
   距离小于 $1$ 的两点，高度之比的对数绝对值不超过距离。以 $P$ 双曲为条件。出处：Ratcliffe，第 4.6 节（节号待查）。 -/
   horo_lip : D.hypM D.drillCount → ∀ (c : D.Cusp) (x y : D.HPt), dist x y < 1 →
@@ -1457,7 +1275,9 @@ structure ConstructionFacts (D : KnotData) : Prop where
   /-- 原稿第 716 行（构造）：「非紧胞为尖点顶层网点的闭凸包，下边界为平坦 Delaunay 多边形（取球心在平坦空圆心正上方高度 $z_+$ 处……）」：
   非紧胞的球是作者在尖点 $c$ 的图卡里造的。球心在区域里、图卡坐标为 $(w_c,z_+)$，$w_c$ 是顶层晶格的平坦空圆圆心（晶格点 $w_0$ 是
   离它最近的晶格点之一）；半径是到 $(w_0,1)$ 的上半空间距离；胞顶点是基准顶层极限球面上的网点提升，落在同一平坦圆上。
-  球的空性、「半径小于 $s$ 且底端在 $z_-$ 以上」是作者由此推出的，写成定理 `KnotData.delaunay_small`。 -/
+  球的空性、「半径小于 $s$ 且底端在 $z_-$ 以上」是作者由此推出的，写成定理 `KnotData.delaunay_small`。
+  「下边界为平坦 Delaunay 多边形、顶点在同一平坦圆上」是作者断言，原文未论证；在真实几何里成立（顶层点是最高的网点，
+  顶层点凸包的下表面即平坦 Delaunay 多边形）。 -/
   noncompact_cell : ∀ t : D.Cell, ¬ D.cellCompact t → ∃ (c : D.Cusp) (wc w₀ : ℝ × ℝ),
     w₀ ∈ D.topLattice c ∧
     (∀ w ∈ D.topLattice c, (w₀.1 - wc.1) ^ 2 + (w₀.2 - wc.2) ^ 2 ≤ (w.1 - wc.1) ^ 2 + (w.2 - wc.2) ^ 2) ∧
@@ -1503,8 +1323,8 @@ structure AuthorAssertions (D : KnotData) : Prop where
   delaunay_center_not_deep : D.hypM D.drillCount → ∀ t : D.Cell, D.cellCompact t → ∀ c : D.Cusp,
     D.cellCenter t ∉ D.DeepLift c
   /-- 作者断言（原稿第 766 行「围绕任一有限边的非退化提升四面体二面角严格小于 $\pi$」）：「非退化」是作者的断言，
-  非退化四面体二面角小于 $\pi$ 是标准事实，两者合在一起给定。 -/
-  dihedral_lt_pi : ∀ (t : D.Tet) (i : Fin 6), D.IsFinEdge (D.tetEdgeM t i) → D.dihedral t i < π
+  非退化四面体二面角小于 $\pi$ 是标准事实，两者合在一起给定。以 $P$ 双曲为条件（二面角是双曲几何里的量，标准事实的前提）。 -/
+  dihedral_lt_pi : D.hypM D.drillCount → ∀ (t : D.Tet) (i : Fin 6), D.IsFinEdge (D.tetEdgeM t i) → D.dihedral t i < π
   /-- 作者断言（原稿第 768 行「每个含选边的四面体对应的骨架顶点因链环缺棱而不再为真顶点」）：对偶骨架的顶点对应四面体，
   含选边的四面体不再是真顶点，所以真顶点数加含选边的四面体数不超过四面体总数 $M$。原文只写了「因链环缺棱」。 -/
   collapse_kills : D.trueVerts + D.killedTets.card ≤ D.mixedTetra
