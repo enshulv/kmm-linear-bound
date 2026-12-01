@@ -14,15 +14,17 @@ public import LinearVolumeBound.PremisesToy
   在 $2\alpha$ 处为 $0$。
 - `lens_area_fact`：与 `LensFacts.lens_area` 同型，以 `ArchimedesHatBox` 为唯一前提参数。
 - `lensFacts_of_hatBox`：由上两条拼出 `LensFacts`。
-- `sphereCapArea_of_hatBox`：由同一前提推出 `SphereCapArea`（Archimedes 球冠面积），用来检验前提的陈述与
-  `sphereArea` 的归一化对得上。
+- `sphereCapArea_of_hatBox`：由同一前提推出 `SphereCapArea`（Archimedes 球冠面积）。`SphereCapArea` 本身也是
+  未证的前提，所以这只说明两条前提互相对得上；与 Mathlib 的归一化对照是帽盒积分在全集上等于 `sphereArea_univ`
+  （$4\pi$），由对抗审查的探针实跑核过，未写进本文件。
 - `lensArea_eq_lensFormula`：`Section9Packing.lensArea` 就是 `lensFormula (arcsin U) (2 arcsin(sin β))`，逐项同一式。
 
 ## 唯一的显式前提
 
 `ArchimedesHatBox`：单位球面面积测度在柱坐标下是 $dz\,d\varphi$。对任一正交标准三元组 $(e,u,v)$ 与可测集 $A$，
 $$\mathrm{sphereArea}(A)=\int_{-1}^{1}\int_0^{2\pi}\mathbf 1_A\big(ze+\sqrt{1-z^2}(\cos\varphi\,u+\sin\varphi\,v)\big)\,d\varphi\,dz.$$
-它是标准事实（Archimedes 帽盒定理的测度形式），出处待查。它以定理参数出现，不是公理声明。本文件没有由 Mathlib 的
+它是标准事实（Archimedes 帽盒定理的测度形式）。经典出处：Archimedes《论球与圆柱》卷 I 命题 42、43（编号依版本，待查）；
+测度形式（柱坐标面积元为 $dz\,d\varphi$）的教科书出处待查。它以定理参数出现，不是公理声明。本文件没有由 Mathlib 的
 `Measure.toSphere` 推出它。
 
 ## 面积的证法（积分证法，不是作者的路线）
