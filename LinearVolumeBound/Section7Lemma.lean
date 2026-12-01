@@ -503,7 +503,7 @@ theorem s7b_cos_row_two :
   refine ⟨by linarith, by linarith, by linarith, by linarith⟩
 
 /-- 表第二行的区间运算：$w\in(1.3234,1.3235)$、$b\in(1.728,1.7283)$、$r\in(1.72629,1.7265)$ 时，满足
-$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。 -/
+$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。不在 `main_theorem` 的依赖链上。 -/
 theorem s7b_row_two_interval {w b r X Y : ℝ} (hw1 : 13234 / 10000 < w) (hw2 : w < 13235 / 10000)
     (hb1 : 17280 / 10000 < b) (hb2 : b < 17283 / 10000) (hr1 : 172629 / 100000 < r) (hr2 : r < 172650 / 100000)
     (hX : X * (2 * b) = 4 / 3 * w * (b - 1) + 1) (hY : Y * (2 * r) = w * (4 / 3 * w * (1 - b) + 1)) :

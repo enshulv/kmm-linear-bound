@@ -370,7 +370,7 @@ theorem abs_cot_lt_two_of_mem {s t : ℝ} (hs : s ∈ Ioo (829 / 1000 : ℝ) (83
     s5n2_abs_cot_lt_two (by linarith) (by linarith),
     s5n2_abs_cot_lt_two (by linarith) (by linarith)⟩
 
-/-- $G_{ss}=-3\cot s+6\cot(s+t)$：`hasDerivAt_GFn_fst` 的导数式再对 $s$ 求导。 -/
+/-- $G_{ss}=-3\cot s+6\cot(s+t)$：`hasDerivAt_GFn_fst` 的导数式再对 $s$ 求导。不在 `main_theorem` 的依赖链上。 -/
 theorem hasDerivAt_GFn_ss {s t : ℝ} (hs : Real.sin s ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
     HasDerivAt
       (fun s' => -3 * Real.log |2 * Real.sin s'| + 6 * Real.log |2 * Real.sin (s' + t)| + 3 * uConst)
@@ -379,7 +379,7 @@ theorem hasDerivAt_GFn_ss {s t : ℝ} (hs : Real.sin s ≠ 0) (hst : Real.sin (s
   have B := (s5b_hasDerivAt_log_abs_comp_add_right hst).const_mul 6
   exact ((A.add B).add_const (3 * uConst)).congr_deriv (by ring)
 
-/-- $G_{tt}=-2\cot t+6\cot(s+t)$。 -/
+/-- $G_{tt}=-2\cot t+6\cot(s+t)$。不在 `main_theorem` 的依赖链上。 -/
 theorem hasDerivAt_GFn_tt {s t : ℝ} (ht : Real.sin t ≠ 0) (hst : Real.sin (s + t) ≠ 0) :
     HasDerivAt
       (fun t' => -2 * Real.log |2 * Real.sin t'| + 6 * Real.log |2 * Real.sin (s + t')| + 4 * uConst)
@@ -388,7 +388,7 @@ theorem hasDerivAt_GFn_tt {s t : ℝ} (ht : Real.sin t ≠ 0) (hst : Real.sin (s
   have B := (s5b_hasDerivAt_log_abs_comp_add_left hst).const_mul 6
   exact ((A.add B).add_const (4 * uConst)).congr_deriv (by ring)
 
-/-- $G_{st}=6\cot(s+t)$：$\partial_sG$ 对 $t$ 求导。 -/
+/-- $G_{st}=6\cot(s+t)$：$\partial_sG$ 对 $t$ 求导。不在 `main_theorem` 的依赖链上。 -/
 theorem hasDerivAt_GFn_st {s t : ℝ} (hst : Real.sin (s + t) ≠ 0) :
     HasDerivAt
       (fun t' => -3 * Real.log |2 * Real.sin s| + 6 * Real.log |2 * Real.sin (s + t')| + 3 * uConst)

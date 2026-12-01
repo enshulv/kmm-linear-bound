@@ -288,12 +288,10 @@ private theorem s6b2_two_mul_lobRhoRadial {w θ : ℝ} (hw0 : 0 < w) (hw1 : w < 
     ring
   rw [e, hs.tsum_eq, s6b2_radial_arctan_eq hw0 hw1 hθ, aX, s6b2_tanh_half_neg_log hw0]
 
-/-- 本模块内部：$0<\rho\le1$、$0<\theta<\pi$ 时 $\Lambda_\rho(\theta)-\Lambda(\theta)=-\frac12\int_0^{-\log\rho}(\pi/2-\theta-A_x(\theta))\,dx$：
-在 $w\in[\rho,1]$ 上对径向导数恒等式用微积分基本定理，再换元 $x=-\log w$；$w=1$ 端由 $\Lambda_1=\Lambda$ 接上。 -/
-private theorem s6b2_lobRho_sub_lob {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hθ : θ ∈ Ioo 0 π) :
-    lobachevskyRho ρ θ - lobachevsky θ =
-      -(1 / 2) * ∫ x in (0 : ℝ)..(-Real.log ρ), (π / 2 - θ - aX x θ) := by
-  -- 第一步：$\Lambda_1(\theta)-\Lambda_\rho(\theta)=\int_\rho^1\partial_w\Lambda_w(\theta)\,dw$
+/-- 本模块内部：第 494 行的积分式：$0<\rho\le1$、$0<\theta<\pi$ 时 $\int_\rho^1\partial_w\Lambda_w(\theta)\,dw=\Lambda_1(\theta)-\Lambda_\rho(\theta)$，
+被积函数由径向导数恒等式写成 $(\pi/2-\theta-A_{-\log w}(\theta))/(2w)$；在 $w\in[\rho,1]$ 上用微积分基本定理。 -/
+private theorem s6b2_lobRho_one_sub_eq_integral {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hθ : θ ∈ Ioo 0 π) :
+    ∫ w in ρ..1, (π / 2 - θ - aX (-Real.log w) θ) / (2 * w) = lobachevskyRho 1 θ - lobachevskyRho ρ θ := by
   have hwcont : ContinuousOn (fun w => lobachevskyRho w θ) (Icc ρ 1) :=
     (continuousOn_lobachevskyRho_radial θ).mono fun w hw => ⟨by linarith [hw.1], hw.2⟩
   have hwderiv : ∀ w ∈ Ioo ρ 1, HasDerivAt (fun w => lobachevskyRho w θ)
@@ -317,7 +315,14 @@ private theorem s6b2_lobRho_sub_lob {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤
     apply ContinuousOn.intervalIntegrable
     rw [Set.uIcc_of_le hρ1]
     exact hcontF
-  have hftc := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hρ1 hwcont hwderiv hint
+  exact intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hρ1 hwcont hwderiv hint
+
+/-- 本模块内部：$0<\rho\le1$、$0<\theta<\pi$ 时 $\Lambda_\rho(\theta)-\Lambda(\theta)=-\frac12\int_0^{-\log\rho}(\pi/2-\theta-A_x(\theta))\,dx$：
+在 $w\in[\rho,1]$ 上对径向导数恒等式用微积分基本定理（`s6b2_lobRho_one_sub_eq_integral`），再换元 $x=-\log w$；$w=1$ 端由 $\Lambda_1=\Lambda$ 接上。 -/
+private theorem s6b2_lobRho_sub_lob {ρ θ : ℝ} (hρ0 : 0 < ρ) (hρ1 : ρ ≤ 1) (hθ : θ ∈ Ioo 0 π) :
+    lobachevskyRho ρ θ - lobachevsky θ =
+      -(1 / 2) * ∫ x in (0 : ℝ)..(-Real.log ρ), (π / 2 - θ - aX x θ) := by
+  have hftc := s6b2_lobRho_one_sub_eq_integral hρ0 hρ1 hθ
   rw [lobachevskyRho_one] at hftc
   -- 第二步：$w\mapsto-\log w$ 换元，$dw/w=-dx$；$w=\rho$ 对应 $x=-\log\rho$，$w=1$ 对应 $x=0$
   have hsub : ∫ w in ρ..1, (π / 2 - θ - aX (-Real.log w) θ) / (2 * w) =
@@ -1739,21 +1744,6 @@ theorem three_lob_sub_six_lob (s t : ℝ) :
     3 * lobachevsky s - 6 * lobachevsky (s + t) =
       -3 * lobachevsky (s + t) + 3 * (lobachevsky s - lobachevsky (s + t)) := by
   ring
-
-/-- 第 504 行「由 $\Lambda'\ge-\ell_2$」：$t\ge0$ 时 $\Lambda(s)-\Lambda(s+t)\le\ell_2t$。 -/
-theorem lob_sub_lob_add_le (s : ℝ) {t : ℝ} (ht : 0 ≤ t) :
-    lobachevsky s - lobachevsky (s + t) ≤ Real.log 2 * t := by
-  have h := lobachevsky_sub s (s + t)
-  have hl2 : 0 < Real.log 2 := Real.log_pos (by norm_num)
-  have hm := intervalIntegral.integral_mono_on (by linarith : s ≤ s + t) (intervalIntegrable_log_abs_two_sin s (s + t))
-    (intervalIntegrable_const (c := Real.log 2)) (fun w _ => by
-      rcases eq_or_ne (|2 * Real.sin w|) 0 with h0 | h0
-      · rw [h0, Real.log_zero]; exact hl2.le
-      · refine Real.log_le_log (lt_of_le_of_ne (abs_nonneg _) (Ne.symm h0)) ?_
-        rw [abs_mul, abs_two]
-        nlinarith [Real.abs_sin_le_one w])
-  rw [intervalIntegral.integral_const, smul_eq_mul, show s + t - s = t by ring] at hm
-  linarith
 
 /-- 第 504 行「由 $\Lambda'\ge-\ell_2$」的中值不等式版：$s\in[\pi/4,\pi]$、$t\in[0,\pi/12]$ 时 $\Lambda(s)-\Lambda(s+t)\le\ell_2t$。
 区间跨过 $\pi$ 时在 $\pi$ 处拆成两段：$\Lambda$ 在 $\pi$ 处连续、不可导。 -/
