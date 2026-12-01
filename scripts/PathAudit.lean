@@ -458,6 +458,11 @@ def pathClaims : List Claim := [
   ⟨`LinearVolumeBound.deep_cusp_vol, `LinearVolumeBound.integral_Ioi_zPlus, "原稿第 782 行：$\\int_{z_+}^\\infty z^{-3}\\,dz=1/(2z_+^2)$（第二批转写）"⟩,
   ⟨`LinearVolumeBound.main_theorem, `LinearVolumeBound.GeomStandard.model_placement, "原稿第 597、601、607 行：轴对放置，取 $\\le$ 方向（标准事实）"⟩,
   -- 第三批内层断言：定理必须经过照原稿证明路径所用的给定
+  ⟨`LinearVolumeBound.KnotData.chain_structure, `LinearVolumeBound.GeomStandard.trans_disp, "原稿第 736 行：例外链无环由平移位移下界排除"⟩,
+  ⟨`LinearVolumeBound.KnotData.short_elements, `LinearVolumeBound.GeomStandard.trans_disp, "原稿第 720 行：排除 g 的二次以上幂"⟩,
+  ⟨`LinearVolumeBound.KnotData.core_ge_integral, `LinearVolumeBound.GeomStandard.trans_disp, "原稿第 720 行：近邻提升距离至少 L"⟩,
+  ⟨`LinearVolumeBound.KnotData.support_balls, `LinearVolumeBound.ConstructionFacts.noncompact_cell, "原稿第 718 行：非紧胞顶点落在球面上"⟩,
+  ⟨`LinearVolumeBound.KnotData.support_balls, `LinearVolumeBound.ConstructionFacts.chart_isometry, "原稿第 718 行：非紧胞顶点落在球面上"⟩,
   ⟨`LinearVolumeBound.KnotData.top_separated, `LinearVolumeBound.GeomStandard.other_top_height, "原稿第 704 行：顶层分离经内缩给定与高度 Lipschitz"⟩,
   ⟨`LinearVolumeBound.KnotData.top_separated, `LinearVolumeBound.GeomStandard.horo_lip, "原稿第 704 行：顶层分离经内缩给定与高度 Lipschitz"⟩,
   ⟨`LinearVolumeBound.KnotData.net_height_le_one, `LinearVolumeBound.ConstructionFacts.nontop_height, "原稿第 714、720 行：网点高度至多 1"⟩,

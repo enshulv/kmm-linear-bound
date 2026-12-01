@@ -9,7 +9,8 @@ public import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 
 原稿第 704 行（顶层极限球间距）、第 706 行（顶层网点个数的指数）、第 714 行（网的覆盖）、第 716、718 行（Delaunay 胞与支撑球）、
 第 782 行（深部不交）转写成定理。提升与图卡之间的桥接给定在 `ConstructionFacts`（`chart_isometry`、`chart_height`、`region_mem` 等），
-高度函数的几何在 `GeomStandard`（`horo_lip`、`other_top_height`）。陈述照 `KnotPremises.lean` 里的给定与定义；证明照草图，只用其中列出的给定。
+高度函数的几何在 `GeomStandard`（`horo_lip`、`other_top_height`）。陈述照 `KnotPremises.lean` 里的给定与定义；证明照草图，只用其中列出的给定。`delaunay_small` 非紧胞空性里「高度大于 $z_-$」
+一步直接由 `horo_lip` 推出，不经 `noncompact_ball` 的结论 (3)。
 -/
 
 @[expose] public section
