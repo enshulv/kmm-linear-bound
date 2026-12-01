@@ -126,7 +126,7 @@ theorem margulis_embedding (asr : AuthorAssertions D) (hP : D.hypM D.drillCount)
   exact lt_irrefl _ (lt_of_le_of_lt hmax (max_lt (hbound g hg) (hbound h hh)))
 
 /-- 原稿第 716 行括号：「取球心在平坦空圆心正上方高度 $z_+$ 处，结合前文覆盖估计即得半径小于 $s$ 且底端在 $z_-$ 以上的空球」。
-结论不依赖 $w_0$ 属于晶格，参数保留以表达球经过网点。本定理尚无引用处，不在主链上（`delaunay_small` 仍是作者字段）。 -/
+结论不依赖 $w_0$ 属于晶格，参数保留以表达球经过网点。本定理由 `KnotData.delaunay_small` 的非紧胞分支使用（结论 (1)(2)）。 -/
 theorem noncompact_ball (std : GeomStandard D) (c : D.Cusp)
     (hcov : D.planarCovSq c < 2 * zPlus * Real.cosh sepS - zPlus ^ 2 - 1)
     (wc w₀ : ℝ × ℝ) (_hw₀ : w₀ ∈ D.topLattice c)

@@ -6,6 +6,7 @@ public import LinearVolumeBound.StateSum
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import LinearVolumeBound.Section9Packing
 public import LinearVolumeBound.GeomStandardDefs
+public import LinearVolumeBound.KnotGenericDefs
 public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Geometry.Euclidean.Angle.Unoriented.Basic
 public import Mathlib.Data.Fintype.Pi
@@ -16,6 +17,8 @@ public import Mathlib.GroupTheory.GroupAction.FixedPoints
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import LinearVolumeBound.UpperHalfSpace
+public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
+public import Mathlib.Combinatorics.SimpleGraph.Acyclic
 
 /-!
 # 纽结数据与主定理的前提结构
@@ -60,11 +63,11 @@ public import LinearVolumeBound.UpperHalfSpace
 ## 约定值
 
 - `laurentEval` 用整数次幂 `t ^ k`，$t=0$ 时 $0^{k}$ 对负 $k$ 按约定取 $0$；本项目只在 $t=e^{i\phi}\ne0$ 处求值。
-- `excEdgeCount` 对有序对计数再除以 2，用自然数除法；距离对称（由 `GeomStandard.poincare_distance` 推出），
+- `excEdgeCount` 对有序对计数再除以 2，用自然数除法；邻点距离 `nbrDist` 是 `dist`，对称，
   有序对个数为偶数，不截断。
 - `jN 0` 与 `LLe` 里的 $2\pi/N$：$N=0$ 时 $2\pi i/0=0$、$2\pi/0=0$；命题 2.1 只对 $N\ge1$ 陈述，`LLe` 只看充分大的 $N$。
 - `stepH a 0 = 0`（除以 0）：所有用到 `stepH` 的陈述都要求 $r\ge3$ 或 $r$ 充分大。
-- `poincare_distance` 的根号：$\|x\|>1$ 时 `Real.sqrt` 对负数取 0、再除以 0 得 0；`nbr_norm` 给出 $\|x\|\le\tanh s<1$，
+- `GeomStandard.ball_dist` 与定理 `KnotData.poincare_distance` 的根号：$\|x\|>1$ 时 `Real.sqrt` 对负数取 0、再除以 0 得 0；`nbr_norm` 给出 $\|x\|\le\tanh s<1$，
   证明链只在这个范围里用它。
 - `nbrAngle` 遇零向量时 `InnerProductGeometry.angle` 取 $\pi/2$；`nbr_norm` 给出邻点坐标的模为正，证明链只在这时用它。
 - `topLattice` 与 `planar_cover` 里 $\lfloor H/a\rfloor=0$ 时除以 0；`reduced_basis` 与 `row_count_and_spacing`
@@ -267,14 +270,16 @@ structure KnotData where
   /-- $v$ 的有限邻点（固定 $v$ 的一个提升）。 -/
   Nbr : NetPt → Type
   [nbrFintype : ∀ v, Fintype (Nbr v)]
+  /-- 网点 $v$ 取定的提升 $\tilde v\in\mathbb H^3$。 -/
+  netBase : NetPt → HPt
+  /-- 邻点 $h$ 的提升（与邻点的 Poincaré 坐标 `nbrPos` 对应）。 -/
+  nbrPt : ∀ {v : NetPt}, Nbr v → HPt
   /-- 邻点在以 $v$ 为原点的 Poincaré 球模型里的坐标（原稿第 728 行的 $be$、$cf$）。 -/
   nbrPos : ∀ {v : NetPt}, Nbr v → EuclideanSpace ℝ (Fin 3)
-  /-- 两邻点的双曲距离。 -/
-  nbrDist : ∀ {v : NetPt}, Nbr v → Nbr v → ℝ
-  /-- 例外图（只连距离小于 $s$ 的点对）的连通分量个数。 -/
-  chainCount : NetPt → ℕ
-  /-- 各连通分量的点数。 -/
-  chainSize : ∀ v, Fin (chainCount v) → ℕ
+  /-- `ballCoord o x`：点 $x$ 在以 $o$ 为原点的 Poincaré 球模型里的坐标（原稿第 728 行「在以 $v$ 为原点的 Poincaré 球模型中」）。
+  取 Poincaré 球坐标是构造（邻点的坐标由 `ConstructionFacts.nbr_pos_coord` 给定），不是标准事实；标准事实 `ball_dist`、`ball_norm`、`ball_sphere`
+  只陈述球模型的公式。 -/
+  ballCoord : HPt → HPt → EuclideanSpace ℝ (Fin 3)
   /-- 两个角半径 $\alpha$ 的球冠在冠心角距 $\vartheta$ 时的重叠面积。 -/
   capOverlap : ℝ → ℝ
   /-- 冠心角距 $\vartheta$ 时，两球冠的交集（球面透镜）两个角点处各自的外转角。 -/
@@ -314,37 +319,72 @@ structure KnotData where
   complexityAlm : ℕ
   /-- $P$ 的理想剖分的最少四面体数。 -/
   minIdealTets : ℕ
-  /-- 「普适覆盖中不同顶层极限球间距至少为 $s$，极限球内部不交」（原稿第 704 行）。 -/
-  topSep : Prop
-  /-- 「网点的 $s$-球覆盖有限体积部分的紧部与高度带」（原稿第 714 行）。原文只断言紧部与高度带被覆盖；
-  深部（高度超过 $z_+$ 的尖点区域）只说最近网点必属本顶层，不说被覆盖。 -/
-  netCovers : Prop
-  /-- 「网导出等变 Delaunay 分解」（原稿第 716 行）。 -/
-  delaunayExists : Prop
-  /-- 「每个紧胞有半径不超过 $s$ 的空外接球；非紧胞下边界有半径小于 $s$ 且底端在 $z_-$ 以上的空球」（原稿第 716 行）。 -/
-  delaunaySmall : Prop
   /-- 「$P$ 不可约可定向」（原稿第 718 行）。 -/
   irredOrient : Prop
   /-- 「$\pi_1(P)$ 可左序」（原稿第 718 行）。 -/
   leftOrd : Prop
-  /-- 「混合剖分中每条有限边的两端点均共处于某颗半径至多为 $s$ 的空支撑球上」（原稿第 718 行）。 -/
-  supportBalls : Prop
-  /-- 「$P$ 中所有闭测地线长度均不小于 $L$」（原稿第 700 行）。 -/
-  systoleP : Prop
-  /-- 「在 $v$ 处位移小于 $s$ 的非平凡覆盖变换至多为本原元 $g$ 与 $g^{-1}$」（原稿第 720 行）。 -/
-  shortCyclic : Prop
-  /-- 「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交」（原稿第 782 行）。 -/
-  deepDisjoint : Prop
   /-- 「$M_i$ 是完备、可定向、有限体积的双曲三维流形」。 -/
   hypM : ℕ → Prop
-  /-- 「所造的网是有限 $s$-分离网」（原稿第 714 行）。 -/
-  netSeparated : Prop
   /-- 「骨架坍缩所得的多面体是 $P$ 的几乎单 spine，真顶点数为 `trueVerts`」（原稿第 768 行）。 -/
   isSpine : Prop
+  /-- 尖点 $c$ 的基准图卡：该尖点的一个顶层极限球放在 $\infty$，顶层高度为 $1$（上半空间模型）。 -/
+  cuspChart : Cusp → HPt → (ℝ × ℝ) × ℝ
+  /-- 基准极限球附近的区域，图卡在这里有效（桥接构造 `chart_isometry`）。 -/
+  cuspRegion : Cusp → Set HPt
+  /-- 尖点 $c$ 的高度函数：以该尖点的基准顶层极限球为准、在全空间有定义的上半空间高度（顶层为 $1$）。
+  它在 `cuspRegion c` 里就是图卡的高度坐标（`ConstructionFacts.chart_height`）。 -/
+  horoHeight : Cusp → HPt → ℝ
+  /-- 「距各顶层极限球至少为 $g=-\log z_-$ 的紧区域」的提升（原稿第 714 行）。 -/
+  compactLift : Set HPt
+  /-- 平移长 $\ell(g)$：$g\in\Gamma_P$ 的最小位移；抛物元为 $0$。 -/
+  transLen : Γ drillCount → ℝ
+  /-- 「$g$ 是抛物元」（不透明谓词）。 -/
+  IsParabolic : Γ drillCount → Prop
+  /-- 「$x$ 在双曲元 $g$ 的轴上」（不透明谓词）。 -/
+  OnAxis : Γ drillCount → HPt → Prop
+  /-- 商流形 $P$ 的 Delaunay 胞（按等变类取代表）。原稿的「非紧胞」是每个尖点一整个凸包；这里把这个凸包按多边形分块，
+  每块当作一个胞（建模选择，不改原稿的论证）。 -/
+  Cell : Type
+  [cellFintype : Fintype Cell]
+  /-- 胞是否紧（原稿第 716 行「紧胞」与「非紧胞」）。 -/
+  cellCompact : Cell → Prop
+  /-- 胞的空外接球球心。 -/
+  cellCenter : Cell → HPt
+  /-- 胞的空外接球半径。 -/
+  cellRad : Cell → ℝ
+  /-- 胞的顶点（落在外接球面上）。 -/
+  cellVert : Cell → Set HPt
+  /-- 商流形 $P$ 的测度空间（体积可加性用）。 -/
+  PSp : Type
+  [pMeas : MeasurableSpace PSp]
+  /-- $P$ 上的体积测度。 -/
+  volP : MeasureTheory.Measure PSp
+  /-- 投影 $\mathbb H^3\to P$。 -/
+  proj : HPt → PSp
+  /-- 核心区域 $D_v\cap B(v,L)$ 在 $P$ 里的像。 -/
+  coreRegion : NetPt → Set PSp
+  /-- 深部区域（高度超过 $z_+$ 的部分）在 $P$ 里的像。 -/
+  deepRegion : Cusp → Set PSp
+  /-- $\Omega_v(x)$：$D_v$ 在半径 $x$ 的球面上所占的立体角（原稿第 720 行）。 -/
+  solidAngle : NetPt → ℝ → ℝ
+  /-- 混合剖分的边。 -/
+  MEdge : Type
+  [medgeFintype : Fintype MEdge]
+  /-- 边的两个端点（有限网点或尖点的理想顶点）。 -/
+  edgeEnds : MEdge → (NetPt ⊕ Cusp) × (NetPt ⊕ Cusp)
+  /-- 四面体第 $i$ 条棱对应的混合剖分的边。 -/
+  tetEdgeM : Tet → Fin 6 → MEdge
+  /-- 选中的边集（原稿第 766 行的生成森林）。 -/
+  forest : Finset MEdge
+  /-- 四面体在第 $i$ 条棱处的二面角（原稿第 766 行）。 -/
+  dihedral : Tet → Fin 6 → ℝ
 
 attribute [instance] KnotData.cuspFintype KnotData.netFintype KnotData.nbrFintype KnotData.tetFintype
 
 attribute [instance] KnotData.edgeFintype KnotData.faceFintype
+
+attribute [instance] KnotData.cellFintype KnotData.medgeFintype
+attribute [instance] KnotData.pMeas
 
 attribute [instance] KnotData.hptMetric KnotData.Γgroup KnotData.Γact KnotData.Γiso KnotData.Γbdry
   KnotData.h1Add KnotData.h1Mod
@@ -430,10 +470,6 @@ theorem jNOf_anchor : jNOf (fun _ => Finsupp.single 1 1) 4 = Complex.I := by
 /-- 锚点：3 个点里 2 个取 `some`，计数为 2。 -/
 theorem topNumOf_anchor : topNumOf (![some (), none, some ()] : Fin 3 → Option Unit) = 2 := by
   decide
-
-/-- 锚点用的距离：$d(0,1)=d(1,0)=1/10$，其余不同点对为 $1$，对角为 $0$。 -/
-noncomputable def anchorDist (i j : Fin 3) : ℝ :=
-  if i = j then 0 else if (i : ℕ) + j = 1 then 1 / 10 else 1
 
 /-- 锚点：阈值 $1/2$ 下恰有一对例外点。 -/
 theorem excEdgeCountOf_anchor : excEdgeCountOf anchorDist (1 / 2) = 1 := by
@@ -543,6 +579,153 @@ noncomputable def waist : ℝ := waistOf (D.cusps D.drillCount)
 /-- 顶层网点个数 $b$。 -/
 def topNum : ℕ := topNumOf D.topCusp
 
+/-- 两个邻点的双曲距离（原稿第 728 行），取两个提升之间的距离。 -/
+noncomputable def nbrDist {v : D.NetPt} (h₁ h₂ : D.Nbr v) : ℝ := dist (D.nbrPt h₁) (D.nbrPt h₂)
+
+/-- 例外图：两个邻点距离严格小于 $s$ 时连边（原稿第 736 行）。 -/
+noncomputable def excGraph (v : D.NetPt) : SimpleGraph (D.Nbr v) := excGraphOf (fun h₁ h₂ : D.Nbr v => D.nbrDist h₁ h₂) sepS
+
+/-- 例外图的连通分量个数（原稿第 736 行「连续轨道链」的个数）。 -/
+noncomputable def chainCount (v : D.NetPt) : ℕ := chainCountOf (D.excGraph v)
+
+/-- 例外图第 $i$ 个连通分量的点数。 -/
+noncomputable def chainSize (v : D.NetPt) (i : Fin (D.chainCount v)) : ℕ := chainSizeOf (D.excGraph v) i
+
+/-- 网的提升：各网点提升在 $\Gamma_P$ 下的轨道之并（原稿第 714 行「网」）。 -/
+def NetLift : Set D.HPt := orbitUnionOf (fun (γ : D.ΓP) (x : D.HPt) => γ • x) D.netBase
+
+/-- 「$\Gamma_P$ 中在网的每个点处位移小于 $s$ 的非平凡元至多为本原元 $g$ 与 $g^{-1}$」（原稿第 720 行）。 -/
+def ShortCyclic : Prop :=
+  ShortCyclicOf (fun (g : D.ΓP) (x : D.HPt) => g • x) (fun x y : D.HPt => dist x y) D.NetLift D.IsParabolic sepS
+
+/-- 「每个邻点都落在某颗半径至多为 $s$ 的空支撑球上」（原稿第 718 行）。 -/
+def SupportBalls : Prop :=
+  SupportBallsOf (N := D.Nbr) (fun x y : D.HPt => dist x y) D.netBase (fun v (h : D.Nbr v) => D.nbrPt h) D.NetLift sepS
+
+/-- 「不同网点的提升，与任一覆盖变换的像，相距至少 $s$」（原稿第 714 行「$s$-分离网」）。 -/
+def NetSeparated : Prop :=
+  SeparatedOf (fun (γ : D.ΓP) (x : D.HPt) => γ • x) (fun x y : D.HPt => dist x y) D.netBase sepS
+
+/-- 「非平凡非抛物元的平移长至少为 $L$」（原稿第 700 行「闭测地线长度均不小于 $L$」）。 -/
+def Systole : Prop := SystoleOf D.IsParabolic D.transLen lenL
+
+/-- 尖点 $c$ 的深部：某个 $\Gamma_P$ 平移之后尖点 $c$ 的高度大于 $z_+$ 的点（原稿第 782 行）。 -/
+noncomputable def DeepLift (c : D.Cusp) : Set D.HPt := DeepLiftOf (fun (γ : D.ΓP) (x : D.HPt) => γ • x) (D.horoHeight c) zPlus
+
+/-- 「不在任何深部里的点，离某个网点的提升小于 $s$」（原稿第 714 行「紧部覆盖由网的极大性保证」，深部除外）。 -/
+def NetCovers : Prop :=
+  NetCoversOf D.NetLift (fun x => ∀ c : D.Cusp, x ∉ D.DeepLift c) (fun x y : D.HPt => dist x y) sepS
+
+/-- 「核心区域与深部在 $P$ 里的测度为零的交」（原稿第 782 行）。 -/
+def DeepDisjoint : Prop := NullInterOf D.volP D.coreRegion D.deepRegion
+
+/-- 尖点 $c$ 的基准顶层极限球面：尖点 $c$ 的高度为 $1$ 的点（整个极限球面）。 -/
+def TopSphere (c : D.Cusp) : Set D.HPt := {x | D.horoHeight c x = 1}
+
+/-- 「不同顶层极限球的提升之间距离至少为 $s$」（原稿第 704 行）。 -/
+def TopSep : Prop :=
+  SphereSepOf (fun (γ : D.ΓP) (x : D.HPt) => γ • x) D.TopSphere (fun x y : D.HPt => dist x y) sepS
+
+/-- DeBlois 给出的部分（原稿第 716 行「每个紧三维胞均有……空外接球（球内不含网点，胞顶点均在球面上）」）：
+紧胞的外接球内部不含网点提升，胞顶点是网点提升且在球面上。非紧胞的球由作者构造，见 `ConstructionFacts.noncompact_cell`。 -/
+def DelaunayExists : Prop :=
+  DelaunayExistsOf D.cellCompact D.cellCenter D.cellRad D.cellVert D.NetLift (fun x y : D.HPt => dist x y)
+
+/-- 原稿第 716 行的结论：紧胞的外接球半径不超过 $s$；非紧胞的球半径小于 $s$、底端（球心高度 $z_+$ 乘 $e^{-r}$）在 $z_-$ 以上，
+且内部不含网点提升。 -/
+def DelaunaySmall : Prop :=
+  DelaunaySmallOf D.cellCompact D.cellCenter D.cellRad D.NetLift (fun x y : D.HPt => dist x y) sepS zMinus zPlus
+
+/-! 刻画定理：每条把承重的 `KnotData` 层定义接回原稿的展开式。右端照原稿写出，证明是 `rfl` 或 `Iff.rfl`，
+所以定义被误改时这里编译失败；锚点只打在通用定义上，接线由这些定理钉住。 -/
+
+/-- 刻画定理（原稿第 714 行「网」）：网的提升是各网点提升在 $\Gamma_P$ 下的轨道之并。 -/
+theorem netLift_eq : D.NetLift = {x | ∃ (v : D.NetPt) (γ : D.ΓP), x = γ • D.netBase v} := rfl
+
+/-- 刻画定理（原稿第 782 行「深部」）：尖点 $c$ 的深部是某个 $\Gamma_P$ 平移之后该尖点高度大于 $z_+$ 的点。 -/
+theorem deepLift_eq (c : D.Cusp) : D.DeepLift c = {x | ∃ γ : D.ΓP, zPlus < D.horoHeight c (γ • x)} := rfl
+
+/-- 刻画定理（原稿第 704、706 行「顶层极限球」）：尖点 $c$ 的基准顶层极限球面是该尖点高度为 $1$ 的点。 -/
+theorem topSphere_eq (c : D.Cusp) : D.TopSphere c = {x | D.horoHeight c x = 1} := rfl
+
+/-- 刻画定理（原稿第 714 行「紧部覆盖由网的极大性保证」，深部除外）：不在任何深部里的点离某个网点提升小于 $s$。 -/
+theorem netCovers_iff : D.NetCovers ↔
+    ∀ x : D.HPt, (∀ c : D.Cusp, x ∉ D.DeepLift c) → ∃ y ∈ D.NetLift, dist x y < sepS :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 716 行）：每个紧胞的外接球内部不含网点提升，胞顶点是网点提升且在球面上。 -/
+theorem delaunayExists_iff : D.DelaunayExists ↔
+    ∀ t : D.Cell, D.cellCompact t →
+      (∀ y ∈ D.NetLift, D.cellRad t ≤ dist (D.cellCenter t) y) ∧
+        ∀ p ∈ D.cellVert t, p ∈ D.NetLift ∧ dist (D.cellCenter t) p = D.cellRad t :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 716 行）：紧胞半径不超过 $s$；非紧胞半径小于 $s$、底端 $z_+e^{-r}$ 严格高于 $z_-$、球内不含网点提升。 -/
+theorem delaunaySmall_iff : D.DelaunaySmall ↔
+    ∀ t : D.Cell, (D.cellCompact t → D.cellRad t ≤ sepS) ∧
+      (¬ D.cellCompact t → D.cellRad t < sepS ∧ zMinus < zPlus * Real.exp (-D.cellRad t) ∧
+        ∀ y ∈ D.NetLift, D.cellRad t ≤ dist (D.cellCenter t) y) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 736 行「例外图：两个邻点距离严格小于 $s$ 时连边」）：两个不同的邻点相邻，当且仅当它们的提升距离严格小于 $s$。 -/
+theorem excGraph_adj_iff (v : D.NetPt) (h₁ h₂ : D.Nbr v) : (D.excGraph v).Adj h₁ h₂ ↔
+    h₁ ≠ h₂ ∧ (dist (D.nbrPt h₁) (D.nbrPt h₂) < sepS ∨ dist (D.nbrPt h₂) (D.nbrPt h₁) < sepS) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 720 行）：网上每点处位移小于 $s$ 的非平凡元至多为一个非抛物元 $g$ 与 $g^{-1}$。 -/
+theorem shortCyclic_iff : D.ShortCyclic ↔
+    ∀ x ∈ D.NetLift, ∃ g : D.ΓP, (g ≠ 1 → ¬ D.IsParabolic g) ∧
+      ∀ h : D.ΓP, h ≠ 1 → dist (h • x) x < sepS → h = g ∨ h = g⁻¹ :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 718 行）：每个邻点都落在某颗半径至多为 $s$、内部不含网点提升的空球面上。 -/
+theorem supportBalls_iff : D.SupportBalls ↔
+    ∀ (v : D.NetPt) (h : D.Nbr v), ∃ (c : D.HPt) (ρ : ℝ), ρ ≤ sepS ∧
+      dist c (D.netBase v) = ρ ∧ dist c (D.nbrPt h) = ρ ∧ ∀ y ∈ D.NetLift, ρ ≤ dist c y :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 714 行「$s$-分离网」）：不同网点的提升，与任一覆盖变换的像，相距至少 $s$。 -/
+theorem netSeparated_iff : D.NetSeparated ↔
+    ∀ v w : D.NetPt, v ≠ w → ∀ γ : D.ΓP, sepS ≤ dist (D.netBase v) (γ • D.netBase w) :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 704 行）：不同顶层极限球的提升之间距离至少为 $s$。 -/
+theorem topSep_iff : D.TopSep ↔
+    ∀ (c c' : D.Cusp) (γ : D.ΓP), (fun x => γ • x) '' D.TopSphere c' ≠ D.TopSphere c →
+      ∀ x ∈ D.TopSphere c, ∀ y ∈ (fun x => γ • x) '' D.TopSphere c', sepS ≤ dist x y :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 782 行）：核心区域与深部在 $P$ 里的测度为零的交。 -/
+theorem deepDisjoint_iff : D.DeepDisjoint ↔
+    ∀ (v : D.NetPt) (c : D.Cusp), D.volP (D.coreRegion v ∩ D.deepRegion c) = 0 :=
+  Iff.rfl
+
+/-- 刻画定理（原稿第 700 行「闭测地线长度均不小于 $L$」）：非平凡非抛物元的平移长至少为 $L$。 -/
+theorem systole_iff : D.Systole ↔
+    ∀ g : D.ΓP, g ≠ 1 → ¬ D.IsParabolic g → lenL ≤ D.transLen g :=
+  Iff.rfl
+
+/-- 尖点 $c$ 的平移格：基 $(W,0)$、$(\tau,H)$（原稿第 706 行）。 -/
+noncomputable def cuspLat (c : D.Cusp) : AddSubgroup (ℝ × ℝ) := AddSubgroup.closure {(D.waist, 0), (D.latTau c, D.latH c)}
+
+/-- 四面体第 $i$ 条棱的两个角（编号）：$(0,1),(0,2),(0,3),(1,2),(1,3),(2,3)$。 -/
+def slotEnds : Fin 6 → Fin 4 × Fin 4 := ![(0, 1), (0, 2), (0, 3), (1, 2), (1, 3), (2, 3)]
+
+/-- 混合剖分的边是有限边：两端都是有限网点。 -/
+def IsFinEdge (e : D.MEdge) : Prop := (D.edgeEnds e).1.isLeft = true ∧ (D.edgeEnds e).2.isLeft = true
+
+open Classical in
+/-- 森林里的有限边（原稿第 766 行「其余 $m-b$ 个非顶层点……每点向低一层选一条有限边」）。 -/
+noncomputable def forestFin : Finset D.MEdge := D.forest.filter D.IsFinEdge
+
+/-- 四面体 $t$ 里被选中的有限棱，看成 $t$ 的四个角上的图。 -/
+def selGraph (t : D.Tet) : SimpleGraph (Fin 4) :=
+  SimpleGraph.fromRel fun a b => ∃ i, slotEnds i = (a, b) ∧ D.tetEdgeM t i ∈ D.forestFin
+
+open Classical in
+/-- 含选中边（有限或理想）的四面体（原稿第 766 行）。 -/
+noncomputable def killedTets : Finset D.Tet := Finset.univ.filter fun t => ∃ i, D.tetEdgeM t i ∈ D.forest
+
 /-- 两邻点方向的夹角 $\vartheta$。 -/
 noncomputable def nbrAngle {v : D.NetPt} (h₁ h₂ : D.Nbr v) : ℝ :=
   InnerProductGeometry.angle (D.nbrPos h₁) (D.nbrPos h₂)
@@ -570,6 +753,13 @@ noncomputable def topLattice (c : D.Cusp) : Set (ℝ × ℝ) :=
     (D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
         D.topShift c * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)),
       D.latH c / ((⌊D.latH c / latA⌋).toNat : ℝ))
+
+/-- 尖点 $c$ 的顶层超晶格，与 `topLattice` 同基：$(p,0)$、$((\tau+ip)/n,H/n)$（原稿第 706 行）。 -/
+noncomputable def superLat (c : D.Cusp) : AddSubgroup (ℝ × ℝ) :=
+  AddSubgroup.closure {(D.waist / 3, 0),
+    (D.latTau c / ((⌊D.latH c / latA⌋).toNat : ℝ) +
+        D.topShift c * (D.waist / 3 / ((⌊D.latH c / latA⌋).toNat : ℝ)),
+      D.latH c / ((⌊D.latH c / latA⌋).toNat : ℝ))}
 
 /-- 顶层网点的平面覆盖半径的平方（原稿第 706 至 709 行）。 -/
 noncomputable def planarCovSq (c : D.Cusp) : ℝ := covRadSq (D.topLattice c)
@@ -624,7 +814,7 @@ def SixjBoundAt (D : KnotData) (c : ℝ) (a : ℕ) (Ca ba : ℝ) (r₀ : ℕ) : 
 数据成立；透镜面积 $O$ 不在任何字段里，由 `lens_overlap` 推出。三角剖分以不透明谓词 `IsSphereTriangulation`、
 `IsTorusTriangulation` 代表，这里只写面数公式的一般形式，「链环是这样的三角剖分」是 `ConstructionFacts` 的字段。 -/
 
-open Pointwise in
+open Classical Pointwise in
 /-- 第 8、9 节用到的标准事实，连同第 9 节第一步钻孔与尖点计数、晶格与拓扑的标准事实。 -/
 structure GeomStandard (D : KnotData) : Prop where
   /-- 标准事实（平面晶格的覆盖半径）：以 $b_1,b_2$ 为基的平面晶格沿对角线 $b_1b_2$ 剖分成全等三角形，平面上每一点落在
@@ -676,12 +866,16 @@ structure GeomStandard (D : KnotData) : Prop where
   sphere_triangulation_faces : ∀ p f : ℕ, D.IsSphereTriangulation p f → f + 4 = 2 * p
   /-- 标准事实（Euler 公式的推论）：$p$ 个顶点的环面三角剖分有 $2p$ 个三角形。出处同上。 -/
   torus_triangulation_faces : ∀ p f : ℕ, D.IsTorusTriangulation p f → f = 2 * p
-  /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：
-  $\sinh(d/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，
-  第 4.5 节（节号待查）。 -/
-  poincare_distance : ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v),
-    Real.sinh (D.nbrDist h₁ h₂ / 2) =
-      ‖D.nbrPos h₁ - D.nbrPos h₂‖ / Real.sqrt ((1 - ‖D.nbrPos h₁‖ ^ 2) * (1 - ‖D.nbrPos h₂‖ ^ 2))
+  /-- 标准事实（Poincaré 球模型的距离公式，原稿第 728 行「结合 Poincaré 距离公式」）：以网点 $v$ 的提升 $\tilde v$ 为原点的
+  Poincaré 球坐标里，邻点提升 $x,y$ 满足 $\sinh(d(x,y)/2)=|x-y|/\sqrt{(1-|x|^2)(1-|y|^2)}$。本文用到的实例：只对 $o=\tilde v$、
+  $x,y$ 为邻点提升陈述；一般形式是 Poincaré 球模型的距离公式，对任意 $o,x,y$ 成立。球坐标的构造见 `ConstructionFacts.nbr_pos_coord`。
+  以 $P$ 双曲为条件（$P$ 双曲是本文推出的结论，不作无条件给定）。
+  出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，第 4.5 节（节号待查）。 -/
+  ball_dist : D.hypM D.drillCount → ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v),
+    Real.sinh (dist (D.nbrPt h₁) (D.nbrPt h₂) / 2) =
+      ‖D.ballCoord (D.netBase v) (D.nbrPt h₁) - D.ballCoord (D.netBase v) (D.nbrPt h₂)‖ /
+        Real.sqrt ((1 - ‖D.ballCoord (D.netBase v) (D.nbrPt h₁)‖ ^ 2) *
+          (1 - ‖D.ballCoord (D.netBase v) (D.nbrPt h₂)‖ ^ 2))
   /-- 标准事实（原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」的起点）：纽结外部有一个尖点。 -/
   cusps_zero : D.cusps 0 = 1
   /-- 标准事实（钻去一条简单闭测地线多一个尖点，原稿第 700 行）：$i<j$ 时钻孔一次，尖点数加一。 -/
@@ -741,6 +935,90 @@ structure GeomStandard (D : KnotData) : Prop where
   /-- 标准事实加构造（原稿第 782 行）：上半空间体积元 $dx\,dy\,dz/z^3$；深部是晶格基本域（面积 $WH$）乘 $(z_+,\infty)$。
   以 $P$ 双曲为条件（体积元 $dx\,dy\,dz/z^3$ 是 $P$ 的双曲体积元；$P$ 双曲是本文推出的结论，不作无条件给定）。 -/
   deep_vol : D.hypM D.drillCount → ∀ c : D.Cusp, D.deepVol c = D.waist * D.latH c * ∫ z in Set.Ioi zPlus, z ^ (-3 : ℝ)
+  /-- 标准事实（原稿第 728 行「$0<b\le c\le\tanh s$」的来源，Poincaré 球模型原点处的距离公式）：以网点 $v$ 的提升 $\tilde v$ 为原点的
+  Poincaré 球坐标里，邻点提升 $x$ 的欧氏模长是 $\tanh(d(\tilde v,x)/2)$。本文用到的实例：只对 $o=\tilde v$、$x$ 为邻点提升陈述；
+  一般形式是 Poincaré 球模型的距离公式，对任意 $o,x$ 成立。以 $P$ 双曲为条件。
+  出处：J. G. Ratcliffe, *Foundations of Hyperbolic Manifolds*，第 4.5 节（节号待查）。 -/
+  ball_norm : D.hypM D.drillCount → ∀ (v : D.NetPt) (h : D.Nbr v),
+    ‖D.ballCoord (D.netBase v) (D.nbrPt h)‖ = Real.tanh (dist (D.netBase v) (D.nbrPt h) / 2)
+  /-- 标准事实（原稿第 728 行「支撑 $v$ 与 $cf$ 的空球在该模型中为过原点的欧氏球」）：以网点 $v$ 的提升 $o=\tilde v$ 为原点，
+  以 $c$ 为心、半径 $\rho=d(c,o)$ 的双曲球是过原点的欧氏球，其直径向量 $w$ 满足 $|w|=\tanh\rho$；点 $x$ 在球内当且仅当
+  $|x|^2<x\cdot w$，在球面上当且仅当 $|x|^2=x\cdot w$。本文用到的实例：$o=\tilde v$，$c$ 任意，球内与球面的判别只对网的提升
+  $x\in$ `NetLift` 陈述；一般形式是 Poincaré 球模型的距离公式，对一切点成立。以 $P$ 双曲为条件。
+  出处：Ratcliffe，第 4.5 节（节号待查）。 -/
+  ball_sphere : D.hypM D.drillCount → ∀ (v : D.NetPt) (c : D.HPt), ∃ w : EuclideanSpace ℝ (Fin 3),
+    ‖w‖ = Real.tanh (dist c (D.netBase v)) ∧ ∀ x ∈ D.NetLift,
+      (dist c x < dist c (D.netBase v) ↔
+        ‖D.ballCoord (D.netBase v) x‖ ^ 2 < inner ℝ (D.ballCoord (D.netBase v) x) w) ∧
+      (dist c x = dist c (D.netBase v) ↔
+        ‖D.ballCoord (D.netBase v) x‖ ^ 2 = inner ℝ (D.ballCoord (D.netBase v) x) w)
+  /-- 标准事实（原稿第 736 行「相隔 $j$ 步的两点距离至少为 $|j|L$」的来源）：非平凡双曲元 $g$ 的 $k$ 次幂把任一点移动至少 $|k|\ell(g)$。
+  以 $P$ 双曲为条件。出处：Ratcliffe，第 5 章（节号待查）。 -/
+  trans_disp : D.hypM D.drillCount → ∀ (g : D.ΓP), g ≠ 1 → ¬ D.IsParabolic g → ∀ (x : D.HPt) (k : ℤ),
+    |(k : ℝ)| * D.transLen g ≤ dist x ((g ^ k) • x)
+  /-- 标准事实（原稿第 742 行「等号迫使 $w$ 落于 $g$ 轴上」）：$k\ne0$ 时，$g^k$ 对 $x$ 的位移恰为 $|k|\ell(g)$，则 $x$ 在 $g$ 的轴上。
+  以 $P$ 双曲为条件。出处：Ratcliffe，第 4.7 节（斜驶元的位移，节号待查）。 -/
+  trans_disp_eq : D.hypM D.drillCount → ∀ (g : D.ΓP), g ≠ 1 → ¬ D.IsParabolic g → ∀ (x : D.HPt) (k : ℤ), k ≠ 0 →
+    dist x ((g ^ k) • x) = |(k : ℝ)| * D.transLen g → D.OnAxis g x
+  /-- 标准事实（原稿第 742 行「$v$ 为 $w,g^8w$ 的中点 $g^4w$」，本文用到的实例）：$x$ 在 $g$ 的轴上时，$g^m$ 沿轴平移 $|m|\ell(g)$，
+  所以 $g^mx$ 是 $x$ 与 $g^{2m}x$ 的中点；双曲空间唯一测地，中点唯一：到两端距离都是 $|m|\ell(g)$ 的点只有 $g^mx$。
+  以 $P$ 双曲为条件。出处：Ratcliffe，第 1.4 节（唯一测地）与第 4.7 节（节号待查）。 -/
+  axis_midpoint : D.hypM D.drillCount → ∀ (g : D.ΓP), g ≠ 1 → ¬ D.IsParabolic g → ∀ x : D.HPt, D.OnAxis g x →
+    ∀ (m : ℤ) (y : D.HPt), dist x y = |(m : ℝ)| * D.transLen g → dist y ((g ^ (2 * m)) • x) = |(m : ℝ)| * D.transLen g →
+      y = (g ^ m) • x
+  /-- 标准事实（原稿第 720 行「若非平凡则必属同一双曲轴的循环稳定子」）：无挠离散群里非平凡非抛物元的中心化子是无穷循环群，
+  由一个非抛物元 $k$ 生成。以 $P$ 双曲为条件。出处待查（候选 Ratcliffe 第 5.5 节）。 -/
+  centralizer_cyclic : D.hypM D.drillCount → ∀ g : D.ΓP, g ≠ 1 → ¬ D.IsParabolic g →
+    ∃ k : D.ΓP, ¬ D.IsParabolic k ∧ ∀ h : D.ΓP, Commute g h → ∃ n : ℤ, h = k ^ n
+  /-- 标准事实（原稿第 726 行「改变该极限球的覆盖变换」的另一半：保持极限球面的非平凡元）：无挠离散群里保持一个极限球面的非平凡元
+  是抛物元。以 $P$ 双曲为条件。出处待查（候选 Ratcliffe 第 5.5 节）。 -/
+  stab_parabolic : D.hypM D.drillCount → ∀ (c : D.Cusp) (γ : D.ΓP), γ ≠ 1 →
+    (fun y => γ • y) '' D.TopSphere c = D.TopSphere c → D.IsParabolic γ
+  /-- 标准事实（原稿第 720 行「抛物元在高度 $z$ 处的位移」）：在尖点 $c$ 的图卡区域里作水平平移 $b$ 的元素 $p$，
+  在全空间是同一个上半空间平移，任一点 $y$ 处位移满足 $\cosh d(y,py)=1+|b|^2/(2z^2)$，$z$ 是 $y$ 的高度。
+  前件要求区域含开集：与平移在一个非空集上相同的等距，只有在开集上相同时才是这个平移。本文用到的实例：只对网的提升 $y\in$ `NetLift`
+  陈述。以 $P$ 双曲为条件。出处：Ratcliffe，第 4.5、5.5 节（节号待查）。 -/
+  para_disp : D.hypM D.drillCount → ∀ (c : D.Cusp) (p : D.ΓP) (b : ℝ × ℝ), (interior (D.cuspRegion c)).Nonempty →
+    (∀ x ∈ D.cuspRegion c, p • x ∈ D.cuspRegion c ∧
+      D.cuspChart c (p • x) = (((D.cuspChart c x).1.1 + b.1, (D.cuspChart c x).1.2 + b.2), (D.cuspChart c x).2)) →
+    ∀ y ∈ D.NetLift, Real.cosh (dist y (p • y)) = 1 + (b.1 ^ 2 + b.2 ^ 2) / (2 * D.horoHeight c y ^ 2)
+  /-- 标准事实（上半空间里高度的对数是 $1$-Lipschitz 函数，即 Busemann 函数的 Lipschitz 性；同 `log_ratio_le_uhsDist`）：
+  距离小于 $1$ 的两点，高度之比的对数绝对值不超过距离。以 $P$ 双曲为条件。出处：Ratcliffe，第 4.6 节（节号待查）。 -/
+  horo_lip : D.hypM D.drillCount → ∀ (c : D.Cusp) (x y : D.HPt), dist x y < 1 →
+    |Real.log (D.horoHeight c x / D.horoHeight c y)| ≤ dist x y
+  /-- 标准事实加作者推理（原稿第 704 行「因 $We^{s/2}$ 在两种情形下分别为 $1$ 与 $16/15\le2/\sqrt3$，所选截面（称顶层）界定的
+  极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」）：腰长 $We^{s/2}$ 的截面可同时嵌入时，不同于基准顶层极限球面的
+  顶层极限球面上的点，在尖点 $c$ 的高度不超过 $e^{-s}$。从「外扩 $s/2$ 仍嵌入」到「内缩后间距至少为 $s$」这一步（腰长随高度
+  反比缩放，外扩 $s/2$ 的极限球高度为 $e^{-s/2}$）是作者的推理，原文没有写出，这里与极限球几何一并给定。以 $P$ 双曲为条件。
+  出处：极限球几何，Ratcliffe 第 4.6 节（节号待查）。 -/
+  other_top_height : D.hypM D.drillCount → D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) →
+    ∀ (c c' : D.Cusp) (γ : D.ΓP), (fun y => γ • y) '' D.TopSphere c' ≠ D.TopSphere c →
+      ∀ y ∈ (fun y => γ • y) '' D.TopSphere c', D.horoHeight c y ≤ Real.exp (-sepS)
+  /-- 标准事实（极坐标体积公式，原稿第 720 行「核心体积」）：$\operatorname{Vol}(D_v\cap B(v,L))=\int_0^L\Omega_v(x)\sinh^2x\,dx$。
+  以 $P$ 双曲为条件。出处：Ratcliffe，第 6 章（节号待查）。 -/
+  core_polar : D.hypM D.drillCount → ∀ v : D.NetPt,
+    D.coreVol v = ∫ x in (0 : ℝ)..lenL, D.solidAngle v x * Real.sinh x ^ 2
+  /-- 标准事实（原稿第 720 行「在距心 $x\ge L/2$ 的球面上，单球缺所占立体角至多为 $2\pi(1-\tanh(L/2)/\tanh x)$」所用的球缺公式）：
+  半径 $x$ 的球面上离网点提升 $t$ 比离 $v$ 更近的点满足 $d(v,t)<2x$；每个这样的 $t$ 切去立体角
+  $2\pi(1-\tanh(d(v,t)/2)/\tanh x)$ 的球缺（直角三角形 $\cos A=\tanh b/\tanh c$）。所以有限点集 $T$ 包含所有 $d(v,t)<2x$ 的网点提升
+  （$v$ 本身除外）时，$\Omega_v(x)\ge4\pi-\sum_{t\in T}2\pi\max\bigl(0,1-\tanh(d(v,t)/2)/\tanh x\bigr)$；截在 $0$ 以后 $T$ 多含点只让下界变弱。
+  「$T$ 含所有近的网点」是对原文「至多被两个球缺切去」的具体化，「只有 $g^{\pm1}v$ 切到」留给定理去证。以 $P$ 双曲为条件。
+  出处：双曲截面立体角公式，Ratcliffe 第 4 章（节号待查）。 -/
+  solid_angle_bound : D.hypM D.drillCount → ∀ (v : D.NetPt) (x : ℝ), 0 < x → x ≤ lenL → ∀ T : Finset D.HPt,
+    (∀ y ∈ D.NetLift, y ≠ D.netBase v → dist (D.netBase v) y < 2 * x → y ∈ T) →
+    4 * π - ∑ t ∈ T, 2 * π * max 0 (1 - Real.tanh (dist (D.netBase v) t / 2) / Real.tanh x) ≤ D.solidAngle v x
+  /-- 标准事实（立体角不超过整个球面，原稿第 726 行「整球」）：$\Omega_v(x)\le4\pi$。以 $P$ 双曲为条件。出处：同上。 -/
+  solid_angle_le : D.hypM D.drillCount → ∀ (v : D.NetPt) (x : ℝ), 0 < x → D.solidAngle v x ≤ 4 * π
+  /-- 标准事实（极坐标积分的被积函数可积，原稿第 720 行「对体积元 $\sinh^2x\,dx\,d\omega$ 积分」）。以 $P$ 双曲为条件。出处：同上。 -/
+  solid_angle_integrable : D.hypM D.drillCount → ∀ v : D.NetPt,
+    IntervalIntegrable (fun x => D.solidAngle v x * Real.sinh x ^ 2) MeasureTheory.volume 0 lenL
+  /-- 标准事实（商映射，原稿第 782 行「深部与核心球内部不交」所用的投影性质）：两点投影相同当且仅当它们在同一 $\Gamma_P$ 轨道里。
+  以 $P$ 双曲为条件。出处：覆盖空间理论（节号待查）。 -/
+  proj_eq_iff : D.hypM D.drillCount → ∀ x y : D.HPt, D.proj x = D.proj y ↔ ∃ γ : D.ΓP, γ • x = y
+  /-- 标准事实（原稿第 766 行「总和为 $2\pi$」）：几何剖分里绕一条有限边的四面体二面角之和为 $2\pi$。以 $P$ 双曲为条件。
+  出处：Thurston 讲义第 4 章（剖分的粘合条件，节号待查）。 -/
+  dihedral_sum : D.hypM D.drillCount → ∀ e : D.MEdge, D.IsFinEdge e →
+    ∑ x ∈ Finset.univ.filter (fun x : D.Tet × Fin 6 => D.tetEdgeM x.1 x.2 = e), D.dihedral x.1 x.2 = 2 * π
 
 /-- 原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」：由 `cusps_zero` 与 `cusps_drill` 归纳得出。 -/
 theorem GeomStandard.cusps_succ {D : KnotData} (std : GeomStandard D) :
@@ -848,7 +1126,7 @@ structure GeomLiterature (D : KnotData) : Prop where
   adams : ∀ i ≤ D.drillCount, D.hypM i → (D.cusps i : ℝ) * v3 ≤ D.vol i
   /-- DeBlois（原稿 [4] Math. Proc. Cambridge Philos. Soc. 2018，定理 6.23、推论 6.26；原稿第 716 行）：
   双曲流形里的有限分离网导出等变 Delaunay 分解。 -/
-  deBlois : D.hypM D.drillCount → D.netSeparated → D.delaunayExists
+  deBlois : D.hypM D.drillCount → D.NetSeparated → D.DelaunayExists
   /-- Boyer–Rolfsen–Wiest（原稿 [3] Ann. Inst. Fourier 2005，arXiv 版定理 1.1(1) 及其后一段；原稿第 718 行）：
   紧、连通、$P^2$-不可约且 $b_1>0$ 的三维流形的基本群可左序。可定向且不可约蕴含 $P^2$-不可约。$P$ 不紧，
   用于 $P$ 时换成它的紧核（与 $P$ 同伦等价，基本群相同）。 -/
@@ -888,7 +1166,7 @@ structure TheoremPremises (D : KnotData) : Prop where
   /-- 定理的前提「$K$ 是双曲纽结」（原稿第 29 行）：$M_0=S^3\setminus K$ 是完备有限体积双曲流形。 -/
   knot_hyperbolic : D.hypM 0
 
-open Classical in
+open Classical Pointwise in
 /-- 构造：作者对钻孔、网、剖分、骨架的构造按定义满足的性质。构造的存在由 `KnotData` 的数据预设：钻孔的终止性由
 `drillCount` 预设（见文件头「两处建模预设」）；网点、四面体与骨架由 `KnotData` 的数据表示，下面的字段只给出构造满足的性质。
 每个字段的注释写原稿哪一句是它的构造定义。 -/
@@ -898,14 +1176,17 @@ structure ConstructionFacts (D : KnotData) : Prop where
   /-- 原稿第 674、700 行（构造）：「只要当前流形存在长度小于 $L$ 的闭测地线便重复钻孔」，每次钻去最短的本原闭测地线。 -/
   drilled_length : ∀ i < D.drillCount, 0 < D.len i ∧ D.len i < lenL
   /-- 原稿第 700 行（构造的终止条件）：「$P$ 中所有闭测地线长度均不小于 $L$」。 -/
-  final_systole : D.systoleP
+  final_systole : D.Systole
   /-- 建模胶水：`Cusp` 的元素个数等于 $P$ 的尖点数 $j+1$（原稿第 700 行「经 $j$ 次后流形有 $j+1$ 个尖点」）。 -/
   card_cusp : Fintype.card D.Cusp = D.cusps D.drillCount
   /-- 原稿第 714 行（构造）：「逐点添加距已有商流形网点至少为 $s$ 的点直至极大，得有限 $s$-分离网」。 -/
-  net_separated : D.netSeparated
-  /-- 原稿第 718 行（构造）：「由此得到……每条有限边的两端点均共处于某颗半径至多为 $s$ 的空支撑球上」。推理只有一步：
-  取锥只在同一个 Delaunay 胞的顶点之间连边，球半径至多为 $s$ 由 `delaunaySmall` 给出。 -/
-  support_balls : D.leftOrd → D.delaunaySmall → D.supportBalls
+  net_separated : D.NetSeparated
+  /-- 原稿第 718 行（构造）：「按此序从各紧胞及多边形的最小顶点向不含该顶点的面递归取锥……由此得到兼含有限顶点与理想顶点的
+  混合剖分」：取锥只在同一个 Delaunay 胞的顶点之间连边，不添新顶点，所以 $v$ 与它的每个有限邻点（的某个共同平移像）同是某个
+  代表胞的顶点；平移 $\gamma$ 是剖分的等变性。取锥用到网点提升的全序，所以以 $\pi_1(P)$ 可左序为条件。
+  「每条有限边的两端点均共处于某颗半径至多为 $s$ 的空支撑球上」由此推出，见定理 `KnotData.support_balls`。 -/
+  nbr_in_cell : D.leftOrd → ∀ (v : D.NetPt) (h : D.Nbr v), ∃ (t : D.Cell) (γ : D.ΓP),
+    γ • D.netBase v ∈ D.cellVert t ∧ γ • D.nbrPt h ∈ D.cellVert t
   /-- 原稿第 760 行「非顶层点 $v$ 的球面链环」（构造加标准事实）：有限网点 $v$ 的链环是二维球面的三角剖分，
   三角形就是落在 $v$ 的四面体角。 -/
   link_is_sphere : ∀ v : D.NetPt, D.IsSphereTriangulation (D.linkVerts v) (D.linkTris v)
@@ -925,9 +1206,95 @@ structure ConstructionFacts (D : KnotData) : Prop where
   spine_complexity : D.isSpine → D.complexityAlm ≤ D.trueVerts
   /-- 原稿第 597 行「两共轭螺旋元」（构造）：两条提升轴是同一条测地线的提升，$Y$ 与 $X$ 共轭。 -/
   pair_conj : ∀ i < D.drillCount, ∀ pr : D.LiftPair i, ∃ γ : D.Γ i, D.pairG₂ pr = γ * D.pairG₁ pr * γ⁻¹
-  /-- 原稿第 706 行「每个尖点商截面含 $3n$ 个网点」（构造，原稿没写理由）：$n=\lfloor H/a\rfloor$；这些点就是该尖点的顶层网点。 -/
-  top_count : ∀ c : D.Cusp, D.topCount c = 3 * (⌊D.latH c / latA⌋).toNat ∧
+  /-- 原稿第 706 行「构造超晶格基……每个尖点商截面含 $3n$ 个网点」（构造）：尖点 $c$ 的顶层网点与「超晶格模尖点平移格」一一对应，
+  个数是指数 $[\text{superLat}:\text{cuspLat}]$；这些点就是该尖点的顶层网点。指数等于 $3n$ 由定理 `KnotData.top_index` 推出。 -/
+  top_count : ∀ c : D.Cusp, D.topCount c = (D.cuspLat c).relIndex (D.superLat c) ∧
     (Finset.univ.filter fun v : D.NetPt => D.topCusp v = some c).card = D.topCount c
+  /-- 原稿第 728 行「$0<b$」（构造）：邻点的提升与网点的提升不同，距离为正。 -/
+  nbr_pos : ∀ (v : D.NetPt) (h : D.Nbr v), 0 < dist (D.netBase v) (D.nbrPt h)
+  /-- 原稿第 718、728 行（构造）：「$v$ 的全体有限邻点」是剖分里与 $v$ 相邻的网点提升，属于网。 -/
+  nbr_mem : ∀ (v : D.NetPt) (h : D.Nbr v), D.nbrPt h ∈ D.NetLift
+  /-- 原稿第 718、728 行（构造）：不同的邻点是不同的网点提升。 -/
+  nbr_inj : ∀ v : D.NetPt, Function.Injective fun h : D.Nbr v => D.nbrPt h
+  /-- 原稿第 728 行「在以 $v$ 为原点的 Poincaré 球模型中记两点为 $be,cf$」（构造）：邻点坐标就是邻点提升在以 $v$ 的提升为原点的
+  Poincaré 球坐标。球模型的距离公式是标准事实 `GeomStandard.ball_dist`、`ball_norm`、`ball_sphere`。 -/
+  nbr_pos_coord : ∀ (v : D.NetPt) (h : D.Nbr v), D.nbrPos h = D.ballCoord (D.netBase v) (D.nbrPt h)
+  /-- 桥接（构造）：尖点基准区域里距离小于 $1$、或图卡里上半空间距离小于 $1$ 的两点，距离等于它们在图卡里的上半空间距离。
+  原稿第 714 行的顶层高度带在上半空间模型里计算，这条把它接回提升。图卡在区域里是上半空间坐标，两个方向都成立。 -/
+  chart_isometry : ∀ (c : D.Cusp) (x y : D.HPt), x ∈ D.cuspRegion c → y ∈ D.cuspRegion c →
+    (dist x y < 1 ∨ uhsDist (D.cuspChart c x) (D.cuspChart c y) < 1) →
+    dist x y = uhsDist (D.cuspChart c x) (D.cuspChart c y)
+  /-- 桥接（构造，原稿第 706 行「将顶层置于高度 $1$」）：高度函数取正值（上半空间的高度坐标）。 -/
+  horo_pos : ∀ (c : D.Cusp) (x : D.HPt), 0 < D.horoHeight c x
+  /-- 桥接（构造）：在基准区域里，图卡的高度坐标就是高度函数。 -/
+  chart_height : ∀ (c : D.Cusp) (x : D.HPt), x ∈ D.cuspRegion c → (D.cuspChart c x).2 = D.horoHeight c x
+  /-- 桥接（构造，区域的选取）：基准区域包含高度大于 $z_-e^{-1}$ 的全部点，所以包含整个深部、整个顶层极限球面，以及高度不低于
+  $z_-$ 的点的 $1$-邻域（高度对数 $1$-Lipschitz，`GeomStandard.horo_lip`）。 -/
+  region_mem : ∀ (c : D.Cusp) (x : D.HPt), zMinus * Real.exp (-1) < D.horoHeight c x → x ∈ D.cuspRegion c
+  /-- 原稿第 714 行（构造）：「在距各顶层极限球至少为 $g$ 的紧区域中」：任一点要么在紧区域的提升里，要么某个平移之后离某个
+  顶层极限球不到 $g$，即该尖点的高度不低于 $e^{-g}=z_-$。 -/
+  region_decomp : ∀ x : D.HPt, x ∈ D.compactLift ∨ ∃ (c : D.Cusp) (γ : D.ΓP), zMinus ≤ D.horoHeight c (γ • x)
+  /-- 原稿第 714 行（构造）：「逐点添加距已有商流形网点至少为 $s$ 的点直至极大」：紧区域里每一点离某个网点提升小于 $s$
+  （否则还能再添一点）。 -/
+  compact_maximal : ∀ x ∈ D.compactLift, ∃ y ∈ D.NetLift, dist x y < sepS
+  /-- 原稿第 706 行（构造）：「将顶层置于高度 $1$」：顶层网点的提升落在所属尖点的基准顶层极限球面上。 -/
+  top_on_sphere : ∀ (v : D.NetPt) (c : D.Cusp), D.topCusp v = some c → D.netBase v ∈ D.TopSphere c
+  /-- 原稿第 706 行（构造）：顶层网点就是超晶格：基准顶层极限球面上的网点提升，图卡像的水平坐标正好组成 `topLattice c`。 -/
+  top_lattice_lift : ∀ (c : D.Cusp) (w : ℝ × ℝ), w ∈ D.topLattice c ↔
+    ∃ y ∈ D.NetLift, y ∈ D.TopSphere c ∧ (D.cuspChart c y).1 = w
+  /-- 原稿第 714、716 行（构造）：非顶层网点取在距各顶层极限球至少为 $g$ 的紧区域里，所以它的每个提升在每个尖点的高度都
+  不超过 $e^{-g}=z_-$。 -/
+  nontop_height : ∀ v : D.NetPt, (D.topCusp v).isNone → ∀ (γ : D.ΓP) (c : D.Cusp),
+    D.horoHeight c (γ • D.netBase v) ≤ zMinus
+  /-- 原稿第 702、706 行（构造）：「腰长（截面环面上最短非平凡平坦闭测地线长）」与图卡的选取：每个非平凡抛物元共轭到某个尖点
+  的稳定子里，在该尖点的图卡区域里是平坦晶格的平移 $b$，$|b|$ 不小于腰长 $W$。「抛物子群都共轭到尖点子群」是标准事实
+  （出处待查，候选 Ratcliffe 第 12 章），在这里与图卡的构造一并给定。 -/
+  para_conj : ∀ g : D.ΓP, D.IsParabolic g → g ≠ 1 → ∃ (c : D.Cusp) (γ : D.ΓP) (b : ℝ × ℝ),
+    D.waist ^ 2 ≤ b.1 ^ 2 + b.2 ^ 2 ∧ (D.cuspRegion c).Nonempty ∧ ∀ x ∈ D.cuspRegion c,
+      (γ⁻¹ * g * γ) • x ∈ D.cuspRegion c ∧
+      D.cuspChart c ((γ⁻¹ * g * γ) • x) =
+        (((D.cuspChart c x).1.1 + b.1, (D.cuspChart c x).1.2 + b.2), (D.cuspChart c x).2)
+  /-- 原稿第 782 行（构造）：核心区域落在网点提升的闭 $L$-球的投影里。 -/
+  core_in_ball : ∀ v : D.NetPt, D.coreRegion v ⊆ D.proj '' Metric.closedBall (D.netBase v) lenL
+  /-- 原稿第 782 行（构造）：深部区域是深部提升的投影。 -/
+  deep_proj : ∀ c : D.Cusp, D.deepRegion c = D.proj '' D.DeepLift c
+  /-- 构造（测度）：核心区域的体积测度等于 $\operatorname{Vol}(D_v\cap B(v,L))$（原稿第 720 行）。 -/
+  core_measure : ∀ v : D.NetPt, D.volP (D.coreRegion v) = ENNReal.ofReal (D.coreVol v)
+  /-- 构造（测度）：深部区域的体积测度等于 $\mathrm{deepVol}$（原稿第 782 行）。 -/
+  deep_measure : ∀ c : D.Cusp, D.volP (D.deepRegion c) = ENNReal.ofReal (D.deepVol c)
+  /-- 构造（测度）：$P$ 的全体积等于 $\mathrm{vol}\,P$（原稿第 784 行）。 -/
+  vol_measure : D.volP Set.univ = ENNReal.ofReal (D.vol D.drillCount)
+  /-- 构造（Dirichlet 胞）：不同网点的核心区域测度为零地不交（原稿第 784 行「不同 Dirichlet 胞两两内部不交」）。 -/
+  core_ae_disjoint : ∀ v w : D.NetPt, v ≠ w → D.volP (D.coreRegion v ∩ D.coreRegion w) = 0
+  /-- 构造（测度，原稿第 784 行）：核心区域可测（零测意义下）。 -/
+  core_meas : ∀ v : D.NetPt, MeasureTheory.NullMeasurableSet (D.coreRegion v) D.volP
+  /-- 构造（测度，原稿第 784 行）：深部区域可测（零测意义下）。 -/
+  deep_meas : ∀ c : D.Cusp, MeasureTheory.NullMeasurableSet (D.deepRegion c) D.volP
+  /-- 构造（原稿第 784 行「各深尖点两两内部不交」）：不同尖点的深部测度为零地不交。 -/
+  deep_ae_disjoint : ∀ c c' : D.Cusp, c ≠ c' → D.volP (D.deepRegion c ∩ D.deepRegion c') = 0
+  /-- 原稿第 716 行（构造）：「非紧胞为尖点顶层网点的闭凸包，下边界为平坦 Delaunay 多边形（取球心在平坦空圆心正上方高度 $z_+$ 处……）」：
+  非紧胞的球是作者在尖点 $c$ 的图卡里造的。球心在区域里、图卡坐标为 $(w_c,z_+)$，$w_c$ 是顶层晶格的平坦空圆圆心（晶格点 $w_0$ 是
+  离它最近的晶格点之一）；半径是到 $(w_0,1)$ 的上半空间距离；胞顶点是基准顶层极限球面上的网点提升，落在同一平坦圆上。
+  球的空性、「半径小于 $s$ 且底端在 $z_-$ 以上」是作者由此推出的，写成定理 `KnotData.delaunay_small`。
+  「下边界为平坦 Delaunay 多边形、顶点在同一平坦圆上」是作者断言，原文未论证；在真实几何里成立（顶层点是最高的网点，
+  顶层点凸包的下表面即平坦 Delaunay 多边形）。 -/
+  noncompact_cell : ∀ t : D.Cell, ¬ D.cellCompact t → ∃ (c : D.Cusp) (wc w₀ : ℝ × ℝ),
+    w₀ ∈ D.topLattice c ∧
+    (∀ w ∈ D.topLattice c, (w₀.1 - wc.1) ^ 2 + (w₀.2 - wc.2) ^ 2 ≤ (w.1 - wc.1) ^ 2 + (w.2 - wc.2) ^ 2) ∧
+    D.cellCenter t ∈ D.cuspRegion c ∧ D.cuspChart c (D.cellCenter t) = (wc, zPlus) ∧
+    D.cellRad t = uhsDist (wc, zPlus) (w₀, 1) ∧
+    ∀ p ∈ D.cellVert t, p ∈ D.NetLift ∧ p ∈ D.TopSphere c ∧
+      ((D.cuspChart c p).1.1 - wc.1) ^ 2 + ((D.cuspChart c p).1.2 - wc.2) ^ 2 = (w₀.1 - wc.1) ^ 2 + (w₀.2 - wc.2) ^ 2
+  /-- 原稿第 766 行（构造）：「其余 $m-b$ 个非顶层点……每点向低一层选一条有限边，所得 $m-b$ 条有限边」。 -/
+  forest_fin_card : D.forestFin.card = Fintype.card D.NetPt - D.topNum
+  /-- 原稿第 766 行（构造）：「每条边的入射四面体均为全有限片」。 -/
+  forest_fin_finite_tets : ∀ (t : D.Tet) (i : Fin 6), D.tetEdgeM t i ∈ D.forestFin → D.idealCorners t = 0
+  /-- 原稿第 766 行（构造）：「先将每个顶层点沿一条理想边连向对应尖点……全部 $2b$ 个含理想点的四面体亦含选中理想边」：
+  含理想顶点的四面体底面三个顶层点各自的理想边就是这个四面体的棱，其中有选中的。 -/
+  ideal_tet_selected : ∀ t : D.Tet, D.idealCorners t = 1 → ∃ i, D.tetEdgeM t i ∈ D.forest
+  /-- 原稿第 766 行（构造）：「所得 $m-b$ 条有限边无环」，提升到普适覆盖仍无环，提升四面体的四个角互不相同，
+  所以一个四面体里被选中的有限棱在它的四个角上组成无环图（「单个提升四面体至多含 $3$ 条无环选边」所用的无环）。 -/
+  forest_lift_acyclic : ∀ t : D.Tet, (D.selGraph t).IsAcyclic
 
 /-- 作者断言：作者写了结论、没写理由，又不是教科书结果。本形式化照作者的结论使用，不机器验证。 -/
 structure AuthorAssertions (D : KnotData) : Prop where
@@ -949,6 +1316,18 @@ structure AuthorAssertions (D : KnotData) : Prop where
   未嵌入时存在 $|lm|<1$ 的抛物对，它生成离散非初等群。它与 `jorgensen_ineq` 合起来逻辑等价于 `cuspEmbeds 1`，
   机器检验到的只有迹恒等式 `jorgComm_trace` 与由它推出矛盾的那一步。以 $P$ 双曲为条件。出处待查。 -/
   jorgensen_pair : D.hypM D.drillCount → ¬ D.cuspEmbeds 1 → ∃ l m : ℂ, ‖l * m‖ < 1 ∧ D.JorgDisc l m
+  /-- 作者断言（原稿第 714 行括号）：「对深度超过 $z_+$ 的尖点区域，最近网点必属本顶层且位于同一平坦圆上（在双曲空间中共面，
+  不张成紧三维胞）」。给定比原文多走一步：紧胞的顶点就是它外接球心的最近网点（外接球内部不含网点、顶点在球面上），
+  所以球心若在深部，紧胞的顶点共面，不张成紧三维胞；于是紧胞的外接球心不在深部。原文只给了结论，没有写出推导。
+  以 $P$ 双曲为条件。出处：作者，待查。 -/
+  delaunay_center_not_deep : D.hypM D.drillCount → ∀ t : D.Cell, D.cellCompact t → ∀ c : D.Cusp,
+    D.cellCenter t ∉ D.DeepLift c
+  /-- 作者断言（原稿第 766 行「围绕任一有限边的非退化提升四面体二面角严格小于 $\pi$」）：「非退化」是作者的断言，
+  非退化四面体二面角小于 $\pi$ 是标准事实，两者合在一起给定。以 $P$ 双曲为条件（二面角是双曲几何里的量，标准事实的前提）。 -/
+  dihedral_lt_pi : D.hypM D.drillCount → ∀ (t : D.Tet) (i : Fin 6), D.IsFinEdge (D.tetEdgeM t i) → D.dihedral t i < π
+  /-- 作者断言（原稿第 768 行「每个含选边的四面体对应的骨架顶点因链环缺棱而不再为真顶点」）：对偶骨架的顶点对应四面体，
+  含选边的四面体不再是真顶点，所以真顶点数加含选边的四面体数不超过四面体总数 $M$。原文只写了「因链环缺棱」。 -/
+  collapse_kills : D.trueVerts + D.killedTets.card ≤ D.mixedTetra
 
 open Classical in
 /-- 作者写了论证、本项目尚未转写的断言（第 8、9 节）。与之对应的构造、作者断言、标准事实分别在 `ConstructionFacts`、
@@ -961,63 +1340,14 @@ structure GeomAuthor (D : KnotData) : Prop where
   drill_volume_increment : ∀ i < D.drillCount, 531 / 1000 < D.tube i → ∀ z₀ : ℝ,
     Real.sqrt (Real.sqrt 5 - 2) ≤ z₀ → z₀ ≤ 1 → hkB z₀ = 2 * π * D.len i →
       D.vol (i + 1) - D.vol i ≤ tubeK / 4 * ∫ z in z₀..1, hkN z / hkD z
-  /-- 原稿第 704 行：「因 $We^{s/2}$……所选截面（称顶层）界定的极限球内部不交，且普适覆盖中不同顶层极限球间距至少为 $s$」。 -/
-  top_separated : D.cuspEmbeds (D.waist * Real.exp (sepS / 2)) → D.topSep
-  /-- 原稿第 714 行：「而紧部覆盖由网的极大性保证。对深度超过 $z_+$ 的尖点区域，最近网点必属本顶层」。 -/
-  net_covers : D.BandCovered → D.netCovers
-  /-- 原稿第 716 行：「每个紧三维胞均有半径不超过 $s$ 的空外接球……非紧胞……（取球心在平坦空圆心正上方高度 $z_+$ 处，
-  结合前文覆盖估计即得半径小于 $s$ 且底端在 $z_-$ 以上的空球）」。 -/
-  delaunay_small : D.netCovers → D.delaunayExists →
-    (∀ c : D.Cusp, D.planarCovSq c < 2 * zPlus * Real.cosh sepS - zPlus ^ 2 - 1) → D.delaunaySmall
-  /-- 原稿第 720 行：「任一抛物元在高度不超过 $1$ 的网点处位移亦至少为 $s$（因 $W\ge a$）……在 $v$ 处位移小于 $s$ 的覆盖变换
-  彼此交换，若非平凡则必属同一双曲轴的循环稳定子；又所有闭测地线长不小于 $L=s/2$，故此类非平凡元至多为本原元 $g$ 与 $g^{-1}$」。 -/
-  short_elements : ShortCommuteP D sepS → D.systoleP → latA ≤ D.waist → D.shortCyclic
-  /-- 原稿第 720 行「因此 $D_v\cap B(v,L)$ 至多被两个距 $v$ 至少 $L/2$ 的垂直平分面各切去一个球缺。在距心 $x\ge L/2$ 的球面上，
-  单球缺所占立体角至多为 $2\pi(1-\tanh(L/2)/\tanh x)$」：核心体积不小于整球减两个这样的球缺。 -/
-  core_ge_integral : D.shortCyclic → ∀ v : D.NetPt,
-    (∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2) -
-        2 * ∫ x in lenL / 2..lenL, 2 * π * (1 - Real.tanh (lenL / 2) / Real.tanh x) * Real.sinh x ^ 2 ≤
-      D.coreVol v
-  /-- 原稿第 726 行：「对顶层网点，改变该极限球的覆盖变换位移亦至少为 $s$，故其半径 $L$ 的整球 $B(v,L)$ 完整落于 $D_v$ 内」。 -/
-  top_core_full : D.topSep → ∀ v : D.NetPt, (D.topCusp v).isSome →
-    D.coreVol v = ∫ x in (0 : ℝ)..lenL, 4 * π * Real.sinh x ^ 2
-  /-- 原稿第 728 行：「$0<b\le c\le p_0:=\tanh s$」：邻点在 Poincaré 球模型里的欧氏模在 $(0,\tanh s]$ 内。 -/
-  nbr_norm : D.supportBalls → ∀ (v : D.NetPt) (h : D.Nbr v), 0 < ‖D.nbrPos h‖ ∧ ‖D.nbrPos h‖ ≤ Real.tanh sepS
-  /-- 原稿第 728 行：「支撑 $v$ 与 $cf$ 的空球在该模型中为过原点的欧氏球，其直径向量 $w$ 满足 $|w|\le p_0$、$w\cdot f=c$
-  及 $w\cdot e\le b$（因 $be$ 不在球内）」。 -/
-  support_diameter : D.supportBalls → ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v), h₁ ≠ h₂ →
-    ‖D.nbrPos h₁‖ ≤ ‖D.nbrPos h₂‖ →
-      ∃ w : EuclideanSpace ℝ (Fin 3), ‖w‖ ≤ Real.tanh sepS ∧
-        inner ℝ w (‖D.nbrPos h₂‖⁻¹ • D.nbrPos h₂) = ‖D.nbrPos h₂‖ ∧
-        inner ℝ w (‖D.nbrPos h₁‖⁻¹ • D.nbrPos h₁) ≤ ‖D.nbrPos h₁‖
-  /-- 原稿第 720、734、736 行：不同商流形网点间距至少为 $s$；距离小于 $s$ 的邻点对形如 $w,gw$，距离至少为 $\ell(g)\ge L$。
-  所以任意两个不同邻点的距离至少为 $L$。 -/
-  nbr_dist_ge : D.shortCyclic → ∀ (v : D.NetPt) (h₁ h₂ : D.Nbr v), h₁ ≠ h₂ → lenL ≤ D.nbrDist h₁ h₂
-  /-- 原稿第 736 行：「这样的点对必同属一轨道……每个非平凡连通分量必为连续轨道链 $w,gw,\ldots,g^qw$」：
-  例外图的连通分量是链，例外边数等于各分量点数减一之和。 -/
-  chain_structure : D.shortCyclic → ∀ v : D.NetPt,
-    D.excEdgeCount v = ∑ i, (D.chainSize v i - 1) ∧ ∑ i, D.chainSize v i = D.kv v ∧ ∀ i, 1 ≤ D.chainSize v i
-  /-- 原稿第 736 至 742 行：「相隔 $j$ 步的两点距离至少为 $|j|L$。因全部邻点均在 $B(v,2s)$ 内……$8L\le\ldots\le4s=8L$，
-  等号迫使……矛盾」：$q+1$ 点链满足 $qL<4s$。 -/
-  chain_length : D.shortCyclic → ∀ (v : D.NetPt) (i : Fin (D.chainCount v)),
-    ((D.chainSize v i : ℝ) - 1) * lenL < 4 * sepS
   /-- 原稿第 744 行「由球面等腰三角形……（两小圆弧张角各 $2\arccos t$，两角外转角各 $2\arcsin v_0$……）」里的等腰三角形论证：
   两冠心与透镜角点构成腰长 $\alpha$ 的等腰三角形，被底边上的高分成两个全等的直角三角形；关于两冠心所在大圆对称，
   每段弧的张角是冠心处那个角的两倍；切线垂直于半径，角点处的外转角等于两条半径的夹角，是角点处那个角的两倍。 -/
   lens_isosceles : ∀ ϑ : ℝ, 0 < ϑ → ϑ < 2 * Real.arcsin capU →
     D.lensExt ϑ = 2 * D.lensHalfCorner ϑ ∧ D.lensArc ϑ = 2 * D.lensHalfCenter ϑ
-  /-- 原稿第 766 至 772 行：生成森林、挖去对偶面、骨架坍缩，「故真顶点数至多为 $M-2b-(m-b)$」。 -/
-  collapse_true_vertices : (D.trueVerts : ℝ) ≤
-    D.mixedTetra - 2 * (D.topNum : ℝ) - ((Fintype.card D.NetPt : ℝ) - D.topNum)
   /-- 原稿第 768 行：「随后在每个穿孔面的特征圆盘内将剩余环带向边界坍缩……得一几乎单骨架」：坍缩所得的多面体是 $P$ 的
   几乎单 spine（「按森林由根至叶依次接入，补分量保持为边界环面的乘积领」）。 -/
   collapse_is_spine : D.isSpine
-  /-- 原稿第 782 行：「各尖点高度大于 $z_+$ 的深部与所有核心球均内部不交（顶层球顶至多 $e^L<z_+$，非顶层网点高度至多 $z_-$，
-  其 $L$-球亦不及 $z_+$）」。 -/
-  deep_disjoint : Real.exp lenL < zPlus → zMinus * Real.exp lenL < zPlus → D.deepDisjoint
-  /-- 原稿第 784 行：「不同 Dirichlet 胞与各深尖点两两内部不交」：核心体积与深尖点体积之和不超过 $P$ 的体积。 -/
-  volume_disjoint : D.deepDisjoint →
-    ∑ v, D.coreVol v + ∑ c, D.deepVol c ≤ D.vol D.drillCount
 
 /-- 作者的论证，本形式化未机器验证。其中字段是作者写了论证、本项目尚未转写的（第二、三批再转）。 -/
 structure AuthorArgumentsUnverified (D : KnotData) : Prop where
