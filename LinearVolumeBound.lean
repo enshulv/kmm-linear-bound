@@ -38,6 +38,7 @@ import LinearVolumeBound.Section7Poly
 import LinearVolumeBound.Section7Lemma
 import LinearVolumeBound.Section6PiEnd
 import LinearVolumeBound.Section6Lemma
+import LinearVolumeBound.ToyGroup
 import LinearVolumeBound.PremisesToy
 import LinearVolumeBound.AbelPlana
 import LinearVolumeBound.RectContour
