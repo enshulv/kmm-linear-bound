@@ -1,7 +1,14 @@
 module
 
 public import LinearVolumeBound.PoincareBall
-public import LinearVolumeBound.PremisesToy
+public import LinearVolumeBound.GeomStandardDefs
+public import LinearVolumeBound.ToyNumeric
+
+/-!
+# 单尖点玩具几何：网、胞、测度与组合数据
+
+见证用的玩具模型，不是原稿内容，只用来说明前提字段之间没有矛盾。数据取法：取一个尖点的上半空间模型，群为平移格 $\Gamma\cong\mathbb Z^2$（平移向量由 $(3a,0)$ 与 $(\tfrac75a,\tfrac{27}{10}a)$ 生成，$a=\mathrm{latA}$）；网点取超晶格 $\langle(a,0),(\tfrac7{10}a,\tfrac{27}{20}a)\rangle$ 的陪集代表，共 6 个顶层点（高度 $1$），每点 4 个邻点；非紧胞共 12 个，每个代表点一个下三角与一个上三角，平坦空圆的中心由下三角中心经超晶格中心对称得到；体积取轨道商上的有限个 Dirac 测度之和。
+-/
 
 @[expose] public section
 
@@ -351,13 +358,25 @@ theorem t3_top_invariant (γ : T3Γ) :
     rw [t3_smul_pt]
     exact hy
 
-noncomputable def t3CellWc (v : T3Net) : ℝ × ℝ := ((t3Plane v).1 + latA / 2, (t3Plane v).2 + 43 / 72 * latA)
+noncomputable def t3CellOff : Bool → ℝ × ℝ
+  | false => (latA / 2, 43 / 72 * latA)
+  | true => (6 / 5 * latA, 271 / 360 * latA)
 
-noncomputable def t3CellCenter (v : T3Net) : T3Pt := t3Pt (t3CellWc v, zPlus) t3_zMinus_le_zPlus
+noncomputable def t3CellAnc : Bool → ℝ × ℝ
+  | false => (0, 0)
+  | true => t3NbrOff 0 + t3NbrOff 1
 
-noncomputable def t3CellRad (v : T3Net) : ℝ := uhsDist (t3CellWc v, zPlus) (t3Plane v, 1)
+noncomputable def t3CellWc (c : Bool × T3Net) : ℝ × ℝ := t3Plane c.2 + t3CellOff c.1
 
-noncomputable def t3CellVert (v : T3Net) : Set T3Pt := {t3NetBase v, t3NbrPt v 0, t3NbrPt v 1}
+noncomputable def t3CellAnchor (c : Bool × T3Net) : ℝ × ℝ := t3Plane c.2 + t3CellAnc c.1
+
+noncomputable def t3CellCenter (c : Bool × T3Net) : T3Pt := t3Pt (t3CellWc c, zPlus) t3_zMinus_le_zPlus
+
+noncomputable def t3CellRad (c : Bool × T3Net) : ℝ := uhsDist (t3CellWc c, zPlus) (t3CellAnchor c, 1)
+
+noncomputable def t3CellVert : Bool × T3Net → Set T3Pt
+  | (false, v) => {t3NetBase v, t3NbrPt v 0, t3NbrPt v 1}
+  | (true, v) => {t3NbrPt v 0, t3NbrPt v 1, t3Top (t3CellAnchor (true, v))}
 
 theorem t3_circ_eq :
     (0 - latA / 2) ^ 2 + (0 - 43 / 72 * latA) ^ 2 = (latA - latA / 2) ^ 2 + (0 - 43 / 72 * latA) ^ 2 ∧
@@ -401,7 +420,7 @@ theorem t3_empty_circle (k l : ℤ) :
     ring
   nlinarith [mul_nonneg ha2.le key]
 
-theorem t3_cell_empty {b w : ℝ × ℝ} (hb : b ∈ t3Super) (hw : w ∈ t3Super) :
+theorem t3_cell_empty_low {b w : ℝ × ℝ} (hb : b ∈ t3Super) (hw : w ∈ t3Super) :
     (b.1 - (b.1 + latA / 2)) ^ 2 + (b.2 - (b.2 + 43 / 72 * latA)) ^ 2 ≤
       (w.1 - (b.1 + latA / 2)) ^ 2 + (w.2 - (b.2 + 43 / 72 * latA)) ^ 2 := by
   obtain ⟨K, L, h1, h2⟩ := t3_rel_super hb hw
@@ -410,8 +429,35 @@ theorem t3_cell_empty {b w : ℝ × ℝ} (hb : b ∈ t3Super) (hw : w ∈ t3Supe
   ring_nf at key ⊢
   linarith
 
-theorem t3_cell_rad_lt (b : ℝ × ℝ) :
-    uhsDist ((b.1 + latA / 2, b.2 + 43 / 72 * latA), zPlus) (b, 1) < sepS := by
+theorem t3_cell_empty (c : Bool × T3Net) {w : ℝ × ℝ} (hw : w ∈ t3Super) :
+    ((t3CellAnchor c).1 - (t3CellWc c).1) ^ 2 + ((t3CellAnchor c).2 - (t3CellWc c).2) ^ 2 ≤
+      (w.1 - (t3CellWc c).1) ^ 2 + (w.2 - (t3CellWc c).2) ^ 2 := by
+  obtain ⟨b, v⟩ := c
+  cases b
+  · simpa [t3CellAnchor, t3CellWc, t3CellAnc, t3CellOff] using t3_cell_empty_low (t3_plane_mem v) hw
+  · obtain ⟨K, L, h1, h2⟩ := t3_rel_super (t3_plane_mem v) hw
+    have key := t3_empty_circle (1 - K) (1 - L)
+    push_cast at key
+    simp only [t3CellAnchor, t3CellWc, t3CellAnc, t3CellOff, t3NbrOff, Prod.fst_add, Prod.snd_add,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [h1, h2]
+    ring_nf at key ⊢
+    linarith
+
+theorem t3_cell_planar_sq (c : Bool × T3Net) :
+    ((t3CellAnchor c).1 - (t3CellWc c).1) ^ 2 + ((t3CellAnchor c).2 - (t3CellWc c).2) ^ 2 =
+      latA ^ 2 * (1 / 4 + (43 / 72) ^ 2) := by
+  obtain ⟨b, v⟩ := c
+  cases b
+  · simp only [t3CellAnchor, t3CellWc, t3CellAnc, t3CellOff, Prod.fst_add, Prod.snd_add]
+    ring
+  · simp only [t3CellAnchor, t3CellWc, t3CellAnc, t3CellOff, t3NbrOff, Prod.fst_add, Prod.snd_add,
+      Matrix.cons_val_zero, Matrix.cons_val_one]
+    ring
+
+theorem t3_cell_rad_lt_of (wc a : ℝ × ℝ)
+    (h : (a.1 - wc.1) ^ 2 + (a.2 - wc.2) ^ 2 = latA ^ 2 * (1 / 4 + (43 / 72) ^ 2)) :
+    uhsDist (wc, zPlus) (a, 1) < sepS := by
   have hz : (0 : ℝ) < zPlus := by unfold zPlus; norm_num
   rw [uhsDist_lt_iff hz one_pos s4d_sepS_pos.le]
   have hc : Real.cosh sepS = 25 / 24 := by
@@ -420,31 +466,52 @@ theorem t3_cell_rad_lt (b : ℝ × ℝ) :
   rw [hc]
   unfold uhsCosh zPlus
   simp only
-  rw [show (b.1 + latA / 2 - b.1) ^ 2 + (b.2 + 43 / 72 * latA - b.2) ^ 2 = latA ^ 2 * (1 / 4 + (43 / 72) ^ 2) by ring,
-    s4d_latA_sq]
+  have h' : (wc.1 - a.1) ^ 2 + (wc.2 - a.2) ^ 2 = latA ^ 2 * (1 / 4 + (43 / 72) ^ 2) := by
+    rw [← h]
+    ring
+  rw [h', s4d_latA_sq]
   norm_num
 
-theorem t3_cell_vert (v : T3Net) : ∀ p ∈ t3CellVert v, p ∈ t3NetLift ∧ p.1.pt.2 = 1 ∧
-    ((p.1.pt.1.1 - (t3CellWc v).1) ^ 2 + (p.1.pt.1.2 - (t3CellWc v).2) ^ 2 =
-      ((t3Plane v).1 - (t3CellWc v).1) ^ 2 + ((t3Plane v).2 - (t3CellWc v).2) ^ 2) := by
-  intro p hp
-  have hc := t3_circ_eq.2
-  rcases hp with rfl | rfl | rfl
-  · exact ⟨(t3_netLift_iff _).2 ⟨rfl, t3_plane_mem v⟩, rfl, rfl⟩
-  · refine ⟨t3_nbr_mem v 0, rfl, ?_⟩
-    simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellWc, Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero]
-    ring
-  · refine ⟨t3_nbr_mem v 1, rfl, ?_⟩
-    simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellWc, Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero,
-      Matrix.cons_val_one]
-    linear_combination (-1 : ℝ) * hc
+theorem t3_cell_rad_lt_sepS (c : Bool × T3Net) : t3CellRad c < sepS :=
+  t3_cell_rad_lt_of (t3CellWc c) (t3CellAnchor c) (t3_cell_planar_sq c)
 
-theorem t3_cell_nearest (v : T3Net) : ∀ w ∈ t3Super,
-    ((t3Plane v).1 - (t3CellWc v).1) ^ 2 + ((t3Plane v).2 - (t3CellWc v).2) ^ 2 ≤
-      (w.1 - (t3CellWc v).1) ^ 2 + (w.2 - (t3CellWc v).2) ^ 2 :=
-  fun _ hw => t3_cell_empty (t3_plane_mem v) hw
+theorem t3_cell_vert (c : Bool × T3Net) : ∀ p ∈ t3CellVert c, p ∈ t3NetLift ∧ p.1.pt.2 = 1 ∧
+    ((p.1.pt.1.1 - (t3CellWc c).1) ^ 2 + (p.1.pt.1.2 - (t3CellWc c).2) ^ 2 =
+      ((t3CellAnchor c).1 - (t3CellWc c).1) ^ 2 + ((t3CellAnchor c).2 - (t3CellWc c).2) ^ 2) := by
+  obtain ⟨b, v⟩ := c
+  cases b
+  · intro p hp
+    rcases hp with rfl | rfl | rfl
+    · refine ⟨(t3_netLift_iff _).2 ⟨rfl, t3_plane_mem v⟩, rfl, ?_⟩
+      simp only [t3NetBase, t3Top, t3Pt, t3CellAnchor, t3CellAnc, t3CellWc, t3CellOff, Prod.fst_add,
+        Prod.snd_add]
+      ring
+    · refine ⟨t3_nbr_mem v 0, rfl, ?_⟩
+      simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellAnchor, t3CellAnc, t3CellWc, t3CellOff,
+        Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero]
+      ring
+    · refine ⟨t3_nbr_mem v 1, rfl, ?_⟩
+      simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellAnchor, t3CellAnc, t3CellWc, t3CellOff,
+        Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero, Matrix.cons_val_one]
+      ring
+  · intro p hp
+    have hanc : t3CellAnchor (true, v) ∈ t3Super :=
+      t3_super_add (t3_plane_mem v) (t3_super_add (t3_off_mem 0) (t3_off_mem 1))
+    rcases hp with rfl | rfl | rfl
+    · refine ⟨t3_nbr_mem v 0, rfl, ?_⟩
+      simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellAnchor, t3CellAnc, t3CellWc, t3CellOff,
+        Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero, Matrix.cons_val_one]
+      ring
+    · refine ⟨t3_nbr_mem v 1, rfl, ?_⟩
+      simp only [t3NbrPt, t3Top, t3Pt, t3NbrOff, t3CellAnchor, t3CellAnc, t3CellWc, t3CellOff,
+        Prod.fst_add, Prod.snd_add, Matrix.cons_val_zero, Matrix.cons_val_one]
+      ring
+    · exact ⟨(t3_netLift_iff _).2 ⟨rfl, hanc⟩, rfl, rfl⟩
 
-theorem t3_cell_rad_lt_sepS (v : T3Net) : t3CellRad v < sepS := t3_cell_rad_lt (t3Plane v)
+theorem t3_cell_nearest (c : Bool × T3Net) : ∀ w ∈ t3Super,
+    ((t3CellAnchor c).1 - (t3CellWc c).1) ^ 2 + ((t3CellAnchor c).2 - (t3CellWc c).2) ^ 2 ≤
+      (w.1 - (t3CellWc c).1) ^ 2 + (w.2 - (t3CellWc c).2) ^ 2 :=
+  fun _ hw => t3_cell_empty c hw
 
 theorem t3_topShift_unique (i : ℕ) (hi : i < 2) (m : ℤ)
     (h1 : latA / 4 ≤ |7 / 10 * latA + i * (latA / 2) - m * latA|)
@@ -759,4 +826,117 @@ theorem t3_no_short (g : T3Γ) (hg : g ≠ 1) (x : T3Pt) (hx : x.1.pt.2 ≤ 1) :
   rw [Real.cosh_le_cosh, abs_of_nonneg s4d_sepS_pos.le, abs_of_nonneg hd] at hle
   exact hle
 
+
+noncomputable def t3IsParabolic : T3Γ → Prop := fun g => g ≠ 1
+
+def t3OnAxis : T3Γ → T3Pt → Prop := fun _ _ => False
+
+noncomputable def t3TransLen : T3Γ → ℝ := fun _ => 0
+
+def t3HoroHeight : Unit → T3Pt → ℝ := fun _ x => x.1.pt.2
+
+def t3CuspChart : Unit → T3Pt → (ℝ × ℝ) × ℝ := fun _ x => x.1.pt
+
+def t3CuspRegion : Unit → Set T3Pt := fun _ => Set.univ
+
+def t3TopSphere : Unit → Set T3Pt := fun c => {x | t3HoroHeight c x = 1}
+
+noncomputable def t3SolidAngle : T3Net → ℝ → ℝ := fun _ _ => 4 * π
+
+noncomputable def t3CoreVol : T3Net → ℝ := fun _ => t3CoreMass
+
+def t3IsFinEdge : T3MEdge → Prop := fun e => (t3EdgeEnds e).1.isLeft = true ∧ (t3EdgeEnds e).2.isLeft = true
+
+def t3TetEdgeM : T3Tet → Fin 6 → T3MEdge := fun _ _ => ()
+
+noncomputable def t3Dihedral : T3Tet → Fin 6 → ℝ := fun _ _ => 0
+
+theorem t3_gs_ball_dist (v : T3Net) (h₁ h₂ : Fin 4) :
+    Real.sinh (dist (t3NbrPt v h₁) (t3NbrPt v h₂) / 2) =
+      ‖t3Ball (t3NetBase v) (t3NbrPt v h₁) - t3Ball (t3NetBase v) (t3NbrPt v h₂)‖ /
+        Real.sqrt ((1 - ‖t3Ball (t3NetBase v) (t3NbrPt v h₁)‖ ^ 2) *
+          (1 - ‖t3Ball (t3NetBase v) (t3NbrPt v h₂)‖ ^ 2)) :=
+  t3_ball_dist _ _ _
+
+theorem t3_gs_ball_norm (v : T3Net) (h : Fin 4) :
+    ‖t3Ball (t3NetBase v) (t3NbrPt v h)‖ = Real.tanh (dist (t3NetBase v) (t3NbrPt v h) / 2) :=
+  t3_ball_norm _ _
+
+theorem t3_gs_ball_sphere (v : T3Net) (c : T3Pt) : ∃ w : EuclideanSpace ℝ (Fin 3),
+    ‖w‖ = Real.tanh (dist c (t3NetBase v)) ∧ ∀ x ∈ t3NetLift,
+      (dist c x < dist c (t3NetBase v) ↔ ‖t3Ball (t3NetBase v) x‖ ^ 2 < inner ℝ (t3Ball (t3NetBase v) x) w) ∧
+      (dist c x = dist c (t3NetBase v) ↔ ‖t3Ball (t3NetBase v) x‖ ^ 2 = inner ℝ (t3Ball (t3NetBase v) x) w) := by
+  obtain ⟨w, hw, h⟩ := t3_ball_sphere (t3NetBase v) c
+  exact ⟨w, hw, fun x _ => h x⟩
+
+theorem t3_gs_trans_disp : ∀ g : T3Γ, g ≠ 1 → ¬ t3IsParabolic g → ∀ (x : T3Pt) (k : ℤ),
+    |(k : ℝ)| * t3TransLen g ≤ dist x ((g ^ k) • x) :=
+  fun _ hg hp => absurd hg hp
+
+theorem t3_gs_trans_disp_eq : ∀ g : T3Γ, g ≠ 1 → ¬ t3IsParabolic g → ∀ (x : T3Pt) (k : ℤ), k ≠ 0 →
+    dist x ((g ^ k) • x) = |(k : ℝ)| * t3TransLen g → t3OnAxis g x :=
+  fun _ hg hp => absurd hg hp
+
+theorem t3_gs_axis_midpoint : ∀ g : T3Γ, g ≠ 1 → ¬ t3IsParabolic g → ∀ x : T3Pt, t3OnAxis g x →
+    ∀ (m : ℤ) (y : T3Pt), dist x y = |(m : ℝ)| * t3TransLen g →
+      dist y ((g ^ (2 * m)) • x) = |(m : ℝ)| * t3TransLen g → y = (g ^ m) • x :=
+  fun _ hg hp => absurd hg hp
+
+theorem t3_gs_centralizer_cyclic : ∀ g : T3Γ, g ≠ 1 → ¬ t3IsParabolic g →
+    ∃ k : T3Γ, ¬ t3IsParabolic k ∧ ∀ h : T3Γ, Commute g h → ∃ n : ℤ, h = k ^ n :=
+  fun _ hg hp => absurd hg hp
+
+theorem t3_gs_stab_parabolic : ∀ (c : Unit) (γ : T3Γ), γ ≠ 1 →
+    (fun y => γ • y) '' t3TopSphere c = t3TopSphere c → t3IsParabolic γ :=
+  fun _ _ hγ _ => hγ
+
+theorem t3_gs_para_disp : ∀ (c : Unit) (p : T3Γ) (b : ℝ × ℝ), (interior (t3CuspRegion c)).Nonempty →
+    (∀ x ∈ t3CuspRegion c, p • x ∈ t3CuspRegion c ∧
+      t3CuspChart c (p • x) = (((t3CuspChart c x).1.1 + b.1, (t3CuspChart c x).1.2 + b.2), (t3CuspChart c x).2)) →
+    ∀ y ∈ t3NetLift, Real.cosh (dist y (p • y)) = 1 + (b.1 ^ 2 + b.2 ^ 2) / (2 * t3HoroHeight c y ^ 2) := by
+  intro c p b _ hx y _
+  refine t3_para_disp p b (fun x => ?_) y
+  exact (hx x (Set.mem_univ x)).2
+
+theorem t3_gs_horo_lip : ∀ (c : Unit) (x y : T3Pt), dist x y < 1 →
+    |Real.log (t3HoroHeight c x / t3HoroHeight c y)| ≤ dist x y :=
+  fun _ x y _ => t3_horo_lip x y
+
+theorem t3_gs_other_top_height : ∀ (c c' : Unit) (γ : T3Γ),
+    (fun y => γ • y) '' t3TopSphere c' ≠ t3TopSphere c →
+      ∀ y ∈ (fun y => γ • y) '' t3TopSphere c', t3HoroHeight c y ≤ Real.exp (-sepS) := by
+  intro c c' γ hne
+  have hc : c' = c := Subsingleton.elim c' c
+  subst hc
+  exact absurd (t3_top_invariant γ) hne
+
+theorem t3_gs_core_polar : ∀ v : T3Net,
+    t3CoreVol v = ∫ x in (0 : ℝ)..lenL, t3SolidAngle v x * Real.sinh x ^ 2 :=
+  fun _ => rfl
+
+theorem t3_gs_solid_angle_bound : ∀ (v : T3Net) (x : ℝ), 0 < x → x ≤ lenL → ∀ T : Finset T3Pt,
+    (∀ y ∈ t3NetLift, y ≠ t3NetBase v → dist (t3NetBase v) y < 2 * x → y ∈ T) →
+    4 * π - ∑ t ∈ T, 2 * π * max 0 (1 - Real.tanh (dist (t3NetBase v) t / 2) / Real.tanh x) ≤
+      t3SolidAngle v x := by
+  intro v x _ _ T _
+  have hnn : 0 ≤ ∑ t ∈ T, 2 * π * max 0 (1 - Real.tanh (dist (t3NetBase v) t / 2) / Real.tanh x) :=
+    Finset.sum_nonneg fun t _ => mul_nonneg (by positivity) (le_max_left _ _)
+  unfold t3SolidAngle
+  linarith
+
+theorem t3_gs_solid_angle_le : ∀ (v : T3Net) (x : ℝ), 0 < x → t3SolidAngle v x ≤ 4 * π :=
+  fun _ _ _ => le_rfl
+
+theorem t3_gs_solid_angle_integrable : ∀ v : T3Net,
+    IntervalIntegrable (fun x => t3SolidAngle v x * Real.sinh x ^ 2) MeasureTheory.volume 0 lenL :=
+  fun _ => (by fun_prop : Continuous fun x : ℝ => 4 * π * Real.sinh x ^ 2).intervalIntegrable _ _
+
+theorem t3_gs_proj_eq_iff : ∀ x y : T3Pt, t3Quot x = t3Quot y ↔ ∃ γ : T3Γ, γ • x = y :=
+  t3Quot_eq_iff
+
+theorem t3_gs_dihedral_sum : ∀ e : T3MEdge, t3IsFinEdge e →
+    ∑ x ∈ Finset.univ.filter (fun x : T3Tet × Fin 6 => t3TetEdgeM x.1 x.2 = e), t3Dihedral x.1 x.2 = 2 * π := by
+  intro e he
+  obtain ⟨h1, _⟩ := he
+  simp [t3EdgeEnds] at h1
 end LinearVolumeBound

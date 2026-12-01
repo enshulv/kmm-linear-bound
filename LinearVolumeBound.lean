@@ -45,6 +45,7 @@ import LinearVolumeBound.Section7Lemma
 import LinearVolumeBound.Section6PiEnd
 import LinearVolumeBound.Section6Lemma
 import LinearVolumeBound.ToyGroup
+import LinearVolumeBound.ToyNumeric
 import LinearVolumeBound.PremisesToy
 import LinearVolumeBound.PoincareBall
 import LinearVolumeBound.ToyCusp

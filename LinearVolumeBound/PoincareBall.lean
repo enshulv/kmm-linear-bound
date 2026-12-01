@@ -2,6 +2,12 @@ module
 
 public import LinearVolumeBound.UHSMetric
 
+/-!
+# Poincaré 球坐标（玩具模型用）
+
+见证用的玩具模型，不是原稿内容。以网点 $o$ 为中心的 Cayley 变换把上半空间的点 $q$ 映到欧氏单位球内的点 $\mathrm{ballC}(o,q)$，使 $\|\mathrm{ballC}(o,q)\|=\tanh(d(o,q)/2)$；由此得到的距离公式 $\sinh(d(x,y)/2)=\|\mathrm{ballC}(o,x)-\mathrm{ballC}(o,y)\|/\sqrt{(1-\|\cdot\|^2)(1-\|\cdot\|^2)}$ 是 `ball_dist_gen`。
+-/
+
 @[expose] public section
 
 namespace LinearVolumeBound
