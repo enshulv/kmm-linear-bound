@@ -11,8 +11,8 @@ $\frac12\sum_{n\ge1}\rho^n\sin(2nx)/n^2$（`lobachevskyRho`），这里取前 $N
 1. `s7a_abs_lobachevskyRho_sub_partial_le`：余项界 $\rho^{N+1}/(2(N+1)^2(1-\rho))$。
 2. $x=\pi/6$、$\pi/4$ 时每项的 $\sin$ 是精确值（`s7a_sin_nat_mul_pi_div_three`、`s7a_sin_nat_mul_pi_div_two`）。
 3. $x$ 为有理数时，$\sin(2nx)$ 先减去 $\pi$ 的整数倍 $m\pi$ 归约到 $[-\pi/2,\pi/2]$，再乘 $(-1)^m$ 并用十五次正弦
-   Taylor 多项式求值（`s7a_sin_reduce_taylor15`，照原稿第 561 行），$\pi$ 用 `s5a_pi_gt`、`s5a_pi_lt` 的八位小数夹住。
-4. `s7a_sin_approx` 用 $\pi/2$ 的整数倍归约，再按余数取九次正弦或八次余弦的 Taylor 多项式；第 7 节定位驻角的余弦求值用它。
+   Taylor 多项式求值（`s7a_sin_reduce_taylor15`，与第 7 节 $S_8$ 的正弦求值做法相同，见原稿第 561 行），$\pi$ 用 `s5a_pi_gt`、`s5a_pi_lt` 的八位小数夹住。
+4. `s7a_sin_approx` 用 $\pi/2$ 的整数倍归约，再按余数取九次正弦或八次余弦的 Taylor 多项式；第 7 节定位驻角的余弦求值用它。第 7 节第 571 行定位边界驻点的锐角解（`edge_acute_close`）用的是 `s7a_sin_cos_taylor` 的正弦部分，即九次正弦 Taylor 多项式。
 
 这些引理只涉及 `lobachevskyRho`、`Real.sin`、`Real.cos` 与有理数，不依赖第 7 节的定义。
 -/
@@ -178,9 +178,7 @@ theorem s7a_cos_nat_mul_pi_div_two (k : ℕ) :
     simp
 
 /-- 有理点上的 $\sin$ 求值：$a=u+J\pi/2$，$u$ 离有理数 $u_0$ 不超过 $d$、$\lvert u_0\rvert\le1$ 时，$\sin a$ 与
-$\pm\sin u_0$ 或 $\pm\cos u_0$ 的 Taylor 多项式之差不超过 $d$ 加 Taylor 余项（$\sin$、$\cos$ 都是 $1$-Lipschitz）。
-第 545 行用余弦定理定位驻角时的余弦求值（`s7b_cos_row_one`、`s7b_cos_row_two`）用它；原稿没有指定那里的求值方法。
-$S_8$ 的正弦求值用 `s7a_sin_reduce_taylor15`。 -/
+$\pm\sin u_0$ 或 $\pm\cos u_0$ 的 Taylor 多项式之差不超过 $d$ 加 Taylor 余项（$\sin$、$\cos$ 都是 $1$-Lipschitz）。 -/
 theorem s7a_sin_approx {a u0 d : ℝ} (J : ℕ) (hu0 : |u0| ≤ 1) (hd : |a - J * (π / 2) - u0| ≤ d) :
     |Real.sin a - ([1, 0, -1, 0].getD (J % 4) 0 *
         (u0 - u0 ^ 3 / 6 + u0 ^ 5 / 120 - u0 ^ 7 / 5040 + u0 ^ 9 / 362880) +

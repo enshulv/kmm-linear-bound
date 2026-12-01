@@ -18,7 +18,7 @@ public import LinearVolumeBound.Section7Poly
 说明驻点前提可满足。
 
 求值方法：$S_8$ 的正弦先减去 $\pi$ 的整数倍归约到 $[-\pi/2,\pi/2]$，再用十五次正弦 Taylor 多项式（`s7a_sin_reduce_taylor15`，
-原稿第 561 行）；定位驻角时的余弦用 `s7a_sin_approx` 与 `s7a_sin_cos_taylor`；$\Lambda$ 用
+原稿第 561 行）；定位驻角时的余弦用 `s7a_sin_approx` 与 `s7a_sin_cos_taylor`；第 571 行定位边界锐角解用九次正弦 Taylor（`s7a_sin_cos_taylor` 的正弦部分）；$\Lambda$ 用
 `LobachevskyEval.lean` 的展开式的部分和与余项界。定位时先由 $R(w)=0$ 与根的唯一性把 $w$ 夹窄（第一行用
 `rFn_bracket_row_one`，第二行夹到 $(1.3234,1.3235)$），再对余弦定理的化简式做区间运算。
 
