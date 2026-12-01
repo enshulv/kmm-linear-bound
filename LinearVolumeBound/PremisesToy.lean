@@ -65,8 +65,8 @@ public import LinearVolumeBound.ToyCusp
 见证是有条件的：`premises_consistent`、`exists_premises` 以 `SphereCapArea`（球冠面积）与
 `LensFacts`（透镜面积公式、透镜面积随冠心角距单调）为前提。条件里只有关于单位球面面积测度、与纽结数据无关的事实，
 它们为真不靠玩具模型：`SphereCapArea` 是教科书事实（Archimedes 的球冠面积）；`LensFacts` 的透镜面积是由 Gauss–Bonnet
-公式与球面三角推导出的公式，它为真靠这一推导与数值核对（30 位精度的数值积分）。在 Lean 里把真实测度的积分硬算出来，
-原则上可以证出这两条，那是证明工作，本项目没有做。玩具模型只说明在这些事实成立时，前提结构可以同时满足。
+公式与球面三角推导出的公式。辅助论证 `LensAreaAux.lean` 以帽盒定理（`ArchimedesHatBox`，标准事实）一条前提证出
+`LensFacts`（`lensFacts_of_hatBox`）；它不在主链上，见证照旧以 `LensFacts` 为条件。玩具模型只说明在这些事实成立时，前提结构可以同时满足。
 `lensFormula` 与 `LensFacts` 只在本文件里，前提结构不引用它们：透镜面积 $O$ 在命题 9.1 的推导里由 Gauss–Bonnet 等字段
 照原稿推出（`lens_overlap`）。
 -/
@@ -1264,8 +1264,8 @@ theorem lensFormula_anchor_pi_div_three :
   ring
 
 /-- 只供见证用的两条事实，与纽结数据无关，不被任何前提结构引用：两个全等球冠的交集面积等于 `lensFormula`，
-且随冠心角距单调不增。前者是由 Gauss–Bonnet 公式与球面三角推导出的透镜面积公式，为真靠这一推导与数值核对；
-后者可对公式求导验证；出处待查。 -/
+且随冠心角距单调不增。前者是由 Gauss–Bonnet 公式与球面三角推导出的透镜面积公式；两条都由辅助论证 `lensFacts_of_hatBox`
+（`LensAreaAux.lean`，以帽盒定理为前提）证出。 -/
 structure LensFacts : Prop where
   /-- 两个角半径 $\alpha\in(0,\pi/2)$ 的球冠的交集面积等于 `lensFormula α`（冠心角距的函数）。 -/
   lens_area : ∀ e f : EuclideanSpace ℝ (Fin 3), e ≠ 0 → f ≠ 0 → ∀ α : ℝ, 0 < α → α < π / 2 →

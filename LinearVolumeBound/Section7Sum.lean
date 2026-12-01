@@ -378,7 +378,7 @@ $|\{6j\}_q|\le C_a r^{b_a}\exp(4.130682/h)$，$h=2\pi a/r$。
 $|\{6j\}_q|\le C_a r^{b_a}\exp(4.130682/h)$。」
 
 本陈述的对象是式 (3.1) 的 $\lvert\sum_k t_k\rvert$，即 `sixjAbs`（`RacahSum.lean`）。$\lvert\{6j\}_q\rvert$ 与它的联系是原稿第 169 行的 Racah 公式：
-文献 [5] 第 3.1 节对 $a=1$ 的陈述是 `Sec3Literature.racah`，原稿第 169 行对 $a=2^k$ 用到的那一步是作者字段 `Sec2Author.racah_pow_two`，两者都是前提字段，不在本陈述之内。
+文献 [5] 第 3.1 节对 $a=1$ 的陈述是 `Sec3Literature.racah`，原稿第 169 行对 $a=2^k$ 用到的那一步是作者断言 `AuthorAssertions.racah_pow_two`，两者都是前提字段，不在本陈述之内。
 $r$ 为奇数、$r\ge3$、与 $a$ 互素，以及 $a\ge1$ 的量词与 `sixjAbs_le_cStar` 相同，来自第 3 节的设定，原稿第 157 行那句本身没有写出。
 
 证明：`sixjAbs_le_cStar` 只给出常数 $C_a$ 的存在，其符号未定，故取 $\max(C_a,0)$，使 $\exp$ 的指数换算不改变不等号方向。
