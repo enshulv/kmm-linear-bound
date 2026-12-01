@@ -1239,6 +1239,52 @@ theorem s3b2_tail_integrand_le {F : ℂ → ℂ} {M h : ℝ} (hh : 0 < h) {z : �
   calc 2 * v * M = M * h / π * E⁻¹ * (2 * (π * v / h) * E) := key.symm
     _ ≤ M * h / π * E⁻¹ * (E ^ 2 - 1) := by gcongr
 
+/-- 换元后的核：$u/(e^{2\pi u}-1)\le e^{-\pi u}/(2\pi)$（$u>0$）。由 $e^x-1\ge xe^{x/2}$（即 $2\sinh(x/2)\ge x$）。 -/
+theorem s3b2_kernel_u_le {u : ℝ} (hu : 0 < u) :
+    u / (Real.exp (2 * π * u) - 1) ≤ Real.exp (-π * u) / (2 * π) := by
+  have hpu : 0 < π * u := by positivity
+  have hsinh : π * u ≤ Real.sinh (π * u) := Real.self_le_sinh_iff.mpr hpu.le
+  rw [Real.sinh_eq, Real.exp_neg] at hsinh
+  have hx : Real.exp (2 * π * u) = Real.exp (π * u) ^ 2 := by
+    rw [← Real.exp_nat_mul]; congr 1; push_cast; ring
+  have hEinv : Real.exp (-π * u) = (Real.exp (π * u))⁻¹ := by
+    rw [← Real.exp_neg]; congr 1; ring
+  have hE1 : 1 < Real.exp (π * u) := by
+    linarith [Real.add_one_lt_exp hpu.ne']
+  have hE0 : 0 < Real.exp (π * u) := Real.exp_pos _
+  have hD : 0 < Real.exp (π * u) ^ 2 - 1 := by nlinarith
+  have hmul : (Real.exp (π * u))⁻¹ * (Real.exp (π * u) ^ 2 - 1)
+      = Real.exp (π * u) - (Real.exp (π * u))⁻¹ := by
+    field_simp
+  rw [hx, hEinv, div_le_div_iff₀ hD (by positivity), hmul]
+  nlinarith
+
+/-- 换元后的末项界：$\|(F(z+ihu)-F(z-ihu))/(e^{2\pi u}-1)\|\le(Mh/\pi)e^{-\pi u}$（$u>0$）。 -/
+theorem s3b2_tail_u_le {F : ℂ → ℂ} {M h : ℝ} (hh : 0 < h) {z : ℂ}
+    (hF : ∀ s : ℝ, ∃ d, HasDerivAt F d (z + s * Complex.I) ∧ ‖d‖ ≤ M) {u : ℝ} (hu : 0 < u) :
+    ‖(F (z + ((h * u : ℝ) : ℂ) * Complex.I) - F (z - ((h * u : ℝ) : ℂ) * Complex.I)) /
+        ((Real.exp (2 * π * u) : ℂ) - 1)‖ ≤ M * h / π * Real.exp (-π * u) := by
+  have hM : 0 ≤ M := by
+    obtain ⟨d, -, hd⟩ := hF 0
+    exact (norm_nonneg d).trans hd
+  have hnum := norm_sub_conj_le hF (by positivity : (0 : ℝ) ≤ h * u)
+  have hD : 0 < Real.exp (2 * π * u) - 1 := by
+    have h2 : 0 < 2 * π * u := by positivity
+    linarith [Real.add_one_lt_exp h2.ne']
+  have hden : ‖((Real.exp (2 * π * u) : ℂ) - 1)‖ = Real.exp (2 * π * u) - 1 := by
+    rw [show ((Real.exp (2 * π * u) : ℂ) - 1) = ((Real.exp (2 * π * u) - 1 : ℝ) : ℂ) by
+        push_cast; ring,
+      Complex.norm_real, Real.norm_eq_abs, abs_of_pos hD]
+  rw [norm_div, hden]
+  have hker := s3b2_kernel_u_le hu
+  calc _ ≤ 2 * (h * u) * M / (Real.exp (2 * π * u) - 1) :=
+        div_le_div_of_nonneg_right hnum hD.le
+    _ = 2 * h * M * (u / (Real.exp (2 * π * u) - 1)) := by ring
+    _ ≤ 2 * h * M * (Real.exp (-π * u) / (2 * π)) :=
+        mul_le_mul_of_nonneg_left hker (mul_nonneg (mul_nonneg zero_le_two hh.le) hM)
+    _ = M * h / π * Real.exp (-π * u) := by
+        field_simp
+
 /-- 「及换元 $v=hu$，末尾积分绝对收敛……且一致为 $O(h)$」：末项不超过 $Mh/\pi^2$。
 由 $|F(z+iv)-F(z-iv)|\le2vM$ 与 $e^x-1\ge xe^{x/2}$ 得 $\int_0^\infty u/(e^{2\pi u}-1)\,du\le1/(2\pi^2)$。
 精确值 $\int_0^\infty u/(e^{2\pi u}-1)\,du=1/24$ 给出更紧的 $Mh/12$，证明需要 $\zeta(2)$，这里不用。 -/
@@ -1247,19 +1293,24 @@ theorem hFn_tail_le {F : ℂ → ℂ} {M h : ℝ} (hh : 0 < h) {z : ℂ}
     ‖Complex.I / h * ∫ v in Ioi (0 : ℝ),
         (F (z + v * Complex.I) - F (z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1)‖ ≤
       M * h / π ^ 2 := by
-  have hint : IntegrableOn (fun v : ℝ => M * h / π * Real.exp (-(π / h) * v)) (Ioi 0) :=
-    (exp_neg_integrableOn_Ioi 0 (by positivity : 0 < π / h)).const_mul _
+  -- 换元 v = h u：尺度 h 由换元得出
+  have hsub := integral_comp_mul_left_Ioi' (fun v : ℝ =>
+      (F (z + v * Complex.I) - F (z - v * Complex.I)) / (Real.exp (2 * π * v / h) - 1)) 0 hh
+  rw [mul_zero] at hsub
+  have hexp : ∀ u : ℝ, 2 * π * (h * u) / h = 2 * π * u := fun u => by
+    field_simp
+  simp only [hexp] at hsub
+  rw [← hsub, Complex.real_smul, ← mul_assoc,
+    div_mul_cancel₀ _ (by exact_mod_cast hh.ne' : (h : ℂ) ≠ 0), norm_mul, Complex.norm_I, one_mul]
+  have hint : IntegrableOn (fun u : ℝ => M * h / π * Real.exp (-π * u)) (Ioi 0) :=
+    (exp_neg_integrableOn_Ioi 0 Real.pi_pos).const_mul _
   have hbound := norm_integral_le_of_norm_le hint
     ((ae_restrict_iff' measurableSet_Ioi).mpr (Filter.Eventually.of_forall
-      fun v (hv : 0 < v) => s3b2_tail_integrand_le hh hF hv))
-  rw [integral_const_mul, integral_exp_mul_Ioi (by
-    have : 0 < π / h := by positivity
-    linarith) 0] at hbound
-  rw [norm_mul, norm_div, Complex.norm_I, Complex.norm_real, Real.norm_eq_abs, abs_of_pos hh]
-  calc 1 / h * _ ≤ 1 / h * (M * h / π * (-Real.exp (-(π / h) * 0) / -(π / h))) := by gcongr
-    _ = M * h / π ^ 2 := by
-        rw [mul_zero, Real.exp_zero]
-        field_simp
+      fun u (hu : 0 < u) => s3b2_tail_u_le hh hF hu))
+  rw [integral_const_mul, integral_exp_mul_Ioi (by linarith [Real.pi_pos] : -π < 0) 0,
+    mul_zero, Real.exp_zero] at hbound
+  refine hbound.trans (le_of_eq ?_)
+  field_simp
 
 /-- 自变量实部在 $[m,\pi-m]$ 中时 $\|1/\sin^2w\|\le1/\sin^2m$。 -/
 theorem s3b2_norm_inv_sin_sq_le {m : ℝ} (hm : 0 < m) {w : ℂ} (hw : w.re ∈ Icc m (π - m)) :

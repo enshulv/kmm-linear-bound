@@ -512,7 +512,7 @@ theorem s7b_cos_row_two :
   refine ⟨by linarith, by linarith, by linarith, by linarith⟩
 
 /-- 表第二行的区间运算：$w\in(1.3234,1.3235)$、$b\in(1.728,1.7283)$、$r\in(1.72629,1.7265)$ 时，满足
-$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。 -/
+$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。不在 `main_theorem` 的依赖链上。 -/
 theorem s7b_row_two_interval {w b r X Y : ℝ} (hw1 : 13234 / 10000 < w) (hw2 : w < 13235 / 10000)
     (hb1 : 17280 / 10000 < b) (hb2 : b < 17283 / 10000) (hr1 : 172629 / 100000 < r) (hr2 : r < 172650 / 100000)
     (hX : X * (2 * b) = 4 / 3 * w * (b - 1) + 1) (hY : Y * (2 * r) = w * (4 / 3 * w * (1 - b) + 1)) :
@@ -540,37 +540,58 @@ theorem s7b_row_two_interval {w b r X Y : ℝ} (hw1 : 13234 / 10000 < w) (hw2 : 
   · have key : -11196 / 100000 * (2 * r) < Y * (2 * r) := by rw [hY']; nlinarith
     exact lt_of_mul_lt_mul_right key (by linarith)
 
+/-- 表第二行的区间运算，覆盖整段 $w\in(1.323,1.324)$：$b\in(1.7275,1.7292)$、$r\in(1.7249,1.7283)$ 时，满足
+$2bX=\frac43w(b-1)+1$、$2rY=w(\frac43w(1-b)+1)$ 的 $X,Y$ 落在 $(0.65999,0.66148)$、$(-0.11196,-0.107)$ 内。 -/
+theorem s7b_row_two_interval_wide {w b r X Y : ℝ} (hw1 : 1323 / 1000 < w) (hw2 : w < 1324 / 1000)
+    (hb1 : 17275 / 10000 < b) (hb2 : b < 17292 / 10000) (hr1 : 17249 / 10000 < r)
+    (hr2 : r < 17283 / 10000)
+    (hX : X * (2 * b) = 4 / 3 * w * (b - 1) + 1) (hY : Y * (2 * r) = w * (4 / 3 * w * (1 - b) + 1)) :
+    X < 66148 / 100000 ∧ 65999 / 100000 < X ∧ Y < -107 / 1000 ∧ -11196 / 100000 < Y := by
+  have hb1' : 0 ≤ b - 1 := by linarith
+  have hwb1 : 0 ≤ (1324 / 1000 - w) * (b - 1) := mul_nonneg (by linarith) hb1'
+  have hwb2 : 0 ≤ (w - 1323 / 1000) * (b - 1) := mul_nonneg (by linarith) hb1'
+  have hsq1 : (1323 / 1000 : ℝ) ^ 2 ≤ w ^ 2 := pow_le_pow_left₀ (by norm_num) hw1.le 2
+  have hsq2 : w ^ 2 ≤ (1324 / 1000 : ℝ) ^ 2 := pow_le_pow_left₀ (by linarith) hw2.le 2
+  have hwb3 : 0 ≤ (w ^ 2 - (1323 / 1000) ^ 2) * (b - 1) := mul_nonneg (sub_nonneg.2 hsq1) hb1'
+  have hwb4 : 0 ≤ ((1324 / 1000) ^ 2 - w ^ 2) * (b - 1) := mul_nonneg (sub_nonneg.2 hsq2) hb1'
+  have hX' : X * (2 * b) = 4 / 3 * (w * (b - 1)) + 1 := by rw [hX]; ring
+  have hY' : Y * (2 * r) = w - 4 / 3 * (w ^ 2 * (b - 1)) := by rw [hY]; ring
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · have key : X * (2 * b) < 66148 / 100000 * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : 65999 / 100000 * (2 * b) < X * (2 * b) := by rw [hX']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : Y * (2 * r) < -107 / 1000 * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+  · have key : -11196 / 100000 * (2 * r) < Y * (2 * r) := by rw [hY']; nlinarith
+    exact lt_of_mul_lt_mul_right key (by linarith)
+
 /-- 表第二行的定位：「第二行满足 $0.848<s<0.850$、$1.678<t<1.683$」（第 552 行）。真驻角约 $(0.848551,1.680192)$。 -/
 theorem stationary_row_two_loc {s t : ℝ} (h : IsInteriorStationaryF s t) (hlt : s + t < π)
     (hw : wSt s t ∈ Ioo (1323 / 1000 : ℝ) (1324 / 1000)) :
     s ∈ Ioo (848 / 1000 : ℝ) (850 / 1000) ∧ t ∈ Ioo (1678 / 1000 : ℝ) (1683 / 1000) := by
   have ha := s5a_pi_gt
-  -- 根 $w$ 夹到 $(1.3234,1.3235)$
-  obtain ⟨w0, hw0, hr0⟩ : (0 : ℝ) ∈ rFn '' Ioo (13234 / 10000) (13235 / 10000) := by
-    refine intermediate_value_Ioo (by norm_num) s7a_continuous_rFn.continuousOn ?_
-    simp only [s7a_rFn_eq]
-    norm_num
-  have hweq := rFn_root_unique_high.unique
-    ⟨⟨by linarith [hw.1], by linarith [hw.2]⟩, stationary_rFn_eq_zero h hlt⟩
-    ⟨⟨by linarith [hw0.1], by linarith [hw0.2]⟩, hr0⟩
-  have hw1 : 13234 / 10000 < wSt s t := by rw [hweq]; exact hw0.1
-  have hw2 : wSt s t < 13235 / 10000 := by rw [hweq]; exact hw0.2
-  -- 保留分支 $b_+$
+  have hw1 : 1323 / 1000 < wSt s t := hw.1
+  have hw2 : wSt s t < 1324 / 1000 := hw.2
+  -- 分支 $b=b_+(w)$
   have hbr := stationary_row_two_branch h hlt hw
-  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (Sl := 12687423 / 10000000) (Sh := 31721271 / 25000000)
-    (by norm_num) hw1 hw2 (by norm_num) (by norm_num) (by norm_num) (by norm_num)
+  -- $\sqrt{w^2-\delta/w}$ 在 $w\in(1.323,1.324)$ 上单调：由两端点夹住
+  obtain ⟨hS1, hS2⟩ := s7b_sqrt_disc_mem (wl := 1323 / 1000) (wh := 1324 / 1000)
+    (Sl := 12683 / 10000) (Sh := 12695 / 10000) (by norm_num) hw1 hw2 (by norm_num) (by norm_num)
+    (by norm_num) (by norm_num)
   have hbe := s7b_bPlus_eq (wSt s t)
-  have hb1 : 17280 / 10000 < bSt s t := by rw [hbr]; linarith
-  have hb2 : bSt s t < 17283 / 10000 := by rw [hbr]; linarith
+  have hb1 : 17275 / 10000 < bSt s t := by rw [hbr, hbe]; linarith
+  have hb2 : bSt s t < 17292 / 10000 := by rw [hbr, hbe]; linarith
   obtain ⟨hcs, hct⟩ := s7b_cos_identities h hlt
-  -- $\sqrt{Uw}$ 的区间，$Uw=\frac43(w^3-w/16)$
-  have q3 : (13234 / 10000 : ℝ) ^ 3 < wSt s t ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
-  have q3' : wSt s t ^ 3 < (13235 / 10000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
-  have hUw : (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t = 4 / 3 * (wSt s t ^ 3 - wSt s t / 16) := by ring
-  obtain ⟨hr1, hr2⟩ := s7b_sqrt_mem (x := (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t) (lo := 172629 / 100000)
-    (hi := 172650 / 100000) (by norm_num) (by norm_num) (by rw [hUw]; norm_num at q3 ⊢; linarith)
-    (by rw [hUw]; norm_num at q3' ⊢; linarith)
-  obtain ⟨x1, x2, y1, y2⟩ := s7b_row_two_interval hw1 hw2 hb1 hb2 hr1 hr2 hcs hct
+  -- $\sqrt{Uw}$，$Uw=\frac43(w^3-w/16)$，在 $w\in(1.323,1.324)$ 上由端点夹住
+  have q3 : (1323 / 1000 : ℝ) ^ 3 < wSt s t ^ 3 := pow_lt_pow_left₀ hw1 (by norm_num) (by norm_num)
+  have q3' : wSt s t ^ 3 < (1324 / 1000 : ℝ) ^ 3 := pow_lt_pow_left₀ hw2 (by linarith) (by norm_num)
+  have hUw : (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t = 4 / 3 * (wSt s t ^ 3 - wSt s t / 16) := by
+    ring
+  obtain ⟨hr1, hr2⟩ := s7b_sqrt_mem (x := (wSt s t ^ 2 - 1 / 16) / (3 / 4) * wSt s t)
+    (lo := 17249 / 10000) (hi := 17283 / 10000) (by norm_num) (by norm_num)
+    (by rw [hUw]; norm_num at q3 ⊢; linarith) (by rw [hUw]; norm_num at q3' ⊢; linarith)
+  obtain ⟨x1, x2, y1, y2⟩ := s7b_row_two_interval_wide hw1 hw2 hb1 hb2 hr1 hr2 hcs hct
   obtain ⟨c1, c2, c3, c4⟩ := s7b_cos_row_two
   obtain ⟨hs, ht, -, -, -⟩ := h
   have hpi : ∀ x : ℝ, 0 ≤ x → x ≤ 2 → x ∈ Icc 0 π := fun x h0 h1 => ⟨h0, by linarith⟩
