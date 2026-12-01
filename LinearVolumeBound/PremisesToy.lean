@@ -21,7 +21,8 @@ public import LinearVolumeBound.ToyCusp
   $H_1=\mathbb Q^2$（$b_1=2$，紧核 $b_2=1$）。
 - 6 个顶层网点（$H=\frac{27}{10}a$，$n=\lfloor H/a\rfloor=2$）取超晶格的陪集代表，每点 4 个邻点，邻点坐标取 Poincaré 球坐标；
   非紧胞 12 个（每个代表点一个下三角、一个上三角），没有紧胞。混合剖分 $M=12=2b$：12 个四面体各有一个理想角、
-  三个角落在网点上，每个网点落 6 个角（链环 5 个顶点），尖点链环 6 个顶点、12 个三角形。森林只有一条理想边，没有有限边。
+  三个角落在网点上；链环顶点数（每个网点 5 个）与三角形数是为满足计数字段而取的值，不是这 12 个四面体的几何实现。
+  尖点链环 6 个顶点、12 个三角形。森林只有一条理想边，没有有限边。
   真顶点 $0$，复杂度 $0$。体积测度取轨道商上有限个 Dirac 测度之和。定性命题字段（`hypM`、`irredOrient`、`leftOrd`、
   `isSpine`、`cuspEmbeds`、`InfVol`）取 `True`，`JorgDisc` 取 `False`。
 
@@ -38,7 +39,20 @@ public import LinearVolumeBound.ToyCusp
 - 紧区域的提升是空集、没有非顶层网点：`compact_maximal`、`nontop_height`。
 - `cuspEmbeds` 恒真、`JorgDisc` 恒假：`horoball_overlap`、`jorgensen_pair`、`jorgensen_ineq`。
 
-见证只说明形式上相容，这些空真字段之间的相容性没有被测到。
+完整见证里**平凡成立**的字段（数据取 `True`、取成字段右端本身或取退化值，结论自动成立，同样没有被检验）：
+
+- 定性谓词取 `True`：`embeds_mono`、`irreducible_orientable`、`infVol_of_index`、`boyer_rolfsen_wiest`、`collapse_is_spine`、
+  `knot_hyperbolic`；`IsParabolic g := g ≠ 1` 使 `stab_parabolic` 的结论就是前件。
+- 没有有限边：`forest_lift_acyclic`、`ideal_tet_selected`、`forest_fin_card`。区域取全空间：`region_mem`。
+- 数据照字段右端定义：`tv_thm11`、`gauss_bonnet_lens`、`small_circle_length`、`small_circle_curvature`、`lens_isosceles`、
+  `core_polar`、`deep_vol`、两条三角剖分面数公式、`chart_height`、`top_on_sphere`、`nbr_pos_coord`、`link_vertices`；
+  $0=0$：`martelli_alm`、`matveev_ideal`、`triangulation_minimal`、`link_components`、`card_cusp`。
+- 测度由 Dirac 和逐项凑成：`core_measure`、`deep_measure`、`vol_measure`、`core_ae_disjoint`、`core_meas`、`deep_meas`
+  （σ-代数取 ⊤）、`core_in_ball`。
+- `KnotData` 自身的结构约束 `tetFace_edges`、`face_two`（理想剖分为空）。
+- 网点高度全是 $1$：`para_disp` 非空成立，但对高度的依赖没有被检验。
+
+见证只说明形式上相容，以上字段之间的相容性没有被测到。
 
 `toyData₂`（三尖点、钻孔两次的离散度量模型）现在只是钻孔字段的单项锚点：它的定义与锚点定理保留，
 不再证明它满足全部前提结构。`toyDataDisc`（第三批之前的离散度量玩具）只承载几个要求「不分离」「邻点距离 $\log3$」的锚点。
@@ -808,7 +822,7 @@ theorem s4d_toy2_excEdge (v : toyData₂.NetPt) : toyData₂.excEdgeCount v = 0 
     simp [hno]
   exact hc
 
-/-- 锚点：每个网点恰有一对例外邻点。 -/
+/-- 锚点：离散度量下邻点两两距离 $\log3\ge s$，每个网点的例外边数为 $0$（不再是例外边的正例）。 -/
 theorem toyData₂_excEdgeCount (v : Fin 19) : toyData₂.excEdgeCount v = 0 := by
   exact s4d_toy2_excEdge v
 
