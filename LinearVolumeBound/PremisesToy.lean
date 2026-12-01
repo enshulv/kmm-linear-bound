@@ -482,7 +482,7 @@ theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
 
 - 钻孔 $j=2$，3 个尖点（腰长 $W=16a/5$，走 `margulis_embedding` 一支）；体积 $10,\ 10.1,\ 10.2$ 严格递增。
 - 每次钻孔的测地线 $\ell=1/10$，提升轴对取 $r=2$、$\theta=\pi$、$p=\pi/2$。这时对一切 $n\ge1$ 有 $S^2\ge1/3$，
-  $h_1(2)\approx0.12\le2\pi\ell$；位移取 $\cosh d=2S^2+1$ 的解（`toyDisp`）。
+  $h_1(2)\approx0.12\le2\pi\ell$。离散度量（`toyDiscMetric`）下非单位元的位移都是 $\log3$；`toyDisp` 是螺旋模型中的位移，不小于 $\log3$（`s4d_log3_le_toyDisp`）。
 - 群 $\Gamma_i$ 取 `ToyΓ`，提升轴 $X=(M,1)$、$Y=\gamma X\gamma^{-1}$，$\gamma=(N,1)$；$M,N$ 是 $SL(2,\mathbb Z)$ 中的 $\begin{pmatrix}1&2\\0&1\end{pmatrix}$、$\begin{pmatrix}1&0\\2&1\end{pmatrix}$。
   $\mathbb H^3$ 的点取 `ToyΓ`，度量离散（不同点距离为 $\log3$），作用是左乘。等距性 `toyIso` 由离散度量下左乘消去证明。
 - 18 个顶层网点（每尖点 6 个，$H=\frac{28}{10}a$）加 1 个非顶层网点。每点 4 个邻点，第 0、1 个邻点的距离落在 $[L,s)$，
@@ -490,7 +490,7 @@ theorem s4d_tanh_two_le : Real.tanh 2 ≤ 1 := (Real.tanh_lt_one 2).le
   另 1 个四面体的 4 个角都落在非顶层网点上（链环 4 个顶点）。真顶点 $0$，$T=0$。
 - 辅助链环 $n_B=2$，与钻孔次数一致。 -/
 
-/-- `toyData₂` 的提升轴对位移：$\cosh d=2S^2+1$，$S^2$ 取 $\ell=1/10$、$\theta=\pi$、$r=2$、$p=\pi/2$。 -/
+/-- `toyData₂` 螺旋模型中提升轴对的位移：$\cosh(\mathrm{toyDisp}\,n)=2S^2+1$，$S^2$ 取 $\ell=1/10$、$\theta=\pi$、$r=2$、$p=\pi/2$。离散度量下实际位移是 $\log3$，它不超过这个值（`s4d_log3_le_toyDisp`）。 -/
 noncomputable def toyDisp (n : ℕ) : ℝ :=
   Real.log ((2 * sSq n (1 / 10) π 2 (π / 2) + 1) +
     Real.sqrt ((2 * sSq n (1 / 10) π 2 (π / 2) + 1) ^ 2 - 1))
@@ -1827,7 +1827,7 @@ theorem shortCommuteP_anchor_log3 : ShortCommuteP toyData₂ (Real.log 3) := by
   intro g h x hg hh
   exact toy_commute_of_dist_lt hg hh
 
-/-- 非离散小例子：ℝ 上的等距群，X 取负，Y 取平移 2，中点取 1。离散度量分不出求逆之误，这里分得出。 -/
+/-- 非离散小例子：ℝ 上的等距群，X 取负，Y 取平移 2，中点取 1。离散度量分不出求逆之误。这里能分出漏取 $Y$ 的逆（及两边都漏取逆），分不出只漏取 $X$ 的逆（$X$ 是对合，$X^{-1}=X$）。 -/
 noncomputable instance discAct : MulAction (ℝ ≃ᵢ ℝ) ℝ where
   smul g x := g x
   one_smul _ := rfl
@@ -1862,7 +1862,7 @@ theorem disc_dispFwd_anchor : discData.dispFwd (i := 0) () 1 = 4 := by
   simp [Real.dist_eq]
   norm_num
 
-/-- 锚点（非离散）：d(X⁻¹·1, Y⁻¹·1) = 0。漏取逆时得到 d(X·1, Y·1) = 4，所以能分出。 -/
+/-- 锚点（非离散）：d(X⁻¹·1, Y⁻¹·1) = 0。只漏取 $Y$ 的逆，或两边都漏取逆时，值为 4，能分出；只漏取 $X$ 的逆时值仍为 0（$X$ 是对合），分不出。 -/
 theorem disc_dispBwd_anchor : discData.dispBwd (i := 0) () 1 = 0 := by
   have hX : (IsometryEquiv.neg ℝ)⁻¹ = IsometryEquiv.neg ℝ := by
     apply inv_eq_of_mul_eq_one_right

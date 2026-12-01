@@ -95,8 +95,7 @@ theorem band_covered (std : GeomStandard D)
   (bandCovered_iff D).2 fun c w z h0 h1 =>
     exists_within_of_covRadSq_lt (topLattice_covers D std c) (hcov c z h0 h1) w
 
-/-- 原稿第 704 行括号：「由 [8, 定理 1.5] 可用 Margulis 数 $\log3$ 将同时嵌入的腰长提至 $2/\sqrt3$」。
-以 $P$ 双曲为条件（`horoball_overlap` 的前提）；`horoball_overlap` 在 `AuthorAssertions` 里，这里检验的只是数值换算。 -/
+/-- $\sinh(\frac12\log3)=\frac1{\sqrt3}$：由 $e^{\frac12\log3}=\sqrt3$ 代入 $\sinh x=\frac{e^x-e^{-x}}2$ 展开。 -/
 theorem sinh_half_log_three : Real.sinh (Real.log 3 / 2) = 1 / Real.sqrt 3 := by
   have hu0 : 0 < Real.exp (Real.log 3 / 2) := Real.exp_pos _
   have huu : Real.exp (Real.log 3 / 2) * Real.exp (Real.log 3 / 2) = 3 := by
@@ -107,6 +106,8 @@ theorem sinh_half_log_three : Real.sinh (Real.log 3 / 2) = 1 / Real.sqrt 3 := by
   field_simp
   nlinarith [huu]
 
+/-- 原稿第 704 行括号：「由 [8, 定理 1.5] 可用 Margulis 数 $\log3$ 将同时嵌入的腰长提至 $2/\sqrt3$」。
+括号整段在作者断言 `AuthorAssertions.horoball_overlap` 里（以 $P$ 双曲为条件）。本定理检验的只是数值换算：由 $2\sinh(d/2)<2/\sqrt3$ 推出 $d<\log3$，其中 $\sinh(\frac12\log3)=1/\sqrt3$（`sinh_half_log_three`）。 -/
 theorem margulis_embedding (asr : AuthorAssertions D) (hP : D.hypM D.drillCount)
     (hM : MargulisSub D (⊤ : Subgroup D.ΓP) (Real.log 3)) : D.cuspEmbeds (2 / Real.sqrt 3) := by
   by_contra hn
@@ -124,10 +125,11 @@ theorem margulis_embedding (asr : AuthorAssertions D) (hP : D.hypM D.drillCount)
   have hmax := hM ⟨g, Subgroup.mem_top g⟩ ⟨h, Subgroup.mem_top h⟩ x hgh
   exact lt_irrefl _ (lt_of_le_of_lt hmax (max_lt (hbound g hg) (hbound h hh)))
 
-/-- 原稿第 716 行括号：「取球心在平坦空圆心正上方高度 $z_+$ 处，结合前文覆盖估计即得半径小于 $s$ 且底端在 $z_-$ 以上的空球」。 -/
+/-- 原稿第 716 行括号：「取球心在平坦空圆心正上方高度 $z_+$ 处，结合前文覆盖估计即得半径小于 $s$ 且底端在 $z_-$ 以上的空球」。
+结论不依赖 $w_0$ 属于晶格，参数保留以表达球经过网点。本定理尚无引用处，不在主链上（`delaunay_small` 仍是作者字段）。 -/
 theorem noncompact_ball (std : GeomStandard D) (c : D.Cusp)
     (hcov : D.planarCovSq c < 2 * zPlus * Real.cosh sepS - zPlus ^ 2 - 1)
-    (wc w₀ : ℝ × ℝ) (hw₀ : w₀ ∈ D.topLattice c)
+    (wc w₀ : ℝ × ℝ) (_hw₀ : w₀ ∈ D.topLattice c)
     (hempty : ∀ w ∈ D.topLattice c,
       (w₀.1 - wc.1) ^ 2 + (w₀.2 - wc.2) ^ 2 ≤ (w.1 - wc.1) ^ 2 + (w.2 - wc.2) ^ 2) :
     uhsDist (wc, zPlus) (w₀, 1) < sepS ∧

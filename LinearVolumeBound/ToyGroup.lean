@@ -11,7 +11,7 @@ public import Mathlib.Topology.MetricSpace.IsometricSMul
 
 玩具模型的群 `ToyΓ` 取 $SL(2,\mathbb Z)\times\mathbb Z^3$，度量是离散的（不同点距离为 $\log 3$），作用是左乘。
 本文件给出群、离散度量、有理同调映射、提升轴对 $X=(M,1)$、$Y=\gamma X\gamma^{-1}$ 的定义，以及它们的代数引理：
-矩阵幂公式、$X^n$ 与 $Y^n$ 不交换、$A=XY^{-n}$ 与 $B=Y^{-n}AY^n$ 不交换、不动点集相等推出交换。
+矩阵幂公式、$X^n$ 与 $Y^n$ 不交换、$A=X^nY^{-n}$ 与 $B=Y^{-n}AY^n$ 不交换、不动点集相等推出交换。
 `PremisesToy.lean` 用这些引理证明玩具模型满足前提结构。
 -/
 
